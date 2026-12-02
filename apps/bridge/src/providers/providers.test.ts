@@ -53,7 +53,7 @@ const ANTHROPIC_SSE =
 
 const cfg = (env: Record<string, string>) => loadConfig({ MEDIUM_ENABLED: 'true', ...env });
 
-describe('decision 19: configurable AI providers', () => {
+describe('decision 16: configurable AI providers', () => {
   it('reads the provider, model and the provider-specific key variable', () => {
     const c = cfg({ MEDIUM_PROVIDER: 'deepseek', MEDIUM_MODEL: 'm', DEEPSEEK_API_KEY: ' k ', OPENAI_API_KEY: 'other' });
     expect([c.provider, c.model, c.apiKey, c.baseUrl]).toEqual(['deepseek', 'm', 'k', 'https://api.deepseek.com']);

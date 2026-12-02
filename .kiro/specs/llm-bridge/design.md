@@ -27,7 +27,7 @@ tools/eval/repair-set.ts    fixed garbled inputs with the clean text
 tools/eval/repair.ts        LB-3 eval -> lab/repair.json
 ```
 
-`packages/medium` is a new package (decision 14). It has no DOM or Node imports, like `packages/modem`.
+`packages/medium` is a new package (decision 11). It has no DOM or Node imports, like `packages/modem`.
 
 ## Turn pipeline (browser)
 
@@ -54,7 +54,7 @@ Assistant and Auto-attendant: pressing **Answer** transmits `DISCLOSURE` first (
 Messages (exact):
 - `DISCLOSURE = 'THIS IS AN AI ASSISTANT NOT A PERSON OR A RELAY GA'`
 - `EMERGENCY_MESSAGE = 'IF THIS IS AN EMERGENCY HANG UP AND CALL 911 ON YOUR TTY SK'`
-- `CRISIS_MESSAGE = 'IF YOU ARE THINKING ABOUT SUICIDE OR HURTING YOURSELF USE YOUR RELAY SERVICE OR DIAL 711 THEN 988. YOU CAN ALSO TEXT 988 GA'` (decision 9, source 988lifeline.org, fetched 2026-12-02; 124 characters)
+- `CRISIS_MESSAGE = 'IF YOU ARE THINKING ABOUT SUICIDE OR HURTING YOURSELF USE YOUR RELAY SERVICE OR DIAL 711 THEN 988. YOU CAN ALSO TEXT 988 GA'` (decision 6, source 988lifeline.org, fetched 2026-12-02; 124 characters)
 
 `checkSafety(text)`:
 1. Build readings: the text; the text with every figure replaced by its letters-page twin (and vice versa), which undoes a missed shift; each with doubled letters collapsed.
@@ -109,7 +109,7 @@ Response `text/event-stream`, events in this order:
 
 **Logging**: one line per request: time, method, path, status, duration, mode. No text, no IP (LB-6.3). A test captures the logger and asserts no request text appears.
 
-**Providers** (decision 19): `MEDIUM_PROVIDER=mock|anthropic|openai|deepseek|gemini|bedrock` (default `mock`), `MEDIUM_MODEL` required except for mock, key from the provider's standard variable (`ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `DEEPSEEK_API_KEY`, `GEMINI_API_KEY`). Two `fetch`-based adapters: `OpenAICompatProvider` (Chat Completions SSE, `choices[0].delta.content`, `[DONE]`) for OpenAI, DeepSeek (thinking disabled) and Gemini's OpenAI-compatible endpoint (`reasoning_effort: low`); `AnthropicProvider` (Messages SSE, `content_block_delta` / `text_delta`). The catalog in `providers/catalog.ts` holds base URLs, token-limit field names and key/model links. Settings come from `apps/bridge/.env` (Node's built-in `process.loadEnvFile`; real env vars win) written by `pnpm bridge:setup` (interactive, key read without echo, optional one-request test). Missing key or model stops startup with a message naming the variable. Previously: `MEDIUM_PROVIDER=mock|bedrock` (default `mock`). Bedrock uses `ConverseStreamCommand` from `@aws-sdk/client-bedrock-runtime`, region `AWS_REGION`, model `BEDROCK_MODEL_ID` (required, no default, so a wrong model id is never guessed), credentials from the standard AWS environment/role chain. It is imported lazily so the mock path never loads it. The Bedrock path is not exercised by tests (no credentials are used in this project's automated runs).
+**Providers** (decision 16): `MEDIUM_PROVIDER=mock|anthropic|openai|deepseek|gemini|bedrock` (default `mock`), `MEDIUM_MODEL` required except for mock, key from the provider's standard variable (`ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `DEEPSEEK_API_KEY`, `GEMINI_API_KEY`). Two `fetch`-based adapters: `OpenAICompatProvider` (Chat Completions SSE, `choices[0].delta.content`, `[DONE]`) for OpenAI, DeepSeek (thinking disabled) and Gemini's OpenAI-compatible endpoint (`reasoning_effort: low`); `AnthropicProvider` (Messages SSE, `content_block_delta` / `text_delta`). The catalog in `providers/catalog.ts` holds base URLs, token-limit field names and key/model links. Settings come from `apps/bridge/.env` (Node's built-in `process.loadEnvFile`; real env vars win) written by `pnpm bridge:setup` (interactive, key read without echo, optional one-request test). Missing key or model stops startup with a message naming the variable. Previously: `MEDIUM_PROVIDER=mock|bedrock` (default `mock`). Bedrock uses `ConverseStreamCommand` from `@aws-sdk/client-bedrock-runtime`, region `AWS_REGION`, model `BEDROCK_MODEL_ID` (required, no default, so a wrong model id is never guessed), credentials from the standard AWS environment/role chain. It is imported lazily so the mock path never loads it. The Bedrock path is not exercised by tests (no credentials are used in this project's automated runs).
 
 **Health**: `GET /api/health` -> `{ enabled, provider }`. The web page calls it first; if `enabled` is false or the request fails, it shows "Medium mode is unavailable right now" and never posts text (LB-5).
 

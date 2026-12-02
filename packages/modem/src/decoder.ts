@@ -30,7 +30,7 @@ export interface DecoderOptions {
   /** Interval between signal events, default 20 ms; 0 disables them. */
   signalIntervalMs?: number;
   /**
-   * Return to LTRS after a space code (MC-11.7, decision 20). Default true, as in
+   * Return to LTRS after a space code (MC-11.7, decision 17). Default true, as in
    * minimodem and TTYs that unshift on space. Set false for a sender known not to unshift.
    */
   unshiftOnSpace?: boolean;

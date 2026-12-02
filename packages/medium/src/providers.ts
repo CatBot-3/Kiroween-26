@@ -1,4 +1,4 @@
-/** AI providers the bridge can use (decision 19). Shared so the web banner can name the active one. */
+/** AI providers the bridge can use (decision 16). Shared so the web banner can name the active one. */
 export const PROVIDER_IDS = ['mock', 'anthropic', 'openai', 'deepseek', 'gemini', 'bedrock'] as const;
 export type ProviderId = (typeof PROVIDER_IDS)[number];
 

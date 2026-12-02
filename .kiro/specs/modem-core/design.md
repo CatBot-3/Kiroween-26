@@ -36,7 +36,7 @@ export function normalizeForTty(text: string): { text: string; dropped: string[]
 
 export interface EncodeOptions {
   sampleRate: number;
-  stopBits?: 1 | 1.5 | 2;     // default DEFAULT_STOP_BITS (2, decision 8)
+  stopBits?: 1 | 1.5 | 2;     // default DEFAULT_STOP_BITS (2, decision 5)
   amplitude?: number;         // default 0.5 (-6 dBFS)
   markHz?: number;            // default 1400; channel sim uses it for frequency offset
   spaceHz?: number;           // default 1800
@@ -90,7 +90,7 @@ Output is a subset of `TTY_CHARSET`, which every step maps to itself, so the fun
 - A mode code is sent before any character whose page differs from the current state.
 - A counter of non-mode codes since the last mode code; when it reaches 72, the current mode code is repeated before the next code (MC-5.2: never more than 72 in a row).
 - `unshiftOnSpace` (default true): after a space the encoder treats the state as unknown, so a figure after a space is preceded by FIGS again. Receivers that return to letters on a space (minimodem's default, our decoder) read it correctly, and so do receivers that do not; resending FIGS costs one code per number.
-- The decoder unshifts on space too (MC-11.7, decision 20): a space code received in FIGS puts it back in LTRS. Before this change it did not, and minimodem's audio, which has no LTRS after a space, was misread (MC-2.1 failed 8 of 12). `DecoderOptions.unshiftOnSpace` (default true) turns it off.
+- The decoder unshifts on space too (MC-11.7, decision 17): a space code received in FIGS puts it back in LTRS. Before this change it did not, and minimodem's audio, which has no LTRS after a space, was misread (MC-2.1 failed 8 of 12). `DecoderOptions.unshiftOnSpace` (default true) turns it off.
 
 **Framing.** Each code becomes bits `[0, b0, b1, b2, b3, b4, 1 x stopBits]` (start space, LSB first, stop mark).
 
@@ -108,7 +108,7 @@ All buffers are allocated in the constructor; `push()` loops over samples with s
 4. **Classifier.** `purity = (P_mark + P_space) / E`. Noise floor = running minimum over 2 s of the *residual* energy `E - P_mark - P_space`, sampled each 1 ms hop into 2 s / 10 ms block minima, with an absolute floor of 1e-9 per sample. State: silence if `(P_mark + P_space)/N < max(floor * 10, absFloor)` (10 dB), tone if `purity >= 0.6`, else voice.
    - Deviation from `DEVELOPMENT.md` 8.2: the floor tracks residual energy, not band energy. A TTY message has no gaps between characters (stop bits are mark), so a running minimum of band energy rises to the tone level after 2 s of continuous text and the decoder would call its own signal silence. The residual of a clean tone is near zero, so the floor stays at the noise level. Recorded in `docs/DECISIONS.md` and steering `tty-protocol.md`.
 5. **Framer** (UART state machine), all times delay-compensated by D = N/2 samples (correlator centre) plus the band-pass group delay estimate:
-   - *Idle.* Count consecutive non-silent samples with d < 0. When the run reaches 3 ms, a start bit is assumed at `t0 = runStart - D`. Purity is not checked on this run: it begins inside the mark-to-space transition, where purity dips to about 0.5 even for a clean tone (see decision 11).
+   - *Idle.* Count consecutive non-silent samples with d < 0. When the run reaches 3 ms, a start bit is assumed at `t0 = runStart - D`. Purity is not checked on this run: it begins inside the mark-to-space transition, where purity dips to about 0.5 even for a clean tone (see decision 8).
    - *Bits.* Bit k (k = 0 start, 1..5 data, 6 first stop) is the mean of d over the middle half of `[t0 + k*Tb, t0 + (k+1)*Tb]`, accumulated as samples arrive (no history buffer: the start bit's middle half begins 5.5 ms after t0, later than the 3 ms detection point). Purity is averaged over the same windows.
    - *Early abort.* If the start bit mean is >= 0, or its mean purity is below the threshold, return to idle with no event (false start). This is where MC-4.3 ("a frame only starts on tone") is enforced.
    - *Stop.* If the stop mean is <= 0, or the frame's mean purity is below the threshold, emit `framing-error` and return to idle.

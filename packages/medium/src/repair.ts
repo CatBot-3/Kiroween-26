@@ -54,7 +54,7 @@ export function buildRepairInput(chars: readonly RxChar[]): RepairInput {
     // are the usual sign of a lost LTRS.
     if (figs && (!isNumberLike(tok) || WORDS.has(swapShift(tok).replace(/[.,?!]+$/, '')))) for (let k = i; k < j; k++) suspicious[k] = true;
     // A sender that does not unshift on space sends "12 34" with one FIGS; our decoder
-    // unshifts (decision 20) and reads "12 ER". Flag a letters token that follows a
+    // unshifts (decision 17) and reads "12 ER". Flag a letters token that follows a
     // number, is not a word, and reads as a number on the figures page.
     // A lost FIGS does the same to a whole number ("555-1234" read as "TTTAQWER").
     const letters = chars.slice(i, j).every((c) => c.shift === 'LTRS');
@@ -225,7 +225,7 @@ export function baselineRepair(raw: string): string {
 
 /**
  * Sender that does not unshift on space: "12 34 56" arrives as "12 ER TY" because our
- * decoder returns to letters after each space (decision 20). After a number, a letters
+ * decoder returns to letters after each space (decision 17). After a number, a letters
  * token that is not a word and reads as a strict number on the figures page is that number.
  * Chains: each repaired number makes the next token a candidate too.
  */

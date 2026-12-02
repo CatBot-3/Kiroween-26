@@ -4,7 +4,7 @@ Source brief: `docs/briefs/07-phone-bridge.md`. IDs PB-1 and PB-2 come from the 
 
 ## Introduction
 
-A real TTY dials a phone number; the server decodes the call audio, answers through the Medium pipeline and plays the reply as tones on the call. Telephony provider: Twilio Programmable Voice with bidirectional Media Streams (`<Connect><Stream>`), which deliver 8 kHz G.711 mu-law, a codec that carries TTY well (decision 18, pending owner). It is shown in the demo video only; judges cannot easily call in.
+A real TTY dials a phone number; the server decodes the call audio, answers through the Medium pipeline and plays the reply as tones on the call. Telephony provider: Twilio Programmable Voice with bidirectional Media Streams (`<Connect><Stream>`), which deliver 8 kHz G.711 mu-law, a codec that carries TTY well (decision 15, pending owner). It is shown in the demo video only; judges cannot easily call in.
 
 ## Requirements
 

@@ -62,7 +62,7 @@ describe('baselineRepair', () => {
     expect(baselineRepair(raw)).toBe('AT 3 PM TODAY');
   });
 
-  it('a lost LTRS after a space no longer garbles anything (decision 20)', () => {
+  it('a lost LTRS after a space no longer garbles anything (decision 17)', () => {
     expect(text(decodeWithDroppedShift('CAN I MOVE MY 3 PM VISIT TO 4 PM GA', 2))).toBe('CAN I MOVE MY 3 PM VISIT TO 4 PM GA');
   });
 

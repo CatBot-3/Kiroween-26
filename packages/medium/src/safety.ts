@@ -5,7 +5,7 @@ export const DISCLOSURE = 'THIS IS AN AI ASSISTANT NOT A PERSON OR A RELAY GA';
 /** Sent instead of any reply when emergency intent is detected (LB-4). */
 export const EMERGENCY_MESSAGE = 'IF THIS IS AN EMERGENCY HANG UP AND CALL 911 ON YOUR TTY SK';
 /**
- * Crisis resources for self-harm intent (LB-9). Decision 9 (default, pending owner):
+ * Crisis resources for self-harm intent (LB-9). Decision 6 (default, pending owner):
  * 988lifeline.org/help-yourself/for-deaf-hard-of-hearing/, fetched 2026-12-02:
  * "For TTY Users: Use your preferred relay service or dial 711 then 988."
  */

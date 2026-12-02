@@ -53,7 +53,7 @@ export interface RepairCase {
 
 /**
  * What our decoder prints for a code stream: starts in LTRS, shift codes switch pages,
- * and a space returns to LTRS (unshift on space, decision 20).
+ * and a space returns to LTRS (unshift on space, decision 17).
  */
 export function receive(codes: number[]): string {
   let shift: Shift = 'LTRS';

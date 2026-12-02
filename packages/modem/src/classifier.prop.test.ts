@@ -110,7 +110,7 @@ describe('MC-11.3 framing errors', () => {
   });
 });
 
-describe('MC-11.7 unshift on space (decision 20)', () => {
+describe('MC-11.7 unshift on space (decision 17)', () => {
   // FIGS 1 2 SPACE then code 3 with no shift code: a sender that unshifts on space (minimodem) means "A".
   const codes = [27, 23, 19, 4, 3];
   const decode = (unshiftOnSpace?: boolean) =>

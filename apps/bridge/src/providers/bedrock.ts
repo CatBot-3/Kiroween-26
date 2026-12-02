@@ -1,7 +1,7 @@
 import type { Provider, ProviderRequest } from './types.ts';
 
 /**
- * Amazon Bedrock via the Converse streaming API (decision 7, default pending owner).
+ * Amazon Bedrock via the Converse streaming API (decision 4, default pending owner).
  * Credentials come from the standard AWS chain (env vars, profile or role) on the
  * server only. The SDK is imported lazily so the mock path never loads it.
  * Not exercised by automated tests: no credentials are used in this project's runs.

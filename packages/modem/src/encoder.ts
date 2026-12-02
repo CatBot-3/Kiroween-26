@@ -2,7 +2,7 @@ import { normalizeForTty } from './normalize.ts';
 import { CR, FIGS, LF, LTRS, charToCode, type Shift } from './tables.ts';
 
 /**
- * Transmit stop bits. Decision 8 in docs/DECISIONS.md: 2 (default, pending owner),
+ * Transmit stop bits. Decision 5 in docs/DECISIONS.md: 2 (default, pending owner),
  * matching minimodem's tdd mode until the minimodem cross-test confirms it.
  */
 export const DEFAULT_STOP_BITS = 2;
