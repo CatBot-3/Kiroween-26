@@ -12,9 +12,11 @@
     "build": "pnpm --filter @ghostline/web build",
     "test": "vitest run",
     "test:watch": "vitest",
-    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p apps/web/tsconfig.json --noEmit",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p apps/web/tsconfig.json --noEmit && tsc -p apps/bridge/tsconfig.json --noEmit",
+    "bridge": "pnpm --filter @ghostline/bridge dev",
     "e2e": "node tools/e2e/smoke.mjs",
     "eval:cer": "node tools/eval/cer.ts",
+    "eval:repair": "node tools/eval/repair.ts",
     "fixtures": "bash tools/fixtures/make.sh",
     "fixtures:ghostline": "node tools/fixtures/make-ghostline.ts",
     "tables": "node tools/tables/gen.mjs"

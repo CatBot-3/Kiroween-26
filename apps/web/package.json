@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@ghostline/channel": "workspace:*",
+    "@ghostline/medium": "workspace:^",
     "@ghostline/modem": "workspace:*",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"

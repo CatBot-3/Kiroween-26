@@ -1,0 +1,19 @@
+{
+  "name": "@ghostline/bridge",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "description": "Medium mode LLM proxy: one SSE endpoint that holds the provider credentials.",
+  "scripts": {
+    "dev": "node src/dev.ts",
+    "start": "node src/main.ts"
+  },
+  "dependencies": {
+    "@ghostline/medium": "workspace:*",
+    "@ghostline/modem": "workspace:*"
+  },
+  "optionalDependencies": {
+    "@aws-sdk/client-bedrock-runtime": "^3.1183.0"
+  }
+}

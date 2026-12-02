@@ -1,0 +1,16 @@
+{
+  "name": "@ghostline/medium",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "description": "Medium mode logic shared by the web app and the bridge: reply shaping, safety guardrails, repair input, turns, SSE protocol. No DOM, no Node APIs.",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@ghostline/modem": "workspace:*"
+  }
+}

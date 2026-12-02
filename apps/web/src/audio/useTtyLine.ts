@@ -10,7 +10,9 @@ export type RxState = 'off' | 'silence' | 'tone' | 'voice' | 'muted' | 'sending'
 export interface UseTtyLineOptions {
   /** Close an incoming turn after this much silence (Medium mode uses 4 s). */
   silenceSeconds?: number;
-  /** Called for every received character (after mute filtering). */
+  /** Wait this long after GA/SK before closing a turn (default 1 s). */
+  settleSeconds?: number;
+  /** Called for every received character code after mute filtering, including NUL and BEL. */
   onChar?(e: Extract<RxEvent, { kind: 'char' }>): void;
   /** Called when an incoming turn closes. */
   onTurnClosed?(turn: Turn): void;
@@ -32,7 +34,7 @@ export interface TtyLineApi {
   send(text: string): Promise<Burst | null>;
   /** Keystroke mode: send one character and add it to the open outgoing turn. */
   sendKey(ch: string): Promise<Burst | null>;
-  playIncoming(samples: Float32Array, sampleRate: number, opts?: { audible?: boolean }): Promise<{ start: number; end: number } | null>;
+  playIncoming(samples: Float32Array, sampleRate: number, opts?: { audible?: boolean; at?: number }): Promise<{ start: number; end: number } | null>;
   /** Text of the burst being sent now, and its progress 0..1. */
   sending: { text: string; progress: number } | null;
   medianLatencyMs: number | null;
@@ -52,7 +54,7 @@ function median(xs: number[]): number | null {
 /** React binding for the line engine, shared by /live, /tty and /medium. */
 export function useTtyLine(opts: UseTtyLineOptions = {}): TtyLineApi {
   const lineRef = useRef<TtyLine | null>(null);
-  const trackerRef = useRef(new TurnTracker({ silenceSeconds: opts.silenceSeconds }));
+  const trackerRef = useRef(new TurnTracker({ silenceSeconds: opts.silenceSeconds, settleSeconds: opts.settleSeconds }));
   const optsRef = useRef(opts);
   optsRef.current = opts;
 
@@ -89,7 +91,10 @@ export function useTtyLine(opts: UseTtyLineOptions = {}): TtyLineApi {
         for (const e of events) {
           if (e.kind !== 'char') continue;
           const ch = e.char === '\r' ? '\n' : e.char;
-          if (ch === '\u0000' || ch === '\u0007') continue;
+          if (ch === '\u0000' || ch === '\u0007') {
+            optsRef.current.onChar?.(e);
+            continue;
+          }
           // CR LF arrives as two codes; keep one newline.
           const last = tracker.turns[tracker.turns.length - 1];
           if (e.char === '\n' && last?.open && last.text.endsWith('\n')) continue;
@@ -224,7 +229,7 @@ export function useTtyLine(opts: UseTtyLineOptions = {}): TtyLineApi {
   );
 
   const playIncoming = useCallback(
-    async (samples: Float32Array, sampleRate: number, o?: { audible?: boolean }) => {
+    async (samples: Float32Array, sampleRate: number, o?: { audible?: boolean; at?: number }) => {
       try {
         return await line().playIncoming(samples, sampleRate, o);
       } catch (err) {

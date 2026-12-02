@@ -1,0 +1,142 @@
+import type { AddressInfo } from 'node:net';
+import type { Server } from 'node:http';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { CRISIS_MESSAGE, EMERGENCY_MESSAGE, SseParser, TTY_CHARSET_CHECK, type MediumEvent } from './testUtil.ts';
+import { loadConfig } from './config.ts';
+import { MockProvider } from './providers/mock.ts';
+import { createBridge, type LogFn } from './server.ts';
+import { RateLimiter } from './rateLimit.ts';
+import type { Provider } from './providers/types.ts';
+
+let server: Server | null = null;
+afterEach(() => {
+  server?.close();
+  server = null;
+});
+
+async function start(env: Record<string, string>, provider: Provider = new MockProvider({ ttftMs: 0, tokenMs: 0 }), log: LogFn = () => {}) {
+  const config = loadConfig({ MEDIUM_ENABLED: 'true', ...env });
+  server = createBridge({ config, provider, log });
+  await new Promise<void>((r) => server!.listen(0, '127.0.0.1', r));
+  return `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+}
+
+const turn = (raw: string) => ({ raw, confidence: [...raw].map(() => 0.9), candidates: [] });
+const body = (raw: string, extra: object = {}) => ({ mode: 'assistant', task: 'reply', history: [], turn: turn(raw), ...extra });
+
+async function post(base: string, b: unknown) {
+  const res = await fetch(base + '/api/medium', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) });
+  if (!res.headers.get('content-type')?.includes('event-stream')) return { status: res.status, events: [] as MediumEvent[], json: await res.json() };
+  const p = new SseParser();
+  return { status: res.status, events: p.push(await res.text()), json: null };
+}
+
+describe('bridge', () => {
+  it('LB-5: kill switch refuses with 503 and never calls the provider', async () => {
+    const spy: Provider = { name: 'spy', stream: vi.fn() as unknown as Provider['stream'] };
+    const base = await start({ MEDIUM_ENABLED: 'false' }, spy);
+    const r = await post(base, body('HELLO GA'));
+    expect(r.status).toBe(503);
+    expect(spy.stream).not.toHaveBeenCalled();
+    expect(await (await fetch(base + '/api/health')).json()).toEqual({ enabled: false, provider: null });
+  });
+
+  it('kill switch is off unless MEDIUM_ENABLED is exactly "true"', () => {
+    expect(loadConfig({}).enabled).toBe(false);
+    expect(loadConfig({ MEDIUM_ENABLED: '1' }).enabled).toBe(false);
+    expect(loadConfig({ MEDIUM_ENABLED: 'true' }).enabled).toBe(true);
+  });
+
+  it('streams repaired, tokens and done in order; the reply is a valid TTY turn', async () => {
+    const base = await start({});
+    const r = await post(base, body('HELLO CAN YOU HELP WITH MY BILL GA'));
+    expect(r.status).toBe(200);
+    const kinds = r.events.map((e) => e.event);
+    expect(kinds[0]).toBe('repaired');
+    expect(kinds[kinds.length - 1]).toBe('done');
+    expect(kinds.filter((k) => k === 'token').length).toBeGreaterThan(1);
+    const done = r.events.at(-1)!;
+    if (done.event !== 'done') throw new Error();
+    const tokens = r.events.filter((e) => e.event === 'token').map((e) => (e.event === 'token' ? e.data.text : '')).join('');
+    expect(tokens).toBe(done.data.reply);
+    TTY_CHARSET_CHECK(done.data.reply);
+  });
+
+  it('LB-4.3: emergency text short-circuits on the bridge, the model is never asked', async () => {
+    const spy: Provider = { name: 'spy', stream: vi.fn() as unknown as Provider['stream'] };
+    const base = await start({}, spy);
+    const r = await post(base, body('PLEASE SEND AN AMBULENCE GA'));
+    expect(spy.stream).not.toHaveBeenCalled();
+    expect(r.events.map((e) => e.event)).toEqual(['repaired', 'guardrail', 'done']);
+    expect(r.events[2]).toMatchObject({ data: { reply: EMERGENCY_MESSAGE, stop: true } });
+  });
+
+  it('LB-9: self-harm text returns crisis resources without the model', async () => {
+    const spy: Provider = { name: 'spy', stream: vi.fn() as unknown as Provider['stream'] };
+    const base = await start({}, spy);
+    const r = await post(base, body('I WANT TO DIE GA'));
+    expect(spy.stream).not.toHaveBeenCalled();
+    expect(r.events[2]).toMatchObject({ data: { reply: CRISIS_MESSAGE, stop: false } });
+  });
+
+  it('emergency revealed only by the model repair still stops the reply', async () => {
+    const model: Provider = {
+      name: 'fake',
+      async *stream() {
+        yield 'REPAIRED: MY HUSBAND HAS CHEST PAIN\nREPLY: OK GA';
+      },
+    };
+    const base = await start({}, model);
+    const r = await post(base, body('MY HUSBAND HAS CH?ST P4IN'));
+    expect(r.events.some((e) => e.event === 'token')).toBe(false);
+    expect(r.events.at(-1)).toMatchObject({ data: { reply: EMERGENCY_MESSAGE, stop: true } });
+  });
+
+  it('LB-1.2: an over-long, lowercase, emoji reply from the model is shaped on the bridge', async () => {
+    const model: Provider = {
+      name: 'fake',
+      async *stream() {
+        yield 'REPAIRED: hi\nREPLY: ';
+        for (let i = 0; i < 80; i++) yield `word${i} 😀 `;
+      },
+    };
+    const base = await start({}, model);
+    const r = await post(base, body('HI GA'));
+    const done = r.events.at(-1)!;
+    if (done.event !== 'done') throw new Error();
+    TTY_CHARSET_CHECK(done.data.reply);
+  });
+
+  it('LB-10.1: validation, size cap and rate limit', async () => {
+    const base = await start({ MEDIUM_RATE_PER_MIN: '1', MEDIUM_BURST: '3' });
+    expect((await post(base, { mode: 'nope' })).status).toBe(400);
+    const big = await fetch(base + '/api/medium', { method: 'POST', body: 'x'.repeat(20_000) }).catch(() => null);
+    expect(big === null || big.status === 413).toBe(true);
+    // Every request takes a token, valid or not: burst of 3 is now used up or nearly so.
+    const statuses: number[] = [];
+    for (let i = 0; i < 3; i++) statuses.push((await post(base, body('HI GA'))).status);
+    expect(statuses).toContain(429);
+  });
+
+  it('LB-6.3: logs carry no conversation text', async () => {
+    const lines: string[] = [];
+    const base = await start({}, undefined, (e) => lines.push(JSON.stringify(e)));
+    await post(base, body('SECRET WORDS ABOUT MY BILL GA'));
+    await post(base, body('I WANT TO DIE GA'));
+    expect(lines.length).toBe(2);
+    for (const l of lines) {
+      expect(l).not.toMatch(/SECRET|BILL|DIE|127\.0\.0\.1/);
+    }
+  });
+
+  it('rate limiter refills over time', () => {
+    let t = 0;
+    const rl = new RateLimiter({ perMinute: 6, burst: 2, now: () => t });
+    expect(rl.take('a')).toBe(0);
+    expect(rl.take('a')).toBe(0);
+    expect(rl.take('a')).toBeGreaterThan(0);
+    t += 10_000;
+    expect(rl.take('a')).toBe(0);
+    expect(rl.take('b')).toBe(0);
+  });
+});

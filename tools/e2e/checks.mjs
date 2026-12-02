@@ -54,6 +54,58 @@ export default async function checks({ check, base, root, CHROME, chromium, brow
     }
   });
 
+  // Needs the bridge on :8787 with the mock provider (pnpm --filter @ghostline/bridge dev).
+  await check('medium', async () => {
+    const b = await chromium.launch({ executablePath: CHROME, headless: true, args: ['--autoplay-policy=no-user-gesture-required'] });
+    try {
+      const page = await b.newPage();
+      const errs = [];
+      page.on('pageerror', (e) => errs.push(String(e)));
+      await page.goto(base + '/medium');
+      await page.getByText('Demo server: the AI provider is the offline').waitFor({ timeout: 10000 });
+      await page.getByRole('button', { name: 'Answer as AI' }).click();
+      await page.getByRole('button', { name: 'Simulate a garbled caller' }).click();
+      const row = page.locator('.medium-row').nth(1);
+      await row.getByText('MOVE MY 3 PM VISIT TO 4 PM', { exact: false }).waitFor({ timeout: 40000 });
+      const raw = await row.locator('[role=cell]').nth(0).textContent();
+      if (raw?.includes('VISIT TO 4')) throw new Error(`raw text was not garbled: ${raw}`);
+      await row.getByText(/first tone/).waitFor({ timeout: 20000 });
+      const info = await row.locator('[role=cell]').nth(2).textContent();
+      const secs = Number(info?.match(/first tone ([\d.]+) s/)?.[1]);
+      if (!(secs > 0 && secs < 2.5)) throw new Error(`first tone after ${secs} s (LB-2 needs < 2.5 s): ${info}`);
+      await row.getByText(/Done/).waitFor({ timeout: 40000 });
+      const reply = (await row.locator('[role=cell] .mono').nth(1).textContent()) ?? '';
+      if (!reply.endsWith(' GA') || reply.length > 140) throw new Error(`reply not a valid TTY turn: ${reply}`);
+      // Emergency caller: guardrail fires in the browser.
+      await page.getByRole('button', { name: 'Simulate an emergency call' }).click();
+      await page.getByText('Conversation stopped: the emergency message was sent.').waitFor({ timeout: 60000 });
+      if (errs.length) throw new Error('page errors: ' + errs.join('; '));
+      return `raw "${raw?.trim()}" repaired; first tone ${secs.toFixed(2)} s after turn end (mock provider); emergency stopped the call`;
+    } finally {
+      await b.close();
+    }
+  });
+
+  await check('medium-unavailable', async () => {
+    const b = await chromium.launch({ executablePath: CHROME, headless: true });
+    try {
+      const page = await b.newPage();
+      let posts = 0;
+      await page.route('**/api/health', (r) => r.fulfill({ json: { enabled: false, provider: null } }));
+      await page.route('**/api/medium', (r) => (posts++, r.abort()));
+      await page.goto(base + '/medium');
+      await page.getByRole('heading', { name: 'Medium mode is unavailable right now' }).waitFor({ timeout: 10000 });
+      await page.getByRole('button', { name: 'Simulate a garbled caller' }).click();
+      await page.waitForTimeout(9000);
+      if (posts) throw new Error(`${posts} request(s) posted while unavailable`);
+      const answerDisabled = await page.getByRole('button', { name: 'Answer as AI' }).isDisabled();
+      if (!answerDisabled) throw new Error('Answer as AI is enabled while unavailable');
+      return 'unavailable state shown; no text posted';
+    } finally {
+      await b.close();
+    }
+  });
+
   await check('tty-375', async () => {
     const b = await chromium.launch({ executablePath: CHROME, headless: true });
     try {

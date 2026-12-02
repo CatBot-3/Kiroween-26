@@ -1,0 +1,319 @@
+{
+  "generatedAt": "2026-12-02T13:31:57.890Z",
+  "target": 0.8,
+  "note": "LLM repair not run: set MEDIUM_PROVIDER=bedrock and BEDROCK_MODEL_ID with AWS credentials.",
+  "results": [
+    {
+      "name": "baseline (offline, no model), seed 2026: rules were tuned on this set",
+      "cases": 57,
+      "exact": 38,
+      "exactRate": 0.6666666666666666,
+      "cerBefore": 0.04479840716774515,
+      "cerAfter": 0.010950721752115481,
+      "byKind": {
+        "drop": {
+          "cases": 25,
+          "exact": 15
+        },
+        "bitflip": {
+          "cases": 25,
+          "exact": 16
+        },
+        "lost-shift": {
+          "cases": 7,
+          "exact": 7
+        }
+      },
+      "failures": [
+        {
+          "kind": "drop",
+          "clean": "HELLO THIS IS SAM CALLING ABOUT MY APPOINTMENT GA",
+          "garbled": "HELLO THIS IS SAM CALLNG ABOUT MY APPOINTMENT GA",
+          "repaired": "HELLO THIS IS SAME CALLING ABOUT MY APPOINTMENT GA"
+        },
+        {
+          "kind": "bitflip",
+          "clean": "HELLO THIS IS SAM CALLING ABOUT MY APPOINTMENT GA",
+          "garbled": "HELLO THIS IS SJM CALLING ABOUT MY APPOINTMENT GA",
+          "repaired": "HELLO THIS IS SJM CALLING ABOUT MY APPOINTMENT GA"
+        },
+        {
+          "kind": "drop",
+          "clean": "CAN I MOVE IT TO 3 PM ON FRIDAY GA",
+          "garbled": "CAN  MOVE IT TO 3 PM ON FRIDAY GA",
+          "repaired": "CAN MOVE IT TO 3 PM ON FRIDAY GA"
+        },
+        {
+          "kind": "drop",
+          "clean": "MY NUMBER IS 555-0142 PLEASE CALL BACK GA",
+          "garbled": "MY NUMBER I 555-0142 PLEASE CALL BACK GA",
+          "repaired": "MY NUMBER I 555-0142 PLEASE CALL BACK GA"
+        },
+        {
+          "kind": "bitflip",
+          "clean": "MY NUMBER IS 555-0142 PLEASE CALL BACK GA",
+          "garbled": "MH NUMBER IS 555-0142 PLEASE CALL BACK GA",
+          "repaired": "MH NUMBER IS 555-0142 PLEASE CALL BACK GA"
+        },
+        {
+          "kind": "drop",
+          "clean": "THE HEAT IS OUT IN APT 4B SINCE 7 AM GA",
+          "garbled": "THE HEAT IS OU IN APT 4B SINCE 7 AM GA",
+          "repaired": "THE HEAT IS OU IN APT 4B SINCE 7 AM GA"
+        },
+        {
+          "kind": "bitflip",
+          "clean": "THE HEAT IS OUT IN APT 4B SINCE 7 AM GA",
+          "garbled": "THE YEAT IS OUT IN APT 4B SINCE 7 AM GA",
+          "repaired": "THE YEAT IS OUT IN APT 4B SINCE 7 AM GA"
+        },
+        {
+          "kind": "drop",
+          "clean": "WHAT TIME DOES THE LIBRARY OPEN TOMORROW Q GA",
+          "garbled": "WHAT TIME DOES HE LIBRARY OPEN TOMORROW Q GA",
+          "repaired": "WHAT TIME DOES HE LIBRARY OPEN TOMORROW Q GA"
+        },
+        {
+          "kind": "bitflip",
+          "clean": "I NEED TO REFILL MY PRESCRIPTION GA",
+          "garbled": "  NEED TO REFILL MY PRESCRIPTION GA",
+          "repaired": "NEED TO REFILL MY PRESCRIPTION GA"
+        },
+        {
+          "kind": "bitflip",
+          "clean": "THE PACKAGE CAME YESTERDAY BUT IT IS BROKEN GA",
+          "garbled": "THE PACKAGE CWME YESTERDAY BUT IT IS BROKEN GA",
+          "repaired": "THE PACKAGE CWME YESTERDAY BUT IT IS BROKEN GA"
+        },
+        {
+          "kind": "drop",
+          "clean": "I WILL BE THERE AT 10:30 GA",
+          "garbled": "I WILL BE THERE AT 1:30 GA",
+          "repaired": "I WILL BE THERE AT 1:30 GA"
+        },
+        {
+          "kind": "bitflip",
+          "clean": "I WILL BE THERE AT 10:30 GA",
+          "garbled": "I WILL BE T ERE AT 10:30 GA",
+          "repaired": "I WILL BE T ERE AT 10:30 GA"
+        },
+        {
+          "kind": "drop",
+          "clean": "CAN YOU TELL MY SON TO CALL ME GA",
+          "garbled": "CAN YOU TELL MY SON T CALL ME GA",
+          "repaired": "CAN YOU TELL MY SON T CALL ME GA"
+        },
+        {
+          "kind": "bitflip",
+          "clean": "CAN YOU TELL MY SON TO CALL ME GA",
+          "garbled": "CAN YOU TELL MY SON LO CALL ME GA",
+          "repaired": "CAN YOU TELL MY SON LOT CALL ME GA"
+        },
+        {
+          "kind": "drop",
+          "clean": "THE ELEVATOR IS NOT WORKING AGAIN GA",
+          "garbled": "HE ELEVATOR IS NOT WORKING AGAIN GA",
+          "repaired": "HE ELEVATOR IS NOT WORKING AGAIN GA"
+        },
+        {
+          "kind": "drop",
+          "clean": "IS THERE A BUS FROM THE STATION GA",
+          "garbled": "IS THERE A BUS FOM THE STATION GA",
+          "repaired": "IS THERE A BUS FOM THE STATION GA"
+        },
+        {
+          "kind": "bitflip",
+          "clean": "THE LANDLORD SAID HE WILL FIX THE LEAK GA",
+          "garbled": "THZ LANDLORD SAID HE WILL FIX THE LEAK GA",
+          "repaired": "THZ LANDLORD SAID HE WILL FIX THE LEAK GA"
+        },
+        {
+          "kind": "bitflip",
+          "clean": "WE NEED A RIDE ON MONDAY AT 9 AM GA",
+          "garbled": "WE NEED A GIDE ON MONDAY AT 9 AM GA",
+          "repaired": "WE NEED A GIDE ON MONDAY AT 9 AM GA"
+        },
+        {
+          "kind": "drop",
+          "clean": "I DID NOT GET THE LETTER GA",
+          "garbled": "I DID NOT GET THE ETTER GA",
+          "repaired": "I DID NOT GET THE ETTER GA"
+        }
+      ]
+    },
+    {
+      "name": "baseline (offline, no model), seed 7: held-out corruptions",
+      "cases": 57,
+      "exact": 32,
+      "exactRate": 0.5614035087719298,
+      "cerBefore": 0.049776007964161276,
+      "cerAfter": 0.014932802389248382,
+      "byKind": {
+        "drop": {
+          "cases": 25,
+          "exact": 15
+        },
+        "bitflip": {
+          "cases": 25,
+          "exact": 11
+        },
+        "lost-shift": {
+          "cases": 7,
+          "exact": 6
+        }
+      },
+      "failures": [
+        {
+          "kind": "drop",
+          "clean": "HELLO THIS IS SAM CALLING ABOUT MY APPOINTMENT GA",
+          "garbled": "ELLO THIS IS SAM CALLING ABOUT MY APPOINTMENT GA",
+          "repaired": "HELLO THIS IS SAME CALLING ABOUT MY APPOINTMENT GA"
+        },
+        {
+          "kind": "bitflip",
+          "clean": "HELLO THIS IS SAM CALLING ABOUT MY APPOINTMENT GA",
+          "garbled": "HE\nLO THIS IS SAM CALLING ABOUT MY APPOINTMENT GA",
+          "repaired": "HE LOT THIS IS SAME CALLING ABOUT MY APPOINTMENT GA"
+        },
+        {
+          "kind": "drop",
+          "clean": "CAN I MOVE IT TO 3 PM ON FRIDAY GA",
+          "garbled": "CAN I MOVE IT TO 3 M ON FRIDAY GA",
+          "repaired": "CAN I MOVE IT TO 3 M ON FRIDAY GA"
+        },
+        {
+          "kind": "bitflip",
+          "clean": "CAN I MOVE IT TO 3 PM ON FRIDAY GA",
+          "garbled": "CAN I MOVE IT HO 3 PM ON FRIDAY GA",
+          "repaired": "CAN I MOVE IT HO 3 PM ON FRIDAY GA"
+        },
+        {
+          "kind": "lost-shift",
+          "clean": "THE HEAT IS OUT IN APT 4B SINCE 7 AM GA",
+          "garbled": "THE HEAT IS OUT IN APT RB SINCE 7 AM GA",
+          "repaired": "THE HEAT IS OUT IN APT RB SINCE 7 AM GA"
+        },
+        {
+          "kind": "bitflip",
+          "clean": "I NEED TO REFILL MY PRESCRIPTION GA",
+          "garbled": "I NEED TO REFILL MY PRESCRIPTION GE",
+          "repaired": "I NEED TO REFILL MY PRESCRIPTION GET"
+        },
+        {
+          "kind": "drop",
+          "clean": "MY CARD NUMBER ENDS IN 4417 GA",
+          "garbled": "M CARD NUMBER ENDS IN 4417 GA",
+          "repaired": "M CARD NUMBER ENDS IN 4417 GA"
+        },
+        {
+          "kind": "bitflip",
+          "clean": "MY CARD NUMBER ENDS IN 4417 GA",
+          "garbled": "MY CARD NUMBER ENDS IN 441- GA",
+          "repaired": "MY CARD NUMBER ENDS IN 441- GA"
+        },
+        {
+          "kind": "drop",
+          "clean": "THE PACKAGE CAME YESTERDAY BUT IT IS BROKEN GA",
+          "garbled": "THE PACKAGE CAME YESTERDAY UT IT IS BROKEN GA",
+          "repaired": "THE PACKAGE CAME YESTERDAY UT IT IS BROKEN GA"
+        },
+        {
+          "kind": "bitflip",
+          "clean": "THE PACKAGE CAME YESTERDAY BUT IT IS BROKEN GA",
+          "garbled": "THE PACKAGE CAME YESTERDAY BU IT IS BROKEN GA",
+          "repaired": "THE PACKAGE CAME YESTERDAY BU IT IS BROKEN GA"
+        },
+        {
+          "kind": "bitflip",
+          "clean": "I WILL BE THERE AT 10:30 GA",
+          "garbled": "I WILL BE HHERE AT 10:30 GA",
+          "repaired": "I WILL BE HHERE AT 10:30 GA"
+        },
+        {
+          "kind": "drop",
+          "clean": "CAN YOU TELL MY SON TO CALL ME GA",
+          "garbled": "AN YOU TELL MY SON TO CALL ME GA",
+          "repaired": "AN YOU TELL MY SON TO CALL ME GA"
+        },
+        {
+          "kind": "bitflip",
+          "clean": "CAN YOU TELL MY SON TO CALL ME GA",
+          "garbled": "CA  YOU TELL MY SON TO CALL ME GA",
+          "repaired": "CA YOU TELL MY SON TO CALL ME GA"
+        },
+        {
+          "kind": "drop",
+          "clean": "THE ELEVATOR IS NOT WORKING AGAIN GA",
+          "garbled": "THE ELEVATOR S NOT WORKING AGAIN GA",
+          "repaired": "THE ELEVATOR S NOT WORKING AGAIN GA"
+        },
+        {
+          "kind": "bitflip",
+          "clean": "THE ELEVATOR IS NOT WORKING AGAIN GA",
+          "garbled": "THE ELEVATOR IE NOT WORKING AGAIN GA",
+          "repaired": "THE ELEVATOR IE NOT WORKING AGAIN GA"
+        },
+        {
+          "kind": "bitflip",
+          "clean": "HOW MUCH IS THE FEE FOR A NEW CARD GA",
+          "garbled": "HOW MUCH IS THE FEE FOR A  EW CARD GA",
+          "repaired": "HOW MUCH IS THE FEE FOR A EW CARD GA"
+        },
+        {
+          "kind": "drop",
+          "clean": "I PAID $25 LAST WEEK GA",
+          "garbled": "I PAID $5 LAST WEEK GA",
+          "repaired": "I PAID $5 LAST WEEK GA"
+        },
+        {
+          "kind": "bitflip",
+          "clean": "I PAID $25 LAST WEEK GA",
+          "garbled": "I P\nID $25 LAST WEEK GA",
+          "repaired": "I P DID $25 LAST WEEK GA"
+        },
+        {
+          "kind": "bitflip",
+          "clean": "MY NAME IS ALEX AND I LIVE ON MAIN STREET GA",
+          "garbled": "MY NAME IS ALX AND I LIVE ON MAIN STREET GA",
+          "repaired": "MY NAME IS ALL AND I LIVE ON MAIN STREET GA"
+        },
+        {
+          "kind": "drop",
+          "clean": "IS THERE A BUS FROM THE STATION GA",
+          "garbled": "IS THERE A BUS FROM TH STATION GA",
+          "repaired": "IS THERE A BUS FROM TH STATION GA"
+        },
+        {
+          "kind": "bitflip",
+          "clean": "IS THERE A BUS FROM THE STATION GA",
+          "garbled": "IS THERE A BIS FROM THE STATION GA",
+          "repaired": "IS THERE A BIS FROM THE STATION GA"
+        },
+        {
+          "kind": "drop",
+          "clean": "I HAVE A QUESTION ABOUT MY ACCOUNT GA",
+          "garbled": "I HAVE A QUESTION ABOUT M ACCOUNT GA",
+          "repaired": "I HAVE A QUESTION ABOUT M ACCOUNT GA"
+        },
+        {
+          "kind": "bitflip",
+          "clean": "OK THAT SOUNDS GOOD SEE YOU THEN SK",
+          "garbled": "OK THAT SOUNDS GOOD SEZ YOU THEN SK",
+          "repaired": "OK THAT SOUNDS GOOD SEZ YOU THEN SK"
+        },
+        {
+          "kind": "bitflip",
+          "clean": "THE LANDLORD SAID HE WILL FIX THE LEAK GA",
+          "garbled": "THE LANDLORD SAID HE 8)) !8/ 5#3 )3-( &-",
+          "repaired": "THE LANDLORD SAID HE ILL FIX THE LEAK GA"
+        },
+        {
+          "kind": "drop",
+          "clean": "I DID NOT GET THE LETTER GA",
+          "garbled": "I DID NO GET THE LETTER GA",
+          "repaired": "I DID NO GET THE LETTER GA"
+        }
+      ]
+    }
+  ]
+}

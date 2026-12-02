@@ -5,8 +5,7 @@
 ```text
 apps/web/src/tty/
   TtyPage.tsx        route /tty: device frame, display, lights, keyboard, paper, simulate call
-  TtyDisplay.tsx     one-line scrolling display (last N characters of the call, both directions)
-  TtyKeyboard.tsx    on-screen keys; physical keys captured while the device is focused
+  (TtyDisplay and Keyboard live inside TtyPage.tsx: one-line display; on-screen keys, physical keys captured while the device is focused)
   simulatedCall.ts   pure script runner: caller turns from fixtures, scripted replies, cancellable
   overTheAir.test.ts simulated acoustic channel proxy for VT-1
 ```
