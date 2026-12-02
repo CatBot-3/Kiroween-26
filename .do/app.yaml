@@ -1,0 +1,86 @@
+# DigitalOcean App Platform spec for GhostLine (docs/DEPLOY.md, decision 18).
+# One app, one URL: the web app is a free static site at /, the bridge is a $5/month
+# service at /api (and /twilio for the optional phone bridge). Same origin, so no CORS
+# setup and no VITE_BRIDGE_URL are needed.
+# Never put secret values in this file. Add AI keys in the dashboard as encrypted
+# variables (Settings > bridge > Environment variables).
+name: ghostline
+region: sfo
+alerts:
+  - rule: DEPLOYMENT_FAILED
+ingress:
+  rules:
+    - match:
+        path:
+          prefix: /api
+      component:
+        name: bridge
+        preserve_path_prefix: true
+    - match:
+        path:
+          prefix: /twilio
+      component:
+        name: bridge
+        preserve_path_prefix: true
+    - match:
+        path:
+          prefix: /
+      component:
+        name: web
+services:
+  - name: bridge
+    github:
+      repo: CatBot-3/Kiroween-26
+      branch: main
+      deploy_on_push: true
+    source_dir: /
+    environment_slug: node-js
+    # The buildpack installs the workspace with pnpm; the bridge needs no build step
+    # (Node 24 runs the TypeScript directly). Without this it would run the root
+    # "build" script, which builds the web app.
+    build_command: node -e "console.log('bridge: no build step')"
+    run_command: node apps/bridge/src/main.ts
+    http_port: 8080
+    instance_size_slug: apps-s-1vcpu-0.5gb
+    instance_count: 1
+    health_check:
+      http_path: /api/health
+    envs:
+      # Medium on with the offline mock provider: works with no key and costs nothing.
+      # To use a real AI, change MEDIUM_PROVIDER and MEDIUM_MODEL and add the key as an
+      # encrypted variable in the dashboard.
+      - key: MEDIUM_ENABLED
+        value: "true"
+        scope: RUN_TIME
+      - key: MEDIUM_PROVIDER
+        value: mock
+        scope: RUN_TIME
+      - key: PHONE_ENABLED
+        value: "false"
+        scope: RUN_TIME
+      # App Platform puts the visitor's address in do-connecting-ip (X-Forwarded-For
+      # holds DigitalOcean's ingress), so the per-IP rate limit reads that header.
+      - key: CLIENT_IP_HEADER
+        value: do-connecting-ip
+        scope: RUN_TIME
+      - key: MEDIUM_RATE_PER_MIN
+        value: "6"
+        scope: RUN_TIME
+      - key: MEDIUM_BURST
+        value: "4"
+        scope: RUN_TIME
+      - key: MEDIUM_MAX_TOKENS
+        value: "160"
+        scope: RUN_TIME
+static_sites:
+  - name: web
+    github:
+      repo: CatBot-3/Kiroween-26
+      branch: main
+      deploy_on_push: true
+    source_dir: /
+    environment_slug: node-js
+    build_command: pnpm --filter @ghostline/web build
+    output_dir: apps/web/dist
+    # Path routes (/tty, /decode, ...) load the app on reload (RD-8.5).
+    catchall_document: index.html

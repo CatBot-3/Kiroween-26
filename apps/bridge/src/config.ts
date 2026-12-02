@@ -21,6 +21,12 @@ export interface BridgeConfig {
    * proxy wrote; entries further left can be set by the client and are ignored.
    */
   trustProxyHops: number;
+  /**
+   * Header that the hosting platform sets to the client address (CLIENT_IP_HEADER), for
+   * example `do-connecting-ip` on DigitalOcean App Platform. Takes precedence over TRUST_PROXY.
+   * Only set it when the platform overwrites the header, so clients cannot choose it.
+   */
+  clientIpHeader: string;
   allowedOrigin: string | null;
   timeoutMs: number;
   awsRegion: string | undefined;
@@ -59,6 +65,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): BridgeConfig {
     ratePerMinute: num(env.MEDIUM_RATE_PER_MIN, 6),
     burst: num(env.MEDIUM_BURST, 4),
     trustProxyHops: Math.max(0, Math.floor(num(env.TRUST_PROXY, 0))),
+    clientIpHeader: (env.CLIENT_IP_HEADER ?? '').trim().toLowerCase(),
     allowedOrigin: env.ALLOWED_ORIGIN || null,
     timeoutMs: num(env.MEDIUM_TIMEOUT_MS, 20_000),
     awsRegion: env.AWS_REGION,

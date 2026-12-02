@@ -33,3 +33,5 @@
   - _Requirements: LB-2, LB-3_
 - [x] 15. Deploy preparation: `VITE_BRIDGE_URL`; CORS preflight test; SPA fallback files; one-command bridge start and Dockerfile; `docs/DEPLOY.md`; e2e with web and bridge on different origins
   - _Requirements: LB-10.8, LB-10.9, RD-8.5_
+- [ ] 16. Deploy to DigitalOcean App Platform from `.do/app.yaml` (decision 18) and run the post-deploy checklist in `docs/DEPLOY.md`; `CLIENT_IP_HEADER` for the platform's client-address header
+  - _Requirements: LB-10.1, LB-10.8, LB-10.9, RD-8.5_

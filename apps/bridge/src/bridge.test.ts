@@ -165,6 +165,10 @@ describe('bridge', () => {
     expect(clientIp(req('6.6.6.6, 203.0.113.9, 198.51.100.2'), 2)).toBe('203.0.113.9');
     expect(clientIp(req('6.6.6.6'), 0)).toBe('10.0.0.1');
     expect(loadConfig({ TRUST_PROXY: '1' }).trustProxyHops).toBe(1);
+    // DigitalOcean App Platform: X-Forwarded-For holds DO's ingress; the client is in do-connecting-ip.
+    const doReq = { headers: { 'x-forwarded-for': '10.244.0.7', 'do-connecting-ip': '203.0.113.9' }, socket: { remoteAddress: '10.0.0.1' } } as unknown as Parameters<typeof clientIp>[0];
+    expect(clientIp(doReq, 1, 'do-connecting-ip')).toBe('203.0.113.9');
+    expect(loadConfig({ CLIENT_IP_HEADER: 'DO-Connecting-IP' }).clientIpHeader).toBe('do-connecting-ip');
   });
 
   it('without ALLOWED_ORIGIN no CORS header is sent (same-origin deployments only)', async () => {

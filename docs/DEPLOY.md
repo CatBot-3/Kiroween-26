@@ -1,8 +1,32 @@
 # Deploying GhostLine
 
-Prepared 2026-12-02 (review Item C). Nothing has been deployed from this repo yet. The build and start commands below were run in a clean clone on Windows, with the web app and the bridge on different origins, and all 8 browser checks passed (WORKLOG row 14). The hosting dashboards themselves have not been tried.
+Prepared 2026-12-02 (review Item C, then decision 18). The Netlify + Render commands were run in a clean clone on Windows with the web app and the bridge on different origins, and all 8 browser checks passed (WORKLOG row 14). The DigitalOcean spec has not been deployed yet.
 
-## The recommended pair
+## Chosen: DigitalOcean App Platform, one app (decision 18)
+
+`.do/app.yaml` describes one app with two components on one URL:
+
+| Component | Type | Path | Cost |
+| --- | --- | --- | --- |
+| `web` | Static site, built with `pnpm --filter @ghostline/web build` | `/` (with `index.html` as the fallback for path routes) | $0 inside a paid app |
+| `bridge` | Node service, `node apps/bridge/src/main.ts`, health check `/api/health` | `/api` and `/twilio` (prefix kept) | $5/month (`apps-s-1vcpu-0.5gb`, billed per second) |
+
+Because both are on the same origin, the web app calls `/api` directly: no `VITE_BRIDGE_URL`, no `ALLOWED_ORIGIN`. The bridge reads the visitor's address from App Platform's `do-connecting-ip` header (`CLIENT_IP_HEADER`) for the per-IP rate limit. Medium starts **on** with the offline **mock** provider, which needs no key and costs nothing.
+
+**Steps (command line, with `doctl`):**
+
+1. Once, in the DigitalOcean dashboard: **Create > App > GitHub**, authorize DigitalOcean and give it access to `CatBot-3/Kiroween-26`, then leave the wizard without creating anything. App Platform needs this link to pull a private repo and to redeploy on push.
+2. **API > Generate New Token**: name `ghostline-deploy`, the shortest expiry offered, custom scopes `app` (create, read, update, delete) and `account:read`. Copy it once.
+3. In your own PowerShell window: `& "$env:LOCALAPPDATA\doctl\doctl.exe" auth init --context ghostline`, then paste the token at the prompt (it is not shown).
+4. `doctl apps spec validate .do/app.yaml`, then `doctl apps create --spec .do/app.yaml --wait`. The first build takes a few minutes.
+5. Run the post-deploy checklist below against `https://<app>.ondigitalocean.app`.
+6. Afterwards: `doctl auth remove --context ghostline` and delete the token in the dashboard.
+
+**Real AI later:** in the dashboard, open the app's `bridge` component settings, add the provider's key as an **encrypted** variable, and set `MEDIUM_PROVIDER` and `MEDIUM_MODEL`. Never put a key in `.do/app.yaml`.
+
+**Not checked before the first deploy:** whether App Platform's edge passes the streamed reply through without buffering (the `/medium` checklist item shows it), and WebSockets for the optional phone bridge.
+
+## Alternative: Netlify + Render
 
 | Part | Host | Why |
 | --- | --- | --- |
@@ -58,6 +82,7 @@ Set these in the Render dashboard, not in `apps/bridge/.env`: that file is for l
 
 | Variable | Default | Notes |
 | --- | --- | --- |
+| `CLIENT_IP_HEADER` | none | Header the platform sets to the client address; `do-connecting-ip` on App Platform. Overrides `TRUST_PROXY` |
 | `PORT` | 8787 (Render sets 10000) | The bridge listens on it |
 | `MEDIUM_ENABLED` | off | Must be exactly `true` to answer Medium requests |
 | `MEDIUM_PROVIDER` | `mock` | `mock`, `anthropic`, `openai`, `deepseek`, `gemini`, `bedrock` |

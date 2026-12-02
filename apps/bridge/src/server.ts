@@ -24,7 +24,12 @@ export interface BridgeDeps {
  * from the right is the client as seen by the outermost trusted proxy. Taking the first entry
  * instead would let a client pick its own rate-limit key by sending the header itself.
  */
-export function clientIp(req: Pick<IncomingMessage, 'headers' | 'socket'>, hops: number): string {
+export function clientIp(req: Pick<IncomingMessage, 'headers' | 'socket'>, hops: number, header = ''): string {
+  if (header) {
+    const raw = req.headers[header];
+    const v = (Array.isArray(raw) ? raw[0] : raw)?.split(',')[0]?.trim();
+    if (v) return v;
+  }
   if (hops > 0) {
     const raw = req.headers['x-forwarded-for'];
     const list = (Array.isArray(raw) ? raw.join(',') : (raw ?? '')).split(',').map((s) => s.trim()).filter(Boolean);
@@ -124,7 +129,7 @@ export function createBridge({ config, provider, log = defaultLog, limiter, phon
       return done(503);
     }
 
-    const wait = rl.take(clientIp(req, config.trustProxyHops));
+    const wait = rl.take(clientIp(req, config.trustProxyHops, config.clientIpHeader));
     if (wait > 0) {
       req.resume();
       json(res, 429, { error: 'Too many requests. Please wait and try again.' }, { 'retry-after': String(wait) });
