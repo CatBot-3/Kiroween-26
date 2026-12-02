@@ -10,10 +10,15 @@
     "start": "node src/main.ts"
   },
   "dependencies": {
+    "@ghostline/channel": "workspace:*",
     "@ghostline/medium": "workspace:*",
-    "@ghostline/modem": "workspace:*"
+    "@ghostline/modem": "workspace:*",
+    "ws": "8.23.1"
   },
   "optionalDependencies": {
     "@aws-sdk/client-bedrock-runtime": "^3.1183.0"
+  },
+  "devDependencies": {
+    "@types/ws": "8.18.2"
   }
 }

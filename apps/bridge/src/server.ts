@@ -4,6 +4,7 @@ import type { BridgeConfig } from './config.ts';
 import { runMediumTurn } from './pipeline.ts';
 import { RateLimiter } from './rateLimit.ts';
 import type { Provider } from './providers/types.ts';
+import { createMediaServer, handleVoiceWebhook, type PhoneLog } from './phone/ws.ts';
 
 export type LogFn = (entry: { method: string; path: string; status: number; ms: number; mode?: string }) => void;
 
@@ -15,6 +16,7 @@ export interface BridgeDeps {
   provider: Provider;
   log?: LogFn;
   limiter?: RateLimiter;
+  phoneLog?: PhoneLog;
 }
 
 function clientIp(req: IncomingMessage, trustProxy: boolean): string {
@@ -51,10 +53,11 @@ function json(res: ServerResponse, status: number, body: unknown, headers: Recor
   res.end(JSON.stringify(body));
 }
 
-export function createBridge({ config, provider, log = defaultLog, limiter }: BridgeDeps): Server {
+export function createBridge({ config, provider, log = defaultLog, limiter, phoneLog }: BridgeDeps): Server {
   const rl = limiter ?? new RateLimiter({ perMinute: config.ratePerMinute, burst: config.burst });
+  const media = createMediaServer(config, provider, phoneLog ?? ((e) => console.log(JSON.stringify({ t: new Date().toISOString(), ...e }))));
 
-  return createServer(async (req, res) => {
+  const server = createServer(async (req, res) => {
     const start = Date.now();
     const path = (req.url ?? '/').split('?')[0];
     let mode: string | undefined;
@@ -73,6 +76,17 @@ export function createBridge({ config, provider, log = defaultLog, limiter }: Br
     if (req.method === 'GET' && path === '/api/health') {
       json(res, 200, { enabled: config.enabled, provider: config.enabled ? provider.name : null });
       return done(200);
+    }
+
+    if (path === '/twilio/voice' && req.method === 'POST') {
+      let body = '';
+      try {
+        body = await readBody(req, LIMITS.bodyBytes);
+      } catch {
+        json(res, 413, { error: 'Request too large.' });
+        return done(413);
+      }
+      return done(await handleVoiceWebhook(req, res, config, body));
     }
 
     if (path !== '/api/medium') {
@@ -128,4 +142,11 @@ export function createBridge({ config, provider, log = defaultLog, limiter }: Br
     res.end();
     done(200);
   });
+
+  server.on('upgrade', (req, socket, head) => {
+    if ((req.url ?? '').split('?')[0] === '/twilio/media') media.handleUpgrade(req, socket, head);
+    else socket.destroy();
+  });
+  server.on('close', () => media.close());
+  return server;
 }

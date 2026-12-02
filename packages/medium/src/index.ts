@@ -24,3 +24,4 @@ export {
   type MediumMode,
   type MediumTask,
 } from './protocol.ts';
+export { RxCore, type RxEvent, type RxSignal, type RxOutput } from './rxCore.ts';
