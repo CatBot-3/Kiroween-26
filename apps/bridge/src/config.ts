@@ -15,7 +15,12 @@ export interface BridgeConfig {
   maxTokens: number;
   ratePerMinute: number;
   burst: number;
-  trustProxy: boolean;
+  /**
+   * Number of trusted reverse proxies in front of the bridge (TRUST_PROXY). 0: use the socket
+   * address. N: use the N-th X-Forwarded-For entry from the right, the one the outermost trusted
+   * proxy wrote; entries further left can be set by the client and are ignored.
+   */
+  trustProxyHops: number;
   allowedOrigin: string | null;
   timeoutMs: number;
   awsRegion: string | undefined;
@@ -53,7 +58,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): BridgeConfig {
     maxTokens: num(env.MEDIUM_MAX_TOKENS, 160),
     ratePerMinute: num(env.MEDIUM_RATE_PER_MIN, 6),
     burst: num(env.MEDIUM_BURST, 4),
-    trustProxy: env.TRUST_PROXY === '1',
+    trustProxyHops: Math.max(0, Math.floor(num(env.TRUST_PROXY, 0))),
     allowedOrigin: env.ALLOWED_ORIGIN || null,
     timeoutMs: num(env.MEDIUM_TIMEOUT_MS, 20_000),
     awsRegion: env.AWS_REGION,

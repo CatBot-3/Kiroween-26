@@ -39,7 +39,7 @@ pnpm build && pnpm --filter @ghostline/web preview   # then: node tools/e2e/smok
 pnpm --filter @ghostline/web dev:https              # HTTPS on the LAN, so a phone can use its microphone on /tty
 ```
 
-Server settings (AI provider, kill switches, phone bridge) are in `apps/bridge/.env.example` and `apps/bridge/README.md`.
+Server settings (AI provider, kill switches, phone bridge) are in `apps/bridge/.env.example` and `apps/bridge/README.md`. Deployment steps: `docs/DEPLOY.md`.
 
 ## How we used Kiro
 

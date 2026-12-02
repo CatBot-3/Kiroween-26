@@ -60,7 +60,8 @@ Out of scope: live audio, transmit, LLM repair.
 2. THE app SHALL offer a high-contrast theme and at least 3 text sizes (default body text 18 px), remembered between visits.
 3. EVERY page SHALL show that GhostLine is not a relay service and not for emergencies.
 4. THE app SHALL respect `prefers-reduced-motion` and use no flashing effects.
+5. Opening any route URL directly on a static host (for example a shared link to `/tty`) SHALL load the app, not a host 404 page (added by amendment, review Item C).
 
 ## Amendments
 
-None yet.
+- 2026-12-02, RD-8.5 added (review Item C): the app uses path routes (`history.pushState`), so static hosts need an SPA fallback to `index.html`. Added `public/_redirects` (Netlify) and `vercel.json` (Vercel).

@@ -1,4 +1,5 @@
 import { SseParser, type MediumEvent, type MediumRequest } from '@ghostline/medium';
+import { bridgeApiBase } from './bridgeUrl.ts';
 
 export interface Health {
   enabled: boolean;
@@ -11,15 +12,16 @@ export interface MediumClient {
   stream(req: MediumRequest, onEvent: (e: MediumEvent) => void, signal?: AbortSignal): Promise<void>;
 }
 
-export function httpClient(base = ''): MediumClient {
+/** HTTP client for the bridge. `base` is the API root, default `VITE_BRIDGE_URL` or `/api`. */
+export function httpClient(base = bridgeApiBase()): MediumClient {
   return {
     async health() {
-      const r = await fetch(`${base}/api/health`, { cache: 'no-store' });
+      const r = await fetch(`${base}/health`, { cache: 'no-store' });
       if (!r.ok) throw new Error(`health ${r.status}`);
       return (await r.json()) as Health;
     },
     async stream(req, onEvent, signal) {
-      const r = await fetch(`${base}/api/medium`, {
+      const r = await fetch(`${base}/medium`, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify(req),

@@ -19,11 +19,17 @@ export interface BridgeDeps {
   phoneLog?: PhoneLog;
 }
 
-function clientIp(req: IncomingMessage, trustProxy: boolean): string {
-  if (trustProxy) {
-    const xff = req.headers['x-forwarded-for'];
-    const first = (Array.isArray(xff) ? xff[0] : xff)?.split(',')[0]?.trim();
-    if (first) return first;
+/**
+ * Client address for rate limiting. Behind N trusted proxies, the N-th X-Forwarded-For entry
+ * from the right is the client as seen by the outermost trusted proxy. Taking the first entry
+ * instead would let a client pick its own rate-limit key by sending the header itself.
+ */
+export function clientIp(req: Pick<IncomingMessage, 'headers' | 'socket'>, hops: number): string {
+  if (hops > 0) {
+    const raw = req.headers['x-forwarded-for'];
+    const list = (Array.isArray(raw) ? raw.join(',') : (raw ?? '')).split(',').map((s) => s.trim()).filter(Boolean);
+    const pick = list[list.length - hops];
+    if (pick) return pick;
   }
   return req.socket.remoteAddress ?? 'unknown';
 }
@@ -55,6 +61,10 @@ function json(res: ServerResponse, status: number, body: unknown, headers: Recor
 
 export function createBridge({ config, provider, log = defaultLog, limiter, phoneLog }: BridgeDeps): Server {
   const rl = limiter ?? new RateLimiter({ perMinute: config.ratePerMinute, burst: config.burst });
+  const allowedOrigins = (config.allowedOrigin ?? '')
+    .split(',')
+    .map((o) => o.trim().replace(/\/+$/, ''))
+    .filter(Boolean);
   const media = createMediaServer(config, provider, phoneLog ?? ((e) => console.log(JSON.stringify({ t: new Date().toISOString(), ...e }))));
 
   const server = createServer(async (req, res) => {
@@ -63,12 +73,21 @@ export function createBridge({ config, provider, log = defaultLog, limiter, phon
     let mode: string | undefined;
     const done = (status: number) => log({ method: req.method ?? '', path, status, ms: Date.now() - start, mode });
 
-    if (config.allowedOrigin) {
-      res.setHeader('access-control-allow-origin', config.allowedOrigin);
-      res.setHeader('vary', 'origin');
-    }
-    if (req.method === 'OPTIONS' && config.allowedOrigin) {
-      res.writeHead(204, { 'access-control-allow-methods': 'GET, POST', 'access-control-allow-headers': 'content-type' });
+    // CORS (LB-10.8): only for origins listed in ALLOWED_ORIGIN (comma-separated).
+    const origin = req.headers.origin;
+    const allowed = !!origin && allowedOrigins.includes(origin);
+    if (allowedOrigins.length) res.setHeader('vary', 'origin');
+    if (allowed) res.setHeader('access-control-allow-origin', origin);
+    if (req.method === 'OPTIONS' && path.startsWith('/api/')) {
+      if (!allowed) {
+        json(res, 403, { error: 'Origin not allowed.' });
+        return done(403);
+      }
+      res.writeHead(204, {
+        'access-control-allow-methods': 'GET, POST',
+        'access-control-allow-headers': 'content-type',
+        'access-control-max-age': '600',
+      });
       res.end();
       return done(204);
     }
@@ -105,7 +124,7 @@ export function createBridge({ config, provider, log = defaultLog, limiter, phon
       return done(503);
     }
 
-    const wait = rl.take(clientIp(req, config.trustProxy));
+    const wait = rl.take(clientIp(req, config.trustProxyHops));
     if (wait > 0) {
       req.resume();
       json(res, 429, { error: 'Too many requests. Please wait and try again.' }, { 'retry-after': String(wait) });

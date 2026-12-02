@@ -11,6 +11,8 @@ The only GhostLine server. It holds the AI provider credentials and serves:
 
 ## Configuration: one file
 
+Deploying: see `docs/DEPLOY.md` (Netlify for the web, Render for the bridge).
+
 All settings live in **`apps/bridge/.env`** (gitignored). The bridge loads it at startup; variables already set in the host's environment win, so a hosting platform's secret settings can override it. Every setting is listed in `.env.example`.
 
 The easiest way to create it:

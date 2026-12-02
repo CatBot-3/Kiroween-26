@@ -1,0 +1,12 @@
+# Static web app on Netlify (docs/DEPLOY.md). Builds from the repo root so the
+# pnpm workspace, fixtures/ and lab/ are available to Vite.
+[build]
+  command = "pnpm --filter @ghostline/web build"
+  publish = "apps/web/dist"
+
+[build.environment]
+  NODE_VERSION = "24"
+  # Set VITE_BRIDGE_URL in the Netlify UI (Site configuration > Environment variables),
+  # for example https://ghostline-bridge.onrender.com/api. Not a secret.
+
+# SPA fallback is in apps/web/public/_redirects (copied into the build).

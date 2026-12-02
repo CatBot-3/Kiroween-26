@@ -31,3 +31,5 @@
   - _Requirements: LB-10.5, LB-10.6, LB-10.7, LB-3.2_
 - [ ] 14. Run one real provider end to end: `pnpm eval:repair` and first-tone time on `/medium` (needs the owner's key)
   - _Requirements: LB-2, LB-3_
+- [x] 15. Deploy preparation: `VITE_BRIDGE_URL`; CORS preflight test; SPA fallback files; one-command bridge start and Dockerfile; `docs/DEPLOY.md`; e2e with web and bridge on different origins
+  - _Requirements: LB-10.8, LB-10.9, RD-8.5_

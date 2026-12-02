@@ -1,0 +1,95 @@
+# Deploying GhostLine
+
+Prepared 2026-12-02 (review Item C). Nothing has been deployed from this repo yet. The build and start commands below were run in a clean clone on Windows, with the web app and the bridge on different origins, and all 8 browser checks passed (WORKLOG row 14). The hosting dashboards themselves have not been tried.
+
+## The recommended pair
+
+| Part | Host | Why |
+| --- | --- | --- |
+| Web app (`apps/web`) | **Netlify**, static site | HTTPS by default (the microphone needs it); `netlify.toml` at the repo root sets the build; `apps/web/public/_redirects` makes path routes like `/tty` work on reload |
+| Bridge (`apps/bridge`) | **Render**, Node web service | Runs a long-lived Node process, which streaming replies (SSE) and the phone bridge's WebSockets need; `render.yaml` at the repo root describes the service |
+
+The web app talks to the bridge directly across origins: the web is built with `VITE_BRIDGE_URL`, and the bridge allows that origin with `ALLOWED_ORIGIN`.
+
+**Before you start:** GitHub's public API returned 404 for `CatBot-3/Kiroween-26` on 2026-12-02, which usually means the repo is private. Both hosts can deploy private repos, but the hackathon requires a public repo with the license shown in its About panel.
+
+## 1. Bridge on Render
+
+1. In the Render dashboard choose **New > Blueprint**, connect GitHub and pick this repo. Render reads `render.yaml`.
+2. Render asks for each value marked `sync: false`. For a first deploy with no AI, leave them all empty. The service starts with `MEDIUM_PROVIDER=mock` and `MEDIUM_ENABLED=false`.
+3. Deploy. The build runs `npx -y pnpm@9.15.9 install --frozen-lockfile --prod --filter "@ghostline/bridge..."` (about 5 s locally) and starts `node apps/bridge/src/main.ts`. Render's health check calls `/api/health`.
+4. Note the service URL, for example `https://ghostline-bridge.onrender.com`.
+
+**Plan.** `render.yaml` uses the Free plan. Free web services spin down after 15 minutes without traffic and take about a minute to wake ([Render docs](https://render.com/docs/free)). If the bridge is asleep, `/medium` will say "unavailable" until it wakes. Switch the service to a paid plan, for example Starter, for the judging window, and back afterwards. That costs money, so it is your decision.
+
+## 2. Web app on Netlify
+
+1. In Netlify choose **Add new project > Import an existing project**, pick this repo. Netlify reads `netlify.toml`: build `pnpm --filter @ghostline/web build`, publish `apps/web/dist`, Node 24.
+2. Under **Site configuration > Environment variables** add `VITE_BRIDGE_URL` = `https://<your-render-service>.onrender.com/api`. It is not a secret.
+3. Deploy. `VITE_BRIDGE_URL` is baked in at build time, so after changing it, trigger a new deploy.
+4. Note the site URL, for example `https://ghostline.netlify.app`.
+
+## 3. Connect them
+
+On Render, set `ALLOWED_ORIGIN` to the Netlify URL exactly: scheme and host, no trailing slash, for example `https://ghostline.netlify.app`. Add more origins separated by commas, for example a custom domain. The bridge answers CORS only for these origins.
+
+## 4. Turn on the AI for judging
+
+On Render, set:
+
+| Variable | Value |
+| --- | --- |
+| `MEDIUM_PROVIDER` | `anthropic`, `openai`, `deepseek`, `gemini` or `bedrock` (or keep `mock` for the offline demo) |
+| `MEDIUM_MODEL` | the model name, from the provider's model list |
+| the provider's key | `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `DEEPSEEK_API_KEY` or `GEMINI_API_KEY` (Bedrock uses AWS credentials and `AWS_REGION`) |
+| `MEDIUM_ENABLED` | `true` |
+
+Set these in the Render dashboard, not in `apps/bridge/.env`: that file is for local use, and Render's filesystem is rebuilt on every deploy. If the key or model is missing, the bridge refuses to start and its log names the missing variable.
+
+**Spend cap.** Before turning Medium on, set the lowest spending limit the provider offers, and check what it does. Some providers stop requests at the limit; others only send an email. For a prepaid provider, load only a small balance. The bridge's own limits are per client IP: `MEDIUM_RATE_PER_MIN` (default 6), `MEDIUM_BURST` (4) and `MEDIUM_MAX_TOKENS` (160 output tokens per reply). There is no global daily cap in the bridge, so the provider's limit and the kill switch are the real ceiling.
+
+**After judging:** set `MEDIUM_ENABLED=false`. The `/medium` page then shows "Medium mode is unavailable right now" and sends nothing.
+
+## All environment variables
+
+**Web (Netlify, build time):** `VITE_BRIDGE_URL`. Default: same-origin `/api`.
+
+**Bridge (Render):**
+
+| Variable | Default | Notes |
+| --- | --- | --- |
+| `PORT` | 8787 (Render sets 10000) | The bridge listens on it |
+| `MEDIUM_ENABLED` | off | Must be exactly `true` to answer Medium requests |
+| `MEDIUM_PROVIDER` | `mock` | `mock`, `anthropic`, `openai`, `deepseek`, `gemini`, `bedrock` |
+| `MEDIUM_MODEL` | none | Required except for `mock` |
+| `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `DEEPSEEK_API_KEY`, `GEMINI_API_KEY` | none | Only the active provider's key is read |
+| `AWS_REGION` | none | Bedrock only; credentials from the AWS chain |
+| `MEDIUM_BASE_URL` | provider default | Proxy or compatible endpoint |
+| `ANTHROPIC_VERSION` | value in `providers/anthropic.ts` | API version header |
+| `ALLOWED_ORIGIN` | none | Comma-separated web origins allowed by CORS |
+| `TRUST_PROXY` | 0 | Number of trusted proxies in front; 1 on Render. Used for the per-IP rate limit |
+| `MEDIUM_RATE_PER_MIN`, `MEDIUM_BURST` | 6, 4 | Per-IP token bucket |
+| `MEDIUM_MAX_TOKENS` | 160 | Output tokens per reply |
+| `MEDIUM_TIMEOUT_MS` | 20000 | Provider timeout |
+| `PHONE_ENABLED` | off | Leave off; see `apps/bridge/README.md` for the Twilio setup |
+| `PUBLIC_HOST`, `TWILIO_AUTH_TOKEN`, `PHONE_STREAM_SECRET`, `PHONE_MODE`, `PHONE_ORG_PROFILE`, `PHONE_MAX_CALLS`, `PHONE_ALLOW_UNSIGNED` | | Phone bridge only |
+
+## Post-deploy checklist
+
+- [ ] Both URLs open over `https://` with no certificate warning.
+- [ ] Reload `https://<site>/lab` directly: the Lab page loads, not a Netlify 404 (SPA fallback).
+- [ ] `https://<bridge>/api/health` returns `{"enabled":...,"provider":...}`.
+- [ ] On a phone, open `/tty` and press **Simulate incoming call**: three caller turns appear, with no microphone prompt.
+- [ ] On the phone, turn the TTY on: the browser asks for the microphone, and the lights react to sound.
+- [ ] On a laptop, `/live` with a phone on speaker or a second device running `/tty`: text appears (VT-1.1, and record the CER in `docs/WORKLOG.md`).
+- [ ] `/medium` shows the active provider in the privacy banner, not "unavailable". **Simulate a garbled caller**, then **Answer as AI**: raw, repaired and reply columns fill, and the browser console shows no CORS error.
+- [ ] Rate limit: from one machine, send 5 quick requests; the 5th must be 429. The `{}` body fails validation, so no AI call is made:
+  `for i in 1 2 3 4 5; do curl -s -o /dev/null -w "%{http_code}\n" -X POST https://<bridge>/api/medium -H 'content-type: application/json' -d '{}'; done`
+  Expected: `400 400 400 400 429`. Then confirm a request from another network (for example the phone on mobile data) is not blocked. If it is, `TRUST_PROXY` is wrong.
+- [ ] Render logs show one line per request with method, path, status, duration and mode, and no conversation text.
+
+## Alternatives (not tried)
+
+- **Vercel for the web:** `apps/web/vercel.json` has the SPA rewrite. Set the project's root directory to `apps/web`, the build command to `pnpm --filter @ghostline/web build`, and `VITE_BRIDGE_URL` as above.
+- **Railway for the bridge:** same build and start commands as `render.yaml`, with `TRUST_PROXY=1`.
+- **Fly.io for the bridge:** would need a Dockerfile, which this repo does not include. It was left out because Docker is not available on the development machine to test it.

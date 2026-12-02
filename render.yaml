@@ -1,0 +1,45 @@
+# Render Blueprint for the GhostLine bridge (docs/DEPLOY.md). Secrets use `sync: false`,
+# so Render asks for them in the dashboard; never put values in this file.
+services:
+  - type: web
+    name: ghostline-bridge
+    runtime: node
+    # Free spins down after 15 minutes without traffic and takes about a minute to wake.
+    # Switch to a paid plan (for example Starter) for the judging window.
+    plan: free
+    buildCommand: npx -y pnpm@9.15.9 install --frozen-lockfile --prod --filter "@ghostline/bridge..."
+    startCommand: node apps/bridge/src/main.ts
+    healthCheckPath: /api/health
+    autoDeployTrigger: commit
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      # Kill switches stay off until you turn them on in the dashboard.
+      - key: MEDIUM_ENABLED
+        value: "false"
+      - key: PHONE_ENABLED
+        value: "false"
+      - key: MEDIUM_PROVIDER
+        value: mock
+      - key: MEDIUM_MODEL
+        sync: false
+      - key: ALLOWED_ORIGIN
+        sync: false
+      # Render's load balancer is one proxy hop.
+      - key: TRUST_PROXY
+        value: "1"
+      - key: MEDIUM_RATE_PER_MIN
+        value: "6"
+      - key: MEDIUM_BURST
+        value: "4"
+      - key: MEDIUM_MAX_TOKENS
+        value: "160"
+      # Only the key for your MEDIUM_PROVIDER is needed; leave the others empty.
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: DEEPSEEK_API_KEY
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false

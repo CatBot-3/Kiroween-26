@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CRISIS_MESSAGE, EMERGENCY_MESSAGE, SseParser, TTY_CHARSET_CHECK, type MediumEvent } from './testUtil.ts';
 import { loadConfig } from './config.ts';
 import { MockProvider } from './providers/mock.ts';
-import { createBridge, type LogFn } from './server.ts';
+import { clientIp, createBridge, type LogFn } from './server.ts';
 import { RateLimiter } from './rateLimit.ts';
 import type { Provider } from './providers/types.ts';
 
@@ -127,6 +127,50 @@ describe('bridge', () => {
     for (const l of lines) {
       expect(l).not.toMatch(/SECRET|BILL|DIE|127\.0\.0\.1/);
     }
+  });
+
+  it('LB-10.8: CORS preflight and SSE POST from an allowed origin; other origins refused', async () => {
+    const web = 'https://ghostline.example.app';
+    const base = await start({ ALLOWED_ORIGIN: `${web}, https://preview.example.app` });
+    const pre = await fetch(base + '/api/medium', {
+      method: 'OPTIONS',
+      headers: { origin: web, 'access-control-request-method': 'POST', 'access-control-request-headers': 'content-type' },
+    });
+    expect(pre.status).toBe(204);
+    expect(pre.headers.get('access-control-allow-origin')).toBe(web);
+    expect(pre.headers.get('access-control-allow-methods')).toContain('POST');
+    expect(pre.headers.get('access-control-allow-headers')).toContain('content-type');
+
+    const res = await fetch(base + '/api/medium', {
+      method: 'POST',
+      headers: { origin: web, 'content-type': 'application/json' },
+      body: JSON.stringify(body('HELLO GA')),
+    });
+    expect(res.headers.get('content-type')).toContain('text/event-stream');
+    expect(res.headers.get('access-control-allow-origin')).toBe(web);
+    expect(await res.text()).toContain('event: done');
+
+    const health = await fetch(base + '/api/health', { headers: { origin: 'https://preview.example.app' } });
+    expect(health.headers.get('access-control-allow-origin')).toBe('https://preview.example.app');
+
+    const evil = await fetch(base + '/api/medium', { method: 'OPTIONS', headers: { origin: 'https://evil.example', 'access-control-request-method': 'POST' } });
+    expect(evil.status).toBe(403);
+    expect(evil.headers.get('access-control-allow-origin')).toBeNull();
+  });
+
+  it('behind one trusted proxy, the rate-limit key is the entry the proxy wrote, not one the client sent', () => {
+    const req = (xff: string) => ({ headers: { 'x-forwarded-for': xff }, socket: { remoteAddress: '10.0.0.1' } }) as unknown as Parameters<typeof clientIp>[0];
+    expect(clientIp(req('6.6.6.6, 203.0.113.9'), 1)).toBe('203.0.113.9');
+    expect(clientIp(req('203.0.113.9'), 1)).toBe('203.0.113.9');
+    expect(clientIp(req('6.6.6.6, 203.0.113.9, 198.51.100.2'), 2)).toBe('203.0.113.9');
+    expect(clientIp(req('6.6.6.6'), 0)).toBe('10.0.0.1');
+    expect(loadConfig({ TRUST_PROXY: '1' }).trustProxyHops).toBe(1);
+  });
+
+  it('without ALLOWED_ORIGIN no CORS header is sent (same-origin deployments only)', async () => {
+    const base = await start({});
+    const r = await fetch(base + '/api/health', { headers: { origin: 'https://other.example' } });
+    expect(r.headers.get('access-control-allow-origin')).toBeNull();
   });
 
   it('rate limiter refills over time', () => {
