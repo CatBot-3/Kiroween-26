@@ -110,6 +110,23 @@ describe('MC-11.3 framing errors', () => {
   });
 });
 
+describe('MC-11.7 unshift on space (decision 20)', () => {
+  // FIGS 1 2 SPACE then code 3 with no shift code: a sender that unshifts on space (minimodem) means "A".
+  const codes = [27, 23, 19, 4, 3];
+  const decode = (unshiftOnSpace?: boolean) =>
+    decodeSamples(encodeCodes(codes, { sampleRate: 8000 }), { sampleRate: 8000, unshiftOnSpace }).filter((e) => e.kind === 'char');
+
+  it('a space received in FIGS returns the decoder to LTRS; the space keeps the page it was read on', () => {
+    const ev = decode();
+    expect(ev.map((e) => (e.kind === 'char' ? e.char : ''))).toEqual(['1', '2', ' ', 'A']);
+    expect(ev.map((e) => (e.kind === 'char' ? e.shift : ''))).toEqual(['FIGS', 'FIGS', 'FIGS', 'LTRS']);
+  });
+
+  it('unshiftOnSpace: false keeps FIGS after a space', () => {
+    expect(decode(false).map((e) => (e.kind === 'char' ? e.char : ''))).toEqual(['1', '2', ' ', '-']);
+  });
+});
+
 describe('MC-7 streaming latency', () => {
   for (const fs of [8000, 44100, 48000]) {
     it(`every character is emitted within 50 ms of its first stop bit end at ${fs} Hz (128-sample pushes)`, () => {

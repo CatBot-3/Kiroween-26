@@ -19,10 +19,12 @@ fileMatchPattern: ["packages/modem/**", "packages/channel/**", "tools/fixtures/*
 - **Transmitter stop bits are a config value,** set from the day-1 minimodem cross-test. Current value: **2** (`DEFAULT_STOP_BITS`), default pending owner (decision 8). It matches minimodem's tdd mode; the cross-test has not run yet because minimodem is not installed on the dev machine.
 - **Resynchronize on every start bit.** This is why ±0.4 ms timing error never accumulates.
 - **Initial shift state is LTRS.** Keep the raw 5-bit code on every character event, because the LLM repair layer needs the alternate shift reading.
+- **The receiver unshifts on space:** a space code received in FIGS puts the decoder back in LTRS (decision 20). minimodem's default (`baudot_usos = 1`) and many TTYs send no LTRS after a space; without this, every word after a number was garbled (MC-2.1 failed 8 of 12 minimodem files). The cost: a sender that does not unshift and sends `12 34` with one FIGS decodes as `12 ER`; the repair layer reads those letters on the figures page.
+- **The transmitter resends FIGS after a space** before the next figure, so receivers of both kinds read it (decision 12, encoder half).
 - **Transmitter sends the mode code before any shift and at least every 72 characters,** because one lost shift code garbles everything after it.
 - **Never decode during transmit** (plus a 200 ms tail). Our own speaker would be decoded as input.
 - **Speech must not become letters.** A frame may only start when tone purity (energy in the two tone bins over band energy) is above threshold.
-- **Character tables come from baudot.js `US_TTY`** and are verified against minimodem. Never hand-type them.
+- **Character tables come from baudot.js `US_TTY`** and are verified against minimodem (MC-2.1 and MC-2.2 pass on the committed fixtures). Never hand-type them.
 
 ## Thresholds (starting points; update this file when tuned)
 

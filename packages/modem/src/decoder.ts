@@ -1,6 +1,6 @@
 import { bandpass, type Cascade } from './biquad.ts';
 import { BIT_MS, MARK_HZ, SPACE_HZ, checkSampleRate } from './encoder.ts';
-import { FIGS, LTRS, codeToChar, type Shift } from './tables.ts';
+import { FIGS, LTRS, SPACE, codeToChar, type Shift } from './tables.ts';
 
 export type SignalState = 'silence' | 'tone' | 'voice';
 
@@ -29,6 +29,11 @@ export interface DecoderOptions {
   startRunMs?: number;
   /** Interval between signal events, default 20 ms; 0 disables them. */
   signalIntervalMs?: number;
+  /**
+   * Return to LTRS after a space code (MC-11.7, decision 20). Default true, as in
+   * minimodem and TTYs that unshift on space. Set false for a sender known not to unshift.
+   */
+  unshiftOnSpace?: boolean;
 }
 
 const IDLE = 0;
@@ -54,6 +59,7 @@ export class TtyDecoder {
   private readonly startRun: number;
   private readonly hop: number;
   private readonly signalEvery: number;
+  private readonly unshiftOnSpace: boolean;
 
   // Correlator ring buffers and running sums.
   private readonly rIm: Float64Array;
@@ -118,6 +124,7 @@ export class TtyDecoder {
     this.nextHop = this.hop;
     const sig = opts.signalIntervalMs ?? 20;
     this.signalEvery = sig > 0 ? (sig * fs) / 1000 : Infinity;
+    this.unshiftOnSpace = opts.unshiftOnSpace ?? true;
     this.nextSignal = this.signalEvery;
     this.rIm = new Float64Array(this.N);
     this.rQm = new Float64Array(this.N);
@@ -300,6 +307,8 @@ export class TtyDecoder {
       events.push({ kind: 'shift', shift: this.shift, code, t0, t1, confidence: conf });
     } else {
       events.push({ kind: 'char', char: codeToChar(code, this.shift), code, shift: this.shift, t0, t1, confidence: conf });
+      // Unshift on space: the event keeps the page it was read on; the next code is read as letters.
+      if (code === SPACE && this.unshiftOnSpace) this.shift = 'LTRS';
     }
     return false;
   }

@@ -1,15 +1,15 @@
 {
-  "generatedAt": "2026-12-02T16:02:42.790Z",
+  "generatedAt": "2026-12-02T16:43:21.975Z",
   "target": 0.8,
   "note": "LLM repair not run: configure a provider with \"pnpm bridge:setup\" (MEDIUM_PROVIDER other than mock).",
   "results": [
     {
       "name": "baseline (offline, no model), seed 2026: rules were tuned on this set",
-      "cases": 57,
-      "exact": 38,
-      "exactRate": 0.6666666666666666,
-      "cerBefore": 0.04479840716774515,
-      "cerAfter": 0.010950721752115481,
+      "cases": 60,
+      "exact": 41,
+      "exactRate": 0.6833333333333333,
+      "cerBefore": 0.041463414634146344,
+      "cerAfter": 0.010731707317073172,
       "byKind": {
         "drop": {
           "cases": 25,
@@ -20,8 +20,12 @@
           "exact": 16
         },
         "lost-shift": {
-          "cases": 7,
-          "exact": 7
+          "cases": 4,
+          "exact": 4
+        },
+        "no-unshift-sender": {
+          "cases": 6,
+          "exact": 6
         }
       },
       "failures": [
@@ -143,11 +147,11 @@
     },
     {
       "name": "baseline (offline, no model), seed 7: held-out corruptions",
-      "cases": 57,
-      "exact": 32,
-      "exactRate": 0.5614035087719298,
-      "cerBefore": 0.049776007964161276,
-      "cerAfter": 0.014932802389248382,
+      "cases": 60,
+      "exact": 35,
+      "exactRate": 0.5833333333333334,
+      "cerBefore": 0.04578665367754506,
+      "cerAfter": 0.014612761811982464,
       "byKind": {
         "drop": {
           "cases": 25,
@@ -158,7 +162,11 @@
           "exact": 11
         },
         "lost-shift": {
-          "cases": 7,
+          "cases": 4,
+          "exact": 3
+        },
+        "no-unshift-sender": {
+          "cases": 6,
           "exact": 6
         }
       },
@@ -304,7 +312,7 @@
         {
           "kind": "bitflip",
           "clean": "THE LANDLORD SAID HE WILL FIX THE LEAK GA",
-          "garbled": "THE LANDLORD SAID HE 8)) !8/ 5#3 )3-( &-",
+          "garbled": "THE LANDLORD SAID HE 8)) FIX THE LEAK GA",
           "repaired": "THE LANDLORD SAID HE ILL FIX THE LEAK GA"
         },
         {

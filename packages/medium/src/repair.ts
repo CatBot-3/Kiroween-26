@@ -39,8 +39,10 @@ export function buildRepairInput(chars: readonly RxChar[]): RepairInput {
   const suspicious = chars.map((c) => c.confidence < LOW_CONFIDENCE);
   // Figures tokens that do not look like numbers.
   let i = 0;
+  let prevNumber = false;
   while (i < chars.length) {
     if (chars[i].ch === ' ' || chars[i].ch === '\n') {
+      if (chars[i].ch === '\n') prevNumber = false;
       i++;
       continue;
     }
@@ -51,6 +53,13 @@ export function buildRepairInput(chars: readonly RxChar[]): RepairInput {
     // Figures that are not number-like, or whose letters reading is a word ("0." = "PM"),
     // are the usual sign of a lost LTRS.
     if (figs && (!isNumberLike(tok) || WORDS.has(swapShift(tok).replace(/[.,?!]+$/, '')))) for (let k = i; k < j; k++) suspicious[k] = true;
+    // A sender that does not unshift on space sends "12 34" with one FIGS; our decoder
+    // unshifts (decision 20) and reads "12 ER". Flag a letters token that follows a
+    // number, is not a word, and reads as a number on the figures page.
+    // A lost FIGS does the same to a whole number ("555-1234" read as "TTTAQWER").
+    const letters = chars.slice(i, j).every((c) => c.shift === 'LTRS');
+    if (letters && (prevNumber || tok.length >= 3) && !known(tok) && isNumberLike(swapShift(tok))) for (let k = i; k < j; k++) suspicious[k] = true;
+    prevNumber = (figs && isNumberLike(tok)) || (suspicious[i] && isNumberLike(swapShift(tok)));
     i = j;
   }
   const candidates: RepairCandidate[] = [];
@@ -177,7 +186,8 @@ function repairRun(run: string[], figures: boolean): string[] {
  * then fixes one dropped or wrong letter when exactly one known word is that close.
  */
 export function baselineRepair(raw: string): string {
-  const parts = raw.split(/( +|\n)/);
+  // First the no-unshift sender case, so the word fixer below cannot turn "ER" into "HER".
+  const parts = fixNoUnshiftSender(raw.split(/( +|\n)/));
   const out = [...parts];
   let i = 0;
   while (i < parts.length) {
@@ -211,6 +221,28 @@ export function baselineRepair(raw: string): string {
     i = j;
   }
   return fixTurnEnd(fixTimes(out)).join('');
+}
+
+/**
+ * Sender that does not unshift on space: "12 34 56" arrives as "12 ER TY" because our
+ * decoder returns to letters after each space (decision 20). After a number, a letters
+ * token that is not a word and reads as a strict number on the figures page is that number.
+ * Chains: each repaired number makes the next token a candidate too.
+ */
+function fixNoUnshiftSender(parts: string[]): string[] {
+  const idx = wordIdx(parts);
+  for (let n = 1; n < idx.length; n++) {
+    const prev = parts[idx[n - 1]];
+    const t = parts[idx[n]];
+    if (parts.slice(idx[n - 1] + 1, idx[n]).some((p) => p.includes('\n'))) continue;
+    if (!STRICT_NUMBER.test(prev) || !/^[A-Z]+$/.test(t) || known(t)) continue;
+    // Two letters after a number that are not a word are almost always digits ("12 ER");
+    // longer tokens must also have no word one edit away.
+    if (t.length > 2 && nearWords(t).length) continue;
+    const fig = swapShift(t);
+    if (STRICT_NUMBER.test(fig)) parts[idx[n]] = fig;
+  }
+  return parts;
 }
 
 const wordIdx = (parts: string[]) => parts.map((p, i) => (p && !/^( +|\n)$/.test(p) ? i : -1)).filter((i) => i >= 0);

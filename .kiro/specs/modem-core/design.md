@@ -89,7 +89,8 @@ Output is a subset of `TTY_CHARSET`, which every step maps to itself, so the fun
 - The first code of a transmission is a mode code: the page of the first character that needs one, or LTRS.
 - A mode code is sent before any character whose page differs from the current state.
 - A counter of non-mode codes since the last mode code; when it reaches 72, the current mode code is repeated before the next code (MC-5.2: never more than 72 in a row).
-- `unshiftOnSpace` (default true): after a space the encoder treats the state as LTRS, so a figure after a space is preceded by FIGS again. Some TTYs return to letters on a space; resending FIGS costs one code per number and is harmless for receivers that do not. Our decoder does not unshift on space, because a sender that does not resend FIGS would otherwise be misread.
+- `unshiftOnSpace` (default true): after a space the encoder treats the state as unknown, so a figure after a space is preceded by FIGS again. Receivers that return to letters on a space (minimodem's default, our decoder) read it correctly, and so do receivers that do not; resending FIGS costs one code per number.
+- The decoder unshifts on space too (MC-11.7, decision 20): a space code received in FIGS puts it back in LTRS. Before this change it did not, and minimodem's audio, which has no LTRS after a space, was misread (MC-2.1 failed 8 of 12). `DecoderOptions.unshiftOnSpace` (default true) turns it off.
 
 **Framing.** Each code becomes bits `[0, b0, b1, b2, b3, b4, 1 x stopBits]` (start space, LSB first, stop mark).
 
@@ -113,7 +114,7 @@ All buffers are allocated in the constructor; `push()` loops over samples with s
    - *Stop.* If the stop mean is <= 0, or the frame's mean purity is below the threshold, emit `framing-error` and return to idle.
    - *Emit* the 5-bit code, LSB first, with `confidence = min |mean d|` over the 7 bits, `t1 = t0 + 7*Tb`. The framer then returns to idle; the next start edge resynchronizes it. Any stop period of at least 1 bit is accepted because the framer only checks the first stop bit.
    - The event is emitted at `t0 + 6.75*Tb + D`, before the stop bit ends, which meets MC-7 (50 ms) with margin.
-6. **Baudot layer.** Shift state starts as LTRS. LTRS/FIGS codes update it and produce `shift` events; other codes produce `char` events looked up on the current page.
+6. **Baudot layer.** Shift state starts as LTRS. LTRS/FIGS codes update it and produce `shift` events; other codes produce `char` events looked up on the current page. A space code is emitted as a `char` with the current shift, then the state returns to LTRS (unless `unshiftOnSpace: false`). Each event's `shift` field is the page it was read on, so `alternateReading(code, shift)` stays exact.
 7. **Signal events** every 20 ms of stream time: state, `mark` and `space` as estimated tone amplitudes `sqrt(2*P_f/N)` (0 in silence), `t`.
 
 Event times are seconds of stream time from the first sample pushed.

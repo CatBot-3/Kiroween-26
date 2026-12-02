@@ -41,9 +41,14 @@
   - _Requirements: MC-3.4_
 - [x] 12. `tools/eval/cer.ts`: sweep, `lab/cer.json`, baseline check, `--quick`, `--update-baseline`; first baseline committed
   - _Requirements: MC-3.1, MC-3.2, MC-3.3_
-- [ ] 13. Fixtures
+- [x] 13. Fixtures
   - [x] 13.1 `tools/fixtures/make.sh` (minimodem both directions) and `texts.txt`
   - [x] 13.2 `tools/fixtures/make-ghostline.ts`; commit our-encoder fixtures
   - [x] 13.3 `fixtures.test.ts`: decode every committed fixture; MC-2 checks skip with a visible reason when minimodem output is absent
-  - [ ] 13.4 Run `pnpm fixtures` with minimodem (Linux, WSL or CI) and commit the `_minimodem_` fixtures; confirm decision 8 (stop bits). Blocked on this machine: no minimodem
+  - [x] 13.4 Run `pnpm fixtures` with minimodem (Linux, WSL or CI) and commit the `_minimodem_` fixtures; confirm decision 8 (stop bits). Fixtures made by Claude (claude.ai chat) in a Linux container with minimodem 0.24 (WORKLOG row 11); minimodem decodes our 2-stop-bit audio (MC-2.2), which supports decision 8
+- [x] 14. Decoder unshifts on space (amendment MC-11.7, decision 20)
+  - [x] 14.1 `TtyDecoder` returns to LTRS after a space code; `unshiftOnSpace` option; check every other shift tracker (RxCore, phone bridge, repair, eval receive model)
+  - [x] 14.2 Tests: unit test for the unshift; MC-2.1 and MC-2.2 pass with no skips; round-trip properties still pass
+  - [x] 14.3 Repair candidate for senders that do not unshift (`12 ER` -> `12 34`); repair-eval cases
+  - _Requirements: MC-11.7, MC-11.8, MC-2_
   - _Requirements: MC-2_

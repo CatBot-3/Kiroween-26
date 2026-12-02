@@ -29,6 +29,10 @@ describe('committed fixtures', () => {
 describe('MC-2 minimodem oracle', () => {
   // MC-2.3: when minimodem output is missing these show as skipped, never as passed.
   const why = ' [skipped when minimodem output is missing: run `pnpm fixtures` on Linux, WSL or CI]';
+  it('minimodem output is committed, so MC-2 runs (task 13.4)', () => {
+    expect(minimodemWavs.length).toBeGreaterThanOrEqual(12);
+    expect(minimodemRx.length).toBeGreaterThanOrEqual(8);
+  });
   it.skipIf(minimodemWavs.length === 0)('MC-2.1: every minimodem fixture decodes with 0 errors' + why, () => {
     for (const f of minimodemWavs) {
       const expected = normalizeForTty(readFileSync(dir + f.replace(/\.wav$/, '.txt'), 'utf8')).text;

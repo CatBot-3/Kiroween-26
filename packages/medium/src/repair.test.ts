@@ -3,25 +3,42 @@ import { decodeSamples, encodeCodes, textToCodes, LTRS, FIGS, type CharEvent } f
 import { baselineRepair, buildRepairInput } from './repair.ts';
 import { SseParser, formatSse, validateRequest, type MediumEvent } from './protocol.ts';
 
-/** Decode text whose codes had one shift code removed (a missed LTRS/FIGS). */
-function decodeWithDroppedShift(text: string, dropIndex: number) {
+const toChars = (codes: number[]) =>
+  decodeSamples(encodeCodes(codes, { sampleRate: 8000 }), { sampleRate: 8000 })
+    .filter((e): e is CharEvent => e.kind === 'char')
+    .map((e) => ({ ch: e.char, code: e.code, shift: e.shift, confidence: e.confidence }));
+
+/** Decode text whose codes had the n-th shift code removed (a lost LTRS/FIGS). */
+function decodeWithDroppedShift(text: string, n: number) {
   const codes = textToCodes(text);
   const shifts = codes.map((c, i) => (c === LTRS || c === FIGS ? i : -1)).filter((i) => i >= 0);
-  const drop = shifts[dropIndex];
-  const garbled = codes.filter((_, i) => i !== drop);
-  const ev = decodeSamples(encodeCodes(garbled, { sampleRate: 8000 }), { sampleRate: 8000 });
-  return ev.filter((e): e is CharEvent => e.kind === 'char').map((e) => ({ ch: e.char, code: e.code, shift: e.shift, confidence: e.confidence }));
+  return toChars(codes.filter((_, i) => i !== shifts[n]));
 }
 
+/** Decode text sent by a TTY that does not unshift on space (no FIGS repeated after a space). */
+const decodeNoUnshiftSender = (text: string) => toChars(textToCodes(text, { unshiftOnSpace: false }));
+const text = (chars: Array<{ ch: string }>) => chars.map((c) => c.ch).join('');
+
 describe('LB-8.1 buildRepairInput', () => {
-  it('flags a lost LTRS (letters read as figures) and gives the exact alternate reading', () => {
-    // "AT 3 PM TODAY": dropping the LTRS after "3" makes " PM TODAY" read on the figures page.
-    const chars = decodeWithDroppedShift('AT 3 PM TODAY', 2);
+  it('flags a lost FIGS (a number read as letters) and gives the exact figures reading', () => {
+    const chars = decodeWithDroppedShift('CALL 555-1234 GA', 1);
     const input = buildRepairInput(chars);
-    expect(input.raw).not.toContain('TODAY');
+    expect(input.raw).toBe('CALL TTTAQWER GA');
     expect(input.confidence).toHaveLength(input.raw.length);
-    const alts = input.candidates.map((c) => c.alt).join(' ');
-    expect(alts).toContain('TODAY');
+    expect(input.candidates.map((c) => c.alt)).toContain('555-1234');
+  });
+
+  it('flags letters right after figures + space (sender that does not unshift) with their figures reading', () => {
+    const chars = decodeNoUnshiftSender('THE CODE IS 12 34 GA');
+    const input = buildRepairInput(chars);
+    expect(input.raw).toBe('THE CODE IS 12 ER GA');
+    expect(input.candidates.map((c) => c.alt)).toContain('34');
+  });
+
+  it('a known word after figures + space is not flagged', () => {
+    const input = buildRepairInput(toChars(textToCodes('AT 3 PM GA')));
+    expect(input.raw).toBe('AT 3 PM GA');
+    expect(input.candidates).toEqual([]);
   });
 
   it('low-confidence characters become candidates', () => {
@@ -34,26 +51,35 @@ describe('LB-8.1 buildRepairInput', () => {
 });
 
 describe('baselineRepair', () => {
-  it('undoes a missed shift in either direction', () => {
-    // Lost LTRS after "3": the decoder really produces figures for " PM TODAY".
-    const lostLtrs = decodeWithDroppedShift('AT 3 PM TODAY', 2).map((c) => c.ch).join('');
-    expect(lostLtrs).not.toBe('AT 3 PM TODAY');
-    expect(baselineRepair(lostLtrs)).toBe('AT 3 PM TODAY');
-    // Lost FIGS: "555-1234" read on the letters page.
-    const lostFigs = decodeWithDroppedShift('CALL 555-1234', 1).map((c) => c.ch).join('');
-    expect(lostFigs).toBe('CALL TTTAQWER');
-    expect(baselineRepair(lostFigs)).toBe('CALL 555-1234');
+  it('undoes a lost FIGS (number read as letters)', () => {
+    expect(baselineRepair(text(decodeWithDroppedShift('CALL 555-1234 GA', 1)))).toBe('CALL 555-1234 GA');
   });
-  it('repairs a garbled segment in the middle when a later shift code resynchronizes', () => {
-    // LTRS after "3" lost; the sender's FIGS before "4" and LTRS before "PM GA" arrive.
-    const raw = decodeWithDroppedShift('CAN I MOVE MY 3 PM VISIT TO 4 PM GA', 2).map((c) => c.ch).join('');
-    expect(raw).toContain('\u0007'); // the S of VISIT arrives as BEL on the figures page
-    expect(baselineRepair(raw)).toBe('CAN I MOVE MY 3 PM VISIT TO 4 PM GA');
+
+  it('undoes a lost FIGS on a lone digit before PM', () => {
+    // With unshift on space, a lost LTRS after a space heals itself; a lost FIGS does not.
+    const raw = text(decodeWithDroppedShift('AT 3 PM TODAY', 1));
+    expect(raw).toBe('AT E PM TODAY');
+    expect(baselineRepair(raw)).toBe('AT 3 PM TODAY');
+  });
+
+  it('a lost LTRS after a space no longer garbles anything (decision 20)', () => {
+    expect(text(decodeWithDroppedShift('CAN I MOVE MY 3 PM VISIT TO 4 PM GA', 2))).toBe('CAN I MOVE MY 3 PM VISIT TO 4 PM GA');
+  });
+
+  it('repairs numbers from a sender that does not unshift on space', () => {
+    expect(baselineRepair(text(decodeNoUnshiftSender('THE CODE IS 12 34 56 GA')))).toBe('THE CODE IS 12 34 56 GA');
+    expect(baselineRepair(text(decodeNoUnshiftSender('CALL 555 0142 GA')))).toBe('CALL 555 0142 GA');
+  });
+
+  it('keeps words after numbers', () => {
+    expect(baselineRepair('AT 3 PM VISIT TO 4 PM GA')).toBe('AT 3 PM VISIT TO 4 PM GA');
+    expect(baselineRepair('I PAID $25 LAST WEEK GA')).toBe('I PAID $25 LAST WEEK GA');
   });
 
   it('fixes one dropped letter when exactly one word is that close', () => {
     expect(baselineRepair('PLEASE CALL ME TOMOROW')).toBe('PLEASE CALL ME TOMORROW');
   });
+
   it('leaves numbers and known words alone', () => {
     expect(baselineRepair('MY APT IS 4B AT 5:30 GA')).toBe('MY APT IS 4B AT 5:30 GA');
   });

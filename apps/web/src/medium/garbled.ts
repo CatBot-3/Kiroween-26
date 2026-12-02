@@ -29,10 +29,10 @@ export const SIM_CALLERS: SimCaller[] = [
   {
     id: 'lost-shift',
     label: 'Simulate a garbled caller',
-    intended: 'HI I NEED TO MOVE MY 3 PM VISIT TO 4 PM GA',
-    damage: 'The LTRS code after "3" was lost, so the next words arrive as figures. Phone line at 14 dB SNR.',
+    intended: 'HI PLEASE CALL ME BACK AT 555-0142 GA',
+    damage: 'The FIGS code before the phone number was lost, so the digits arrive as letters. Phone line at 14 dB SNR.',
     render() {
-      return render(dropShift(textToCodes(this.intended), 2), 14, 11);
+      return render(dropShift(textToCodes(this.intended), 1), 14, 11);
     },
   },
   {

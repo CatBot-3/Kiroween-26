@@ -1,7 +1,8 @@
 // Fixed garbled-input set for LB-3 (llm-bridge). Corruptions are applied to the
-// Baudot code stream and read back with a receiver's shift logic, so they look
+// Baudot code stream and read back with our decoder's shift logic, so they look
 // exactly like what the decoder produces: a lost LTRS/FIGS code, a dropped
-// character, or a single flipped bit. Deterministic (seeded).
+// character, a single flipped bit, or a sender that does not unshift on space
+// (numbers separated by spaces with one FIGS). Deterministic (seeded).
 import { FIGS, LTRS, codeToChar, textToCodes, type Shift } from '../../packages/modem/src/index.ts';
 import { mulberry32 } from '../../packages/channel/src/index.ts';
 
@@ -33,14 +34,27 @@ export const CLEAN = [
   'I DID NOT GET THE LETTER GA',
 ] as const;
 
-export type GarbleKind = 'lost-shift' | 'drop' | 'bitflip';
+/** Numbers with spaces, sent by a TTY that does not repeat FIGS after a space. */
+export const SPACED_NUMBERS = [
+  'MY NUMBER IS 555 0142 GA',
+  'THE CODE IS 12 34 56 GA',
+  'CALL ME AT 555 867 5309 GA',
+  'ROOM 4 12 PLEASE GA',
+  'THE DATES ARE 12 04 AND 12 05 GA',
+  'MY ZIP IS 10 001 GA',
+] as const;
+
+export type GarbleKind = 'lost-shift' | 'drop' | 'bitflip' | 'no-unshift-sender';
 export interface RepairCase {
   clean: string;
   garbled: string;
   kind: GarbleKind;
 }
 
-/** What a receiver prints for a code stream (starts in LTRS; shift codes switch pages). */
+/**
+ * What our decoder prints for a code stream: starts in LTRS, shift codes switch pages,
+ * and a space returns to LTRS (unshift on space, decision 20).
+ */
 export function receive(codes: number[]): string {
   let shift: Shift = 'LTRS';
   let out = '';
@@ -49,6 +63,7 @@ export function receive(codes: number[]): string {
     else if (c === FIGS) shift = 'FIGS';
     else {
       const ch = codeToChar(c, shift);
+      if (c === 4) shift = 'LTRS';
       if (ch === '\r') continue;
       out += ch === '\u0000' ? '' : ch; // BEL is kept: it is the figures twin of S
     }
@@ -77,6 +92,10 @@ export function buildRepairSet(seed = 2026): RepairCase[] {
       const garbled = receive(c);
       if (garbled !== clean) cases.push({ clean, garbled, kind });
     }
+  }
+  for (const clean of SPACED_NUMBERS) {
+    const garbled = receive(textToCodes(clean, { unshiftOnSpace: false }));
+    if (garbled !== clean) cases.push({ clean, garbled, kind: 'no-unshift-sender' });
   }
   return cases;
 }

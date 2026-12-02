@@ -66,9 +66,9 @@ export default async function checks({ check, base, root, CHROME, chromium, brow
       await page.getByRole('button', { name: 'Answer as AI' }).click();
       await page.getByRole('button', { name: 'Simulate a garbled caller' }).click();
       const row = page.locator('.medium-row').nth(1);
-      await row.getByText('MOVE MY 3 PM VISIT TO 4 PM', { exact: false }).waitFor({ timeout: 40000 });
+      await row.getByText('CALL ME BACK AT 555-0142', { exact: false }).waitFor({ timeout: 40000 });
       const raw = await row.locator('[role=cell]').nth(0).textContent();
-      if (raw?.includes('VISIT TO 4')) throw new Error(`raw text was not garbled: ${raw}`);
+      if (raw?.includes('555-0142')) throw new Error(`raw text was not garbled: ${raw}`);
       await row.getByText(/first tone/).waitFor({ timeout: 20000 });
       const info = await row.locator('[role=cell]').nth(2).textContent();
       const secs = Number(info?.match(/first tone ([\d.]+) s/)?.[1]);
