@@ -1,0 +1,13 @@
+# NEVER add .kiro/ here. The hackathon requires it in the public repo.
+node_modules/
+dist/
+build/
+coverage/
+.vite/
+.env
+.env.*
+!.env.example
+*.log
+!.kiro/hook-runs.log
+.DS_Store
+Thumbs.db
