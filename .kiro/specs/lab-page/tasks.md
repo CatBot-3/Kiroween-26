@@ -15,3 +15,5 @@
   - _Requirements: LP-2, LP-6_
 - [x] 6. Browser check: chart visible under 2 s, simulator decodes
   - _Requirements: LP-3, LP-4_
+- [x] 7. Wider, steadier sweep in the chart: -12 to 30 dB, 10 seeds; dropout sentence in the summary; caption with the simulation and minimodem statement; regenerate `lab/cer.json` and the baseline
+  - _Requirements: LP-1.3, LP-1.4, LP-1.5, MC-3.2_

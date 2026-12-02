@@ -11,7 +11,7 @@ apps/web/src/lab/
 
 ## Data (LP-1)
 
-`LabPage` imports `../../../../lab/cer.json` and `lab/repair.json` as JSON modules, so the numbers come from the committed eval outputs at build time. `chartData.ts` turns `EvalResult` into series `{ id, label, points: [{ x: snrDb, y: cer% }] }`, and writes the summary, for example: "Character error rate against signal-to-noise ratio for 5 channel conditions, 0 to 30 dB. At 15 dB: Phone line 0.0%, ...; the worst is 1% lost 20 ms frames at 3.6%. Every condition except dropouts reaches 0% at 3 dB or above." The sentence is computed, not written.
+`LabPage` imports `../../../../lab/cer.json` and `lab/repair.json` as JSON modules, so the numbers come from the committed eval outputs at build time. `chartData.ts` turns `EvalResult` into series `{ id, label, points: [{ x: snrDb, y: cer% }] }`, and writes the summary, for example: "Character error rate against signal-to-noise ratio for 5 channel conditions, 0 to 30 dB. At 15 dB: Phone line 0.0%, ...; the worst is 1% lost 20 ms frames at 3.6%. Every condition except dropouts reaches 0% at 3 dB or above." The sentence is computed, not written. When a dropout condition exists, the summary adds its range above 0 dB and says the errors come from lost audio frames, so they barely change with SNR (LP-1.4). The caption states that the channel is simulated and that MC-2 cross-checks against minimodem pass (LP-1.5).
 
 ## Chart (LP-2)
 

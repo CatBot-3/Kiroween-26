@@ -1,9 +1,9 @@
 {
-  "generatedAt": "2026-12-02T10:37:05.128Z",
-  "gitRev": "8c568c2",
+  "generatedAt": "2026-12-02T16:47:58.871Z",
+  "gitRev": "a50fef3",
   "stopBits": 2,
   "sampleRate": 8000,
-  "seeds": 3,
+  "seeds": 10,
   "reference": "HELLO THIS IS A TTY CALL FROM THE LIBRARY ABOUT YOUR BOOK. IT IS DUE ON 12/04 AT 5:30 PM. PLEASE CALL 555-0142 OR COME BY. Q: CAN YOU RENEW IT? GA\nYES THANKS. MY CARD IS #88213, ROOM 7 (WEST). THE FEE IS $2.50; OK? GA\nTHAT'S FINE! SEE YOU \"TOMORROW\" & BYE. GA OR SK",
   "conditions": [
     {
@@ -11,70 +11,94 @@
       "label": "Phone line (300-3400 Hz, G.711)",
       "points": [
         {
+          "snrDb": -12,
+          "cer": 1,
+          "errors": 2650,
+          "chars": 2650
+        },
+        {
+          "snrDb": -9,
+          "cer": 1,
+          "errors": 2650,
+          "chars": 2650
+        },
+        {
+          "snrDb": -6,
+          "cer": 0.9837735849056604,
+          "errors": 2607,
+          "chars": 2650
+        },
+        {
+          "snrDb": -3,
+          "cer": 0.6849056603773584,
+          "errors": 1815,
+          "chars": 2650
+        },
+        {
           "snrDb": 0,
-          "cer": 0.013836477987421384,
-          "errors": 11,
-          "chars": 795
+          "cer": 0.03018867924528302,
+          "errors": 80,
+          "chars": 2650
         },
         {
           "snrDb": 3,
           "cer": 0,
           "errors": 0,
-          "chars": 795
+          "chars": 2650
         },
         {
           "snrDb": 6,
           "cer": 0,
           "errors": 0,
-          "chars": 795
+          "chars": 2650
         },
         {
           "snrDb": 9,
           "cer": 0,
           "errors": 0,
-          "chars": 795
+          "chars": 2650
         },
         {
           "snrDb": 12,
           "cer": 0,
           "errors": 0,
-          "chars": 795
+          "chars": 2650
         },
         {
           "snrDb": 15,
           "cer": 0,
           "errors": 0,
-          "chars": 795
+          "chars": 2650
         },
         {
           "snrDb": 18,
           "cer": 0,
           "errors": 0,
-          "chars": 795
+          "chars": 2650
         },
         {
           "snrDb": 21,
           "cer": 0,
           "errors": 0,
-          "chars": 795
+          "chars": 2650
         },
         {
           "snrDb": 24,
           "cer": 0,
           "errors": 0,
-          "chars": 795
+          "chars": 2650
         },
         {
           "snrDb": 27,
           "cer": 0,
           "errors": 0,
-          "chars": 795
+          "chars": 2650
         },
         {
           "snrDb": 30,
           "cer": 0,
           "errors": 0,
-          "chars": 795
+          "chars": 2650
         }
       ]
     },
@@ -83,70 +107,94 @@
       "label": "+1% tones, 22.4 ms bits",
       "points": [
         {
+          "snrDb": -12,
+          "cer": 1,
+          "errors": 2650,
+          "chars": 2650
+        },
+        {
+          "snrDb": -9,
+          "cer": 1,
+          "errors": 2650,
+          "chars": 2650
+        },
+        {
+          "snrDb": -6,
+          "cer": 0.9913207547169811,
+          "errors": 2627,
+          "chars": 2650
+        },
+        {
+          "snrDb": -3,
+          "cer": 0.6705660377358491,
+          "errors": 1777,
+          "chars": 2650
+        },
+        {
           "snrDb": 0,
-          "cer": 0.09182389937106918,
-          "errors": 73,
-          "chars": 795
+          "cer": 0.045660377358490566,
+          "errors": 121,
+          "chars": 2650
         },
         {
           "snrDb": 3,
           "cer": 0,
           "errors": 0,
-          "chars": 795
+          "chars": 2650
         },
         {
           "snrDb": 6,
           "cer": 0,
           "errors": 0,
-          "chars": 795
+          "chars": 2650
         },
         {
           "snrDb": 9,
           "cer": 0,
           "errors": 0,
-          "chars": 795
+          "chars": 2650
         },
         {
           "snrDb": 12,
           "cer": 0,
           "errors": 0,
-          "chars": 795
+          "chars": 2650
         },
         {
           "snrDb": 15,
           "cer": 0,
           "errors": 0,
-          "chars": 795
+          "chars": 2650
         },
         {
           "snrDb": 18,
           "cer": 0,
           "errors": 0,
-          "chars": 795
+          "chars": 2650
         },
         {
           "snrDb": 21,
           "cer": 0,
           "errors": 0,
-          "chars": 795
+          "chars": 2650
         },
         {
           "snrDb": 24,
           "cer": 0,
           "errors": 0,
-          "chars": 795
+          "chars": 2650
         },
         {
           "snrDb": 27,
           "cer": 0,
           "errors": 0,
-          "chars": 795
+          "chars": 2650
         },
         {
           "snrDb": 30,
           "cer": 0,
           "errors": 0,
-          "chars": 795
+          "chars": 2650
         }
       ]
     },
@@ -155,70 +203,94 @@
       "label": "-1% tones, 21.6 ms bits",
       "points": [
         {
+          "snrDb": -12,
+          "cer": 1,
+          "errors": 2650,
+          "chars": 2650
+        },
+        {
+          "snrDb": -9,
+          "cer": 1,
+          "errors": 2650,
+          "chars": 2650
+        },
+        {
+          "snrDb": -6,
+          "cer": 0.9894339622641509,
+          "errors": 2622,
+          "chars": 2650
+        },
+        {
+          "snrDb": -3,
+          "cer": 0.7464150943396226,
+          "errors": 1978,
+          "chars": 2650
+        },
+        {
           "snrDb": 0,
-          "cer": 0.08679245283018867,
-          "errors": 69,
-          "chars": 795
+          "cer": 0.07622641509433963,
+          "errors": 202,
+          "chars": 2650
         },
         {
           "snrDb": 3,
           "cer": 0,
           "errors": 0,
-          "chars": 795
+          "chars": 2650
         },
         {
           "snrDb": 6,
           "cer": 0,
           "errors": 0,
-          "chars": 795
+          "chars": 2650
         },
         {
           "snrDb": 9,
           "cer": 0,
           "errors": 0,
-          "chars": 795
+          "chars": 2650
         },
         {
           "snrDb": 12,
           "cer": 0,
           "errors": 0,
-          "chars": 795
+          "chars": 2650
         },
         {
           "snrDb": 15,
           "cer": 0,
           "errors": 0,
-          "chars": 795
+          "chars": 2650
         },
         {
           "snrDb": 18,
           "cer": 0,
           "errors": 0,
-          "chars": 795
+          "chars": 2650
         },
         {
           "snrDb": 21,
           "cer": 0,
           "errors": 0,
-          "chars": 795
+          "chars": 2650
         },
         {
           "snrDb": 24,
           "cer": 0,
           "errors": 0,
-          "chars": 795
+          "chars": 2650
         },
         {
           "snrDb": 27,
           "cer": 0,
           "errors": 0,
-          "chars": 795
+          "chars": 2650
         },
         {
           "snrDb": 30,
           "cer": 0,
           "errors": 0,
-          "chars": 795
+          "chars": 2650
         }
       ]
     },
@@ -227,70 +299,94 @@
       "label": "1% lost 20 ms frames",
       "points": [
         {
+          "snrDb": -12,
+          "cer": 1,
+          "errors": 2650,
+          "chars": 2650
+        },
+        {
+          "snrDb": -9,
+          "cer": 1,
+          "errors": 2650,
+          "chars": 2650
+        },
+        {
+          "snrDb": -6,
+          "cer": 0.9554716981132075,
+          "errors": 2532,
+          "chars": 2650
+        },
+        {
+          "snrDb": -3,
+          "cer": 0.5845283018867925,
+          "errors": 1549,
+          "chars": 2650
+        },
+        {
           "snrDb": 0,
-          "cer": 0.07421383647798742,
-          "errors": 59,
-          "chars": 795
+          "cer": 0.05547169811320755,
+          "errors": 147,
+          "chars": 2650
         },
         {
           "snrDb": 3,
-          "cer": 0.03522012578616352,
-          "errors": 28,
-          "chars": 795
+          "cer": 0.04830188679245283,
+          "errors": 128,
+          "chars": 2650
         },
         {
           "snrDb": 6,
-          "cer": 0.07547169811320754,
-          "errors": 60,
-          "chars": 795
+          "cer": 0.05320754716981132,
+          "errors": 141,
+          "chars": 2650
         },
         {
           "snrDb": 9,
-          "cer": 0.03018867924528302,
-          "errors": 24,
-          "chars": 795
+          "cer": 0.04452830188679245,
+          "errors": 118,
+          "chars": 2650
         },
         {
           "snrDb": 12,
-          "cer": 0.026415094339622643,
-          "errors": 21,
-          "chars": 795
+          "cer": 0.04716981132075472,
+          "errors": 125,
+          "chars": 2650
         },
         {
           "snrDb": 15,
-          "cer": 0.03647798742138365,
-          "errors": 29,
-          "chars": 795
+          "cer": 0.04981132075471698,
+          "errors": 132,
+          "chars": 2650
         },
         {
           "snrDb": 18,
-          "cer": 0.04654088050314465,
-          "errors": 37,
-          "chars": 795
+          "cer": 0.046037735849056606,
+          "errors": 122,
+          "chars": 2650
         },
         {
           "snrDb": 21,
-          "cer": 0.06666666666666667,
-          "errors": 53,
-          "chars": 795
+          "cer": 0.05358490566037736,
+          "errors": 142,
+          "chars": 2650
         },
         {
           "snrDb": 24,
-          "cer": 0.03522012578616352,
-          "errors": 28,
-          "chars": 795
+          "cer": 0.047924528301886794,
+          "errors": 127,
+          "chars": 2650
         },
         {
           "snrDb": 27,
-          "cer": 0.045283018867924525,
-          "errors": 36,
-          "chars": 795
+          "cer": 0.035849056603773584,
+          "errors": 95,
+          "chars": 2650
         },
         {
           "snrDb": 30,
-          "cer": 0.04905660377358491,
-          "errors": 39,
-          "chars": 795
+          "cer": 0.050188679245283016,
+          "errors": 133,
+          "chars": 2650
         }
       ]
     },
@@ -299,70 +395,94 @@
       "label": "Speech-like overlay at -10 dB",
       "points": [
         {
+          "snrDb": -12,
+          "cer": 1,
+          "errors": 2650,
+          "chars": 2650
+        },
+        {
+          "snrDb": -9,
+          "cer": 1,
+          "errors": 2650,
+          "chars": 2650
+        },
+        {
+          "snrDb": -6,
+          "cer": 0.9833962264150944,
+          "errors": 2606,
+          "chars": 2650
+        },
+        {
+          "snrDb": -3,
+          "cer": 0.7094339622641509,
+          "errors": 1880,
+          "chars": 2650
+        },
+        {
           "snrDb": 0,
-          "cer": 0.0880503144654088,
-          "errors": 70,
-          "chars": 795
+          "cer": 0.046037735849056606,
+          "errors": 122,
+          "chars": 2650
         },
         {
           "snrDb": 3,
           "cer": 0,
           "errors": 0,
-          "chars": 795
+          "chars": 2650
         },
         {
           "snrDb": 6,
           "cer": 0,
           "errors": 0,
-          "chars": 795
+          "chars": 2650
         },
         {
           "snrDb": 9,
           "cer": 0,
           "errors": 0,
-          "chars": 795
+          "chars": 2650
         },
         {
           "snrDb": 12,
           "cer": 0,
           "errors": 0,
-          "chars": 795
+          "chars": 2650
         },
         {
           "snrDb": 15,
           "cer": 0,
           "errors": 0,
-          "chars": 795
+          "chars": 2650
         },
         {
           "snrDb": 18,
           "cer": 0,
           "errors": 0,
-          "chars": 795
+          "chars": 2650
         },
         {
           "snrDb": 21,
           "cer": 0,
           "errors": 0,
-          "chars": 795
+          "chars": 2650
         },
         {
           "snrDb": 24,
           "cer": 0,
           "errors": 0,
-          "chars": 795
+          "chars": 2650
         },
         {
           "snrDb": 27,
           "cer": 0,
           "errors": 0,
-          "chars": 795
+          "chars": 2650
         },
         {
           "snrDb": 30,
           "cer": 0,
           "errors": 0,
-          "chars": 795
+          "chars": 2650
         }
       ]
     }

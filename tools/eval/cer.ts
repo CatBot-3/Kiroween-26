@@ -65,8 +65,9 @@ export interface EvalResult {
 }
 
 export function runEval(opts: { quick?: boolean } = {}): EvalResult {
-  const snrs = opts.quick ? [0, 15, 30] : Array.from({ length: 11 }, (_, i) => i * 3);
-  const seeds = opts.quick ? 1 : 3;
+  // -12 to 30 dB: the low end shows where decoding fails (MC-3.2 amendment).
+  const snrs = opts.quick ? [0, 15, 30] : Array.from({ length: 15 }, (_, i) => -12 + i * 3);
+  const seeds = opts.quick ? 1 : 10;
   const ref = normalizeForTty(REFERENCE).text;
   const conditions = CONDITIONS.map((c) => {
     const clean = encodeText(REFERENCE, { sampleRate: FS, ...c.encode });

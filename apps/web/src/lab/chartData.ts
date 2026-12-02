@@ -49,10 +49,29 @@ export function summarize(r: EvalResult): string {
     })
     .filter((z) => z.from !== null);
   const zeroText = zeroFrom.length ? ` ${zeroFrom.map((z) => `${z.label} reaches 0% from ${z.from} dB`).join('; ')}.` : '';
+
+  // Where every condition loses more than half the characters (the noise floor).
+  const sortedX = [...new Set(xs)].sort((a, b) => a - b);
+  const failAt = sortedX.filter((x) => s.every((c) => (c.points.find((p) => p.x === x)?.y ?? 0) >= 50));
+  const failText = failAt.length ? ` At ${failAt[failAt.length - 1]} dB and below, every condition loses more than half the characters.` : '';
+
+  // Dropouts (LP-1.4): errors come from lost audio, so they barely depend on SNR.
+  const drop = s.find((c) => c.id === 'dropouts');
+  let dropText = '';
+  if (drop) {
+    const cleanFrom = Math.max(...zeroFrom.filter((z) => z.label !== drop.label).map((z) => z.from!), lo);
+    const ys = drop.points.filter((p) => p.x >= cleanFrom).map((p) => p.y);
+    if (ys.length)
+      dropText =
+        ` ${drop.label}: these errors come from lost audio, not from noise, so they barely change with SNR` +
+        ` (between ${pct(Math.min(...ys))} and ${pct(Math.max(...ys))} from ${cleanFrom} to ${hi} dB).`;
+  }
   return (
     `Character error rate against signal-to-noise ratio for ${s.length} channel conditions, ${lo} to ${hi} dB, ` +
     `${r.seeds} runs per point. At 15 dB: ${parts.join(', ')}.` +
     (worst ? ` The worst at 15 dB is ${worst.label} at ${pct(worst.y!)}.` : '') +
-    zeroText
+    zeroText +
+    failText +
+    dropText
   );
 }

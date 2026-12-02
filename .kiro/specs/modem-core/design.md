@@ -140,7 +140,7 @@ Pure TS, seeded (`mulberry32` PRNG, Box-Muller Gaussian). Stages operate on 8 kH
 
 - Reference text: a fixed 260-character passage of letters, figures and punctuation from the TTY set, plus `GA`/`SK` turns.
 - Conditions: `phone` (band, mu-law, noise), `offset+` (+1% tones, 22.4 ms bits), `offset-` (-1%, 21.6 ms), `dropouts` (p = 0.01), `speech` (speech-like overlay at -10 dB relative to the TTY signal).
-- SNR 0-30 dB in 3 dB steps; 3 seeds per point (`--quick`: 1 seed, 0/15/30 dB only).
+- SNR -12 to 30 dB in 3 dB steps; 10 seeds per point (`--quick`: 1 seed, 0/15/30 dB only). Amended 2026-12-02 (was 0-30 dB, 3 seeds).
 - Writes `lab/cer.json`: `{ generatedAt, gitRev, stopBits, conditions: [{ id, label, points: [{ snrDb, cer, errors, chars }] }] }`.
 - `--update-baseline` copies the result to `lab/cer-baseline.json`. Otherwise, if a baseline exists, the command exits 1 when any condition's CER at 15 dB exceeds the baseline by more than 0.005.
 

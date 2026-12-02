@@ -21,5 +21,5 @@ fileMatchPattern: ["**/*.test.ts", "tools/eval/**", "fixtures/**", "lab/**"]
 ## Metrics
 
 - CER = (substitutions + deletions + insertions) / reference length, computed by edit distance.
-- `pnpm eval:cer` sweeps SNR 0-30 dB in 3 dB steps. CI fails if CER at 15 dB rises more than 0.5 percentage points over `lab/cer-baseline.json`.
+- `pnpm eval:cer` sweeps SNR -12 to 30 dB in 3 dB steps, 10 seeds per point (`--quick`: 1 seed at 0, 15 and 30 dB). CI fails if CER at 15 dB rises more than 0.5 percentage points over `lab/cer-baseline.json`.
 - When a change is meant to improve robustness, update the baseline in the same commit and say so in `docs/WORKLOG.md`.
