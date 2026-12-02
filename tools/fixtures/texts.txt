@@ -1,0 +1,7 @@
+# name|text   (one fixture per line; \n in text means a line break)
+hello-ga|HELLO THIS IS A TEST GA
+figures|0123456789 -$',!:("')#?&./; GA
+voicemail|HI THIS IS PAT FROM APT 4B. THE HEAT IS OUT AGAIN SINCE 7 AM. PLEASE CALL ME BACK AT 555-0199 TODAY IF YOU CAN. THANKS SK
+call-turn1|HELLO THIS IS SAM CALLING ABOUT MY APPOINTMENT ON FRIDAY GA
+call-turn2|CAN I MOVE IT TO 3 PM? GA
+call-turn3|GREAT THANK YOU. BYE SK

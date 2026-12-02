@@ -1,0 +1,42 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+      - run: pnpm test
+      - name: CER regression gate (fails if CER at 15 dB rises > 0.5 pp)
+        run: pnpm eval:cer
+      - run: pnpm build
+
+  # MC-2: minimodem is the independent oracle. It only runs here (Linux) and
+  # uploads the generated fixtures so they can be reviewed and committed.
+  minimodem-oracle:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: sudo apt-get update && sudo apt-get install -y minimodem
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm fixtures
+      - run: pnpm test
+      - uses: actions/upload-artifact@v4
+        with:
+          name: minimodem-fixtures
+          path: fixtures/

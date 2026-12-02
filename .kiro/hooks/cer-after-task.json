@@ -1,0 +1,15 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Quick CER eval after a spec task",
+      "trigger": "PostTaskExec",
+      "description": "Runs the quick CER sweep after each spec task so robustness never regresses silently. Exits non-zero if CER at 15 dB rises more than 0.5 pp over lab/cer-baseline.json. Logged to .kiro/hook-runs.log.",
+      "action": {
+        "type": "command",
+        "command": "node tools/hooks/run.mjs cer -- node tools/eval/cer.ts --quick",
+        "timeout": 180
+      }
+    }
+  ]
+}

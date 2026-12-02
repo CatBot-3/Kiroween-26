@@ -1,0 +1,16 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Modem tests on save",
+      "trigger": "PostFileSave",
+      "description": "Runs the modem and channel tests whenever a file in packages/modem or packages/channel is saved, so protocol bugs show up immediately. Logged to .kiro/hook-runs.log.",
+      "matcher": "packages[\\\\/](modem|channel)[\\\\/]",
+      "action": {
+        "type": "command",
+        "command": "node tools/hooks/run.mjs modem-tests -- node node_modules/vitest/vitest.mjs run packages/modem packages/channel",
+        "timeout": 180
+      }
+    }
+  ]
+}

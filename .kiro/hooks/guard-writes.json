@@ -1,0 +1,16 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Guard writes (GPL headers, secrets)",
+      "trigger": "PreToolUse",
+      "description": "Before a write tool runs, blocks content containing a GPL license header or something that looks like an API key or private key. Enforces two AGENTS.md hard rules. Logged to .kiro/hook-runs.log.",
+      "matcher": "^(fs_write|str_replace|fsWrite|strReplace|fsAppend)$",
+      "action": {
+        "type": "command",
+        "command": "node tools/hooks/run.mjs guard-writes -- node tools/hooks/guard-writes.mjs",
+        "timeout": 20
+      }
+    }
+  ]
+}
