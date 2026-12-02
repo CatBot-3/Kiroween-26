@@ -1,7 +1,7 @@
 {
-  "generatedAt": "2026-12-02T13:31:57.890Z",
+  "generatedAt": "2026-12-02T16:02:42.790Z",
   "target": 0.8,
-  "note": "LLM repair not run: set MEDIUM_PROVIDER=bedrock and BEDROCK_MODEL_ID with AWS credentials.",
+  "note": "LLM repair not run: configure a provider with \"pnpm bridge:setup\" (MEDIUM_PROVIDER other than mock).",
   "results": [
     {
       "name": "baseline (offline, no model), seed 2026: rules were tuned on this set",

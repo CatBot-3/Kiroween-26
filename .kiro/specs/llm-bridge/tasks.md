@@ -25,3 +25,9 @@
   - _Requirements: LB-3_
 - [x] 11. Browser check against the bridge with the mock provider: columns, first tone within 2.5 s of turn end, unavailable state
   - _Requirements: LB-2, LB-5, LB-8.2_
+- [x] 12. Provider catalog and adapters (OpenAI-compatible for OpenAI, DeepSeek, Gemini; Anthropic Messages); config from `MEDIUM_PROVIDER`, `MEDIUM_MODEL`, provider key variables; tests with recorded stream shapes
+  - _Requirements: LB-10.3, LB-10.5, LB-10.6_
+- [x] 13. `apps/bridge/.env` loading and `pnpm bridge:setup`; startup check; banner names the provider; repair eval uses the configured provider
+  - _Requirements: LB-10.5, LB-10.6, LB-10.7, LB-3.2_
+- [ ] 14. Run one real provider end to end: `pnpm eval:repair` and first-tone time on `/medium` (needs the owner's key)
+  - _Requirements: LB-2, LB-3_

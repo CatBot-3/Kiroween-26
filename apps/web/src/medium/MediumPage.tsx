@@ -1,5 +1,5 @@
 import { useMemo, useState, type KeyboardEvent } from 'react';
-import type { MediumMode } from '@ghostline/medium';
+import { PROVIDER_LABELS, isProviderId, type MediumMode } from '@ghostline/medium';
 import { LiveAnnouncer, MicPanel, SendPreview, SignalIndicator } from '../audio/components.tsx';
 import { detectSupport, supportProblems } from '../audio/support.ts';
 import type { MediumClient } from './client.ts';
@@ -107,6 +107,8 @@ export default function MediumPage({ client }: { client?: MediumClient }) {
   const m = useMedium({ mode, orgProfile, client });
   const [simNote, setSimNote] = useState('');
   const unavailable = m.availability.state === 'unavailable';
+  const pid = m.availability.state === 'available' ? m.availability.provider : null;
+  const providerName = isProviderId(pid) && pid !== 'mock' ? PROVIDER_LABELS[pid] : '';
 
   const simulate = async (id: string) => {
     const c = SIM_CALLERS.find((x) => x.id === id)!;
@@ -121,8 +123,7 @@ export default function MediumPage({ client }: { client?: MediumClient }) {
     <>
       <h1>Medium: AI on the line</h1>
       <div className="notice" role="note">
-        <strong>Privacy:</strong> in Medium mode, the decoded <em>text</em> of the call is sent to an AI provider (Amazon
-        Bedrock, through the GhostLine server). Audio never leaves this device. Not for emergencies: the AI tells callers to
+        <strong>Privacy:</strong> in Medium mode, the decoded <em>text</em> of the call is sent to an AI provider{providerName ? ` (${providerName}, through the GhostLine server)` : ' through the GhostLine server'}. Audio never leaves this device. Not for emergencies: the AI tells callers to
         hang up and call 911 on their TTY.
       </div>
 

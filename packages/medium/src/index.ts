@@ -25,3 +25,4 @@ export {
   type MediumTask,
 } from './protocol.ts';
 export { RxCore, type RxEvent, type RxSignal, type RxOutput } from './rxCore.ts';
+export { PROVIDER_IDS, PROVIDER_LABELS, isProviderId, type ProviderId } from './providers.ts';

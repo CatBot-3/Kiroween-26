@@ -27,3 +27,4 @@ fileMatchPattern: ["apps/bridge/**", "apps/web/src/medium/**"]
 - Decoded text goes to the LLM only in Medium mode, behind a visible banner. Audio never leaves the browser.
 - The proxy rate-limits per IP, caps tokens, does not log conversation content, and has a kill switch env var (`MEDIUM_ENABLED=false`).
 - Prompts are versioned files in `apps/bridge/prompts/`. Change them through the spec, not ad hoc.
+- Provider adapters live in `apps/bridge/src/providers/`. Keys are read only from the server environment (`apps/bridge/.env` or real env vars) and never sent to the browser; error messages name variables, never values.

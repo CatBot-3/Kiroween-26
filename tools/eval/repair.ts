@@ -1,6 +1,6 @@
 // LB-3 repair eval: how often the repaired text equals the clean text.
 // Usage: node tools/eval/repair.ts            (offline baseline only)
-//        MEDIUM_PROVIDER=bedrock BEDROCK_MODEL_ID=... node tools/eval/repair.ts   (adds the LLM; needs AWS credentials)
+//        with a provider configured by "pnpm bridge:setup", the LLM is evaluated too (uses your key)
 // Writes lab/repair.json.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -47,13 +47,18 @@ async function main() {
     // Same sentences, different corruptions: partly held out (the sentences were seen while tuning).
     await evaluate('baseline (offline, no model), seed 7: held-out corruptions', (c) => baselineRepair(c.garbled), buildRepairSet(7)),
   ];
-  let llmNote = 'LLM repair not run: set MEDIUM_PROVIDER=bedrock and BEDROCK_MODEL_ID with AWS credentials.';
-  if (process.env.MEDIUM_PROVIDER === 'bedrock' && process.env.BEDROCK_MODEL_ID) {
-    const { BedrockProvider } = await import('../../apps/bridge/src/providers/bedrock.ts');
+  // Uses the bridge's configured provider (apps/bridge/.env or the environment).
+  const { loadEnvFile } = await import('../../apps/bridge/src/envFile.ts');
+  loadEnvFile();
+  let llmNote = 'LLM repair not run: configure a provider with "pnpm bridge:setup" (MEDIUM_PROVIDER other than mock).';
+  const { loadConfig } = await import('../../apps/bridge/src/config.ts');
+  const cfg = loadConfig();
+  if (cfg.provider !== 'mock') {
+    const { makeProvider } = await import('../../apps/bridge/src/providers/index.ts');
     const { runMediumTurn } = await import('../../apps/bridge/src/pipeline.ts');
-    const provider = new BedrockProvider({ modelId: process.env.BEDROCK_MODEL_ID, region: process.env.AWS_REGION });
+    const provider = makeProvider(cfg);
     results.push(
-      await evaluate(`llm (${process.env.BEDROCK_MODEL_ID})`, async (c) => {
+      await evaluate(`llm (${cfg.provider}, ${cfg.model})`, async (c) => {
         let text = '';
         await runMediumTurn(
           { mode: 'helper', task: 'repair', history: [], turn: { raw: c.garbled, confidence: [...c.garbled].map(() => 0.9), candidates: [] } },
@@ -65,7 +70,7 @@ async function main() {
         return text;
       }),
     );
-    llmNote = 'LLM repair run.';
+    llmNote = `LLM repair run with ${cfg.provider} (${cfg.model}).`;
   }
   const out = { generatedAt: new Date().toISOString(), target: 0.8, note: llmNote, results };
   const dir = fileURLToPath(new URL('../../lab/', import.meta.url));

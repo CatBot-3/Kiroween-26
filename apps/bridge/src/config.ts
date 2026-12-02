@@ -1,6 +1,16 @@
+import { isProviderId, type ProviderId } from '@ghostline/medium';
+import { PROVIDERS } from './providers/catalog.ts';
+
 export interface BridgeConfig {
   enabled: boolean;
-  provider: 'mock' | 'bedrock';
+  provider: ProviderId;
+  /** Model name for the provider (MEDIUM_MODEL; BEDROCK_MODEL_ID also accepted for Bedrock). */
+  model: string;
+  /** API key read from the provider's standard variable, e.g. ANTHROPIC_API_KEY. Never logged. */
+  apiKey: string;
+  /** Optional API base URL override (MEDIUM_BASE_URL), e.g. a proxy or a regional endpoint. */
+  baseUrl: string;
+  anthropicVersion: string;
   port: number;
   maxTokens: number;
   ratePerMinute: number;
@@ -8,7 +18,6 @@ export interface BridgeConfig {
   trustProxy: boolean;
   allowedOrigin: string | null;
   timeoutMs: number;
-  bedrockModelId: string;
   awsRegion: string | undefined;
   mockTtftMs: number;
   phoneEnabled: boolean;
@@ -21,13 +30,25 @@ export interface BridgeConfig {
   phoneMaxCalls: number;
 }
 
-/** All settings from the server environment. Secrets are never read from files or the client. */
+/**
+ * All settings from the server environment. apps/bridge/.env, if present, is loaded into
+ * the environment at startup (main.ts); variables already set take precedence.
+ * Secrets never come from the client.
+ */
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): BridgeConfig {
   const num = (v: string | undefined, d: number) => (v !== undefined && v !== '' && Number.isFinite(Number(v)) ? Number(v) : d);
+  const p = (env.MEDIUM_PROVIDER ?? 'mock').trim().toLowerCase();
+  if (!isProviderId(p)) throw new Error(`MEDIUM_PROVIDER=${p} is not one of mock, anthropic, openai, deepseek, gemini, bedrock`);
+  const provider: ProviderId = p;
+  const keyEnv = PROVIDERS[provider].keyEnv;
   return {
     // Kill switch: Medium is off unless explicitly enabled (LB-5).
     enabled: env.MEDIUM_ENABLED === 'true',
-    provider: env.MEDIUM_PROVIDER === 'bedrock' ? 'bedrock' : 'mock',
+    provider,
+    model: env.MEDIUM_MODEL || (provider === 'bedrock' ? (env.BEDROCK_MODEL_ID ?? '') : ''),
+    apiKey: keyEnv ? (env[keyEnv] ?? '').trim() : '',
+    baseUrl: env.MEDIUM_BASE_URL || PROVIDERS[provider].baseUrl || '',
+    anthropicVersion: env.ANTHROPIC_VERSION ?? '',
     port: num(env.PORT, 8787),
     maxTokens: num(env.MEDIUM_MAX_TOKENS, 160),
     ratePerMinute: num(env.MEDIUM_RATE_PER_MIN, 6),
@@ -35,7 +56,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): BridgeConfig {
     trustProxy: env.TRUST_PROXY === '1',
     allowedOrigin: env.ALLOWED_ORIGIN || null,
     timeoutMs: num(env.MEDIUM_TIMEOUT_MS, 20_000),
-    bedrockModelId: env.BEDROCK_MODEL_ID ?? '',
     awsRegion: env.AWS_REGION,
     mockTtftMs: num(env.MOCK_TTFT_MS, 300),
     // Phone bridge (brief 07). Separate kill switch; MEDIUM_ENABLED must also be true.

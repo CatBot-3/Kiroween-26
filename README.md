@@ -30,7 +30,8 @@ Needs Node 24+ and pnpm 9.
 ```text
 pnpm install
 pnpm dev            # web app on http://localhost:5173
-pnpm bridge         # Medium-mode server on :8787 (offline mock provider, no AI key needed)
+pnpm bridge:setup   # choose the AI provider (Anthropic, OpenAI, DeepSeek, Gemini, Bedrock), key and model -> apps/bridge/.env
+pnpm bridge         # Medium-mode server on :8787 (offline mock provider until you run setup)
 pnpm test           # unit and property tests
 pnpm eval:cer       # CER vs SNR sweep -> lab/cer.json (fails on a regression at 15 dB)
 pnpm eval:repair    # repair eval -> lab/repair.json

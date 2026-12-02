@@ -9,24 +9,34 @@ The only GhostLine server. It holds the AI provider credentials and serves:
 | `POST /twilio/voice` | Twilio voice webhook, answers with TwiML | phone-bridge |
 | `GET /twilio/media` (WebSocket) | Twilio bidirectional media stream | phone-bridge |
 
-All settings come from environment variables; see `.env.example`. Never put real values in the repo.
+## Configuration: one file
 
-## Local development (offline, no AI)
+All settings live in **`apps/bridge/.env`** (gitignored). The bridge loads it at startup; variables already set in the host's environment win, so a hosting platform's secret settings can override it. Every setting is listed in `.env.example`.
+
+The easiest way to create it:
 
 ```text
-pnpm bridge          # Medium on, mock provider, port 8787
+pnpm bridge:setup    # pick a provider, paste the key (not shown), enter a model, optional test request
+pnpm bridge          # start the bridge on :8787
 pnpm dev             # web app; Vite proxies /api to the bridge
 ```
 
-The mock provider repairs text with GhostLine's built-in rules and answers from templates marked "(DEMO, NO AI MODEL)".
+API keys never go to the browser. The web page only learns which provider is active (for the privacy banner).
 
-## Amazon Bedrock (decision 7, default pending owner)
+## AI providers
 
-```text
-MEDIUM_ENABLED=true MEDIUM_PROVIDER=bedrock AWS_REGION=us-east-1 BEDROCK_MODEL_ID=<a model you have access to> pnpm --filter @ghostline/bridge start
-```
+| `MEDIUM_PROVIDER` | Key variable | Notes |
+| --- | --- | --- |
+| `mock` (default) | none | Offline. Repairs with GhostLine's built-in rules; replies are templates marked "(DEMO, NO AI MODEL)" |
+| `anthropic` | `ANTHROPIC_API_KEY` | Messages API, streaming |
+| `openai` | `OPENAI_API_KEY` | Chat Completions, streaming |
+| `deepseek` | `DEEPSEEK_API_KEY` | OpenAI-compatible API; thinking mode turned off for a fast first word |
+| `gemini` | `GEMINI_API_KEY` | Gemini's OpenAI-compatible endpoint; reasoning set to `low` (it cannot be turned off) |
+| `bedrock` | AWS credential chain | Converse streaming API; `AWS_REGION` |
 
-Credentials come from the standard AWS chain (instance role, profile, or `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` in the server environment). This path has not been run against the live service yet. Measure LB-2 (first tone within 2.5 s) and LB-3 (`pnpm eval:repair` with the same variables) once it is configured.
+`MEDIUM_MODEL` is required for every provider except `mock`; there is no default because model names change. `MEDIUM_BASE_URL` points any provider at a proxy or compatible endpoint.
+
+The request formats were checked against each provider's docs on 2026-12-02 and are covered by tests with recorded stream shapes. None of them has been run against the live service from this repo yet. After configuring one, run `pnpm eval:repair` (LB-3) and check the first-tone time on `/medium` (LB-2).
 
 ## Phone bridge (brief 07, stretch)
 

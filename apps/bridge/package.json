@@ -7,7 +7,8 @@
   "description": "Medium mode LLM proxy: one SSE endpoint that holds the provider credentials.",
   "scripts": {
     "dev": "node src/dev.ts",
-    "start": "node src/main.ts"
+    "start": "node src/main.ts",
+    "setup": "node src/setup.ts"
   },
   "dependencies": {
     "@ghostline/channel": "workspace:*",
