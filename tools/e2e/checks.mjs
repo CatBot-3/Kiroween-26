@@ -26,4 +26,47 @@ export default async function checks({ check, base, root, CHROME, chromium, brow
       await b.close();
     }
   });
+
+  await check('tty-sim', async () => {
+    // No fake-media flags: any getUserMedia call would fail, proving VT-2 needs no microphone.
+    const b = await chromium.launch({ executablePath: CHROME, headless: true, args: ['--autoplay-policy=no-user-gesture-required'] });
+    try {
+      const page = await b.newPage();
+      let gum = 0;
+      await page.exposeFunction('__gumCalled', () => gum++);
+      await page.addInitScript(() => {
+        const md = navigator.mediaDevices;
+        if (md) md.getUserMedia = (...a) => (window.__gumCalled(), Promise.reject(new DOMException('blocked', 'NotAllowedError')));
+      });
+      await page.goto(base + '/tty');
+      await page.getByRole('button', { name: 'Simulate incoming call' }).click();
+      const want = ['APPOINTMENT ON FRIDAY GA', 'CAN I MOVE IT TO 3 PM? GA', 'GREAT THANK YOU. BYE SK'];
+      for (const w of want) {
+        await page.waitForFunction((x) => document.querySelector('.conversation')?.textContent?.includes(x), w, { timeout: 60000 });
+      }
+      await page.waitForFunction(() => document.body.textContent?.includes('Call ended (SK).'), null, { timeout: 30000 });
+      const us = await page.locator('.conversation li.us').count();
+      if (us < 3) throw new Error(`expected 3 replies, saw ${us}`);
+      if (gum) throw new Error('getUserMedia was called during the simulated call');
+      return '3 caller turns decoded, 3 replies sent, no microphone request';
+    } finally {
+      await b.close();
+    }
+  });
+
+  await check('tty-375', async () => {
+    const b = await chromium.launch({ executablePath: CHROME, headless: true });
+    try {
+      const page = await b.newPage({ viewport: { width: 375, height: 740 } });
+      for (const path of ['/tty', '/live', '/decode', '/']) {
+        await page.goto(base + path, { waitUntil: 'networkidle' });
+        await page.waitForTimeout(300);
+        const w = await page.evaluate(() => document.documentElement.scrollWidth);
+        if (w > 375) throw new Error(`${path}: page is ${w}px wide at a 375px viewport`);
+      }
+      return 'no horizontal scroll on /tty, /live, /decode, / at 375 px';
+    } finally {
+      await b.close();
+    }
+  });
 }

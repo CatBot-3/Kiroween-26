@@ -60,6 +60,19 @@ describe('TurnTracker', () => {
     ]);
   });
 
+  it('keystroke mode builds one "us" turn; incoming text closes it', () => {
+    const tr = new TurnTracker();
+    let t = 0;
+    for (const c of 'HI GA') tr.appendOutgoing(c, (t += 0.2));
+    expect(tr.turns).toHaveLength(1);
+    expect(tr.turns[0]).toMatchObject({ who: 'us', text: 'HI GA', open: true });
+    tr.addIncoming('O', t + 2);
+    expect(tr.turns.map((x) => [x.who, x.open])).toEqual([
+      ['us', false],
+      ['them', true],
+    ]);
+  });
+
   it('optional silence timeout closes a turn without GA', () => {
     const tr = new TurnTracker({ silenceSeconds: 4 });
     const t = feed(tr, 'ARE YOU THERE');

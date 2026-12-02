@@ -41,13 +41,15 @@ export class TurnTracker {
     return this.list;
   }
 
-  private open(): Turn | undefined {
+  private open(who: Speaker = 'them'): Turn | undefined {
     const last = this.list[this.list.length - 1];
-    return last && last.open && last.who === 'them' ? last : undefined;
+    return last && last.open && last.who === who ? last : undefined;
   }
 
   /** Add one received character. Returns the turn that closed, if any. */
   addIncoming(ch: string, t: number): Turn | null {
+    const ours = this.open('us');
+    if (ours) this.close(ours, endToken(ours.text) ?? 'interrupted');
     let turn = this.open();
     let closed: Turn | null = null;
     if (turn && endToken(turn.text) && /[A-Z0-9]/.test(ch) && /\s$/.test(turn.text)) {
@@ -70,8 +72,33 @@ export class TurnTracker {
     return closed;
   }
 
+  /**
+   * Keystroke mode (virtual TTY): append one sent character to an open "us"
+   * turn, starting one if needed. The turn closes like an incoming one.
+   */
+  appendOutgoing(ch: string, t: number): Turn {
+    const theirs = this.open();
+    if (theirs) this.close(theirs, endToken(theirs.text) ?? 'interrupted');
+    let turn = this.open('us');
+    if (!turn) {
+      turn = { id: this.nextId++, who: 'us', text: '', t0: t, open: true };
+      this.list = [...this.list, turn];
+    }
+    turn.text += ch;
+    this.lastOutT = t;
+    this.list = [...this.list];
+    return turn;
+  }
+
+  private lastOutT = 0;
+
   /** Call periodically with the current time; closes a settled turn. */
   tick(t: number): Turn | null {
+    const ours = this.open('us');
+    if (ours) {
+      if (endToken(ours.text) && t - this.lastOutT >= (this.opts.settleSeconds ?? 1)) return this.close(ours, endToken(ours.text)!);
+      return null;
+    }
     const turn = this.open();
     if (!turn) return null;
     const idle = t - this.lastCharT;
@@ -82,7 +109,7 @@ export class TurnTracker {
   }
 
   addOutgoing(text: string, t: number): Turn {
-    const open = this.open();
+    const open = this.open() ?? this.open('us');
     if (open) this.close(open, endToken(open.text) ?? 'interrupted');
     const turn: Turn = { id: this.nextId++, who: 'us', text, t0: t, open: false, end: endToken(text) ?? undefined };
     this.list = [...this.list, turn];

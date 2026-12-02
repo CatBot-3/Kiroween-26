@@ -30,6 +30,8 @@ export interface TtyLineApi {
   startListening(): Promise<void>;
   stopListening(): void;
   send(text: string): Promise<Burst | null>;
+  /** Keystroke mode: send one character and add it to the open outgoing turn. */
+  sendKey(ch: string): Promise<Burst | null>;
   playIncoming(samples: Float32Array, sampleRate: number, opts?: { audible?: boolean }): Promise<{ start: number; end: number } | null>;
   /** Text of the burst being sent now, and its progress 0..1. */
   sending: { text: string; progress: number } | null;
@@ -132,7 +134,7 @@ export function useTtyLine(opts: UseTtyLineOptions = {}): TtyLineApi {
       const closed = trackerRef.current.tick(t);
       if (closed) {
         setTurns(trackerRef.current.turns);
-        optsRef.current.onTurnClosed?.(closed);
+        if (closed.who === 'them') optsRef.current.onTurnClosed?.(closed);
       }
     }, 100);
     return () => clearInterval(id);
@@ -209,6 +211,18 @@ export function useTtyLine(opts: UseTtyLineOptions = {}): TtyLineApi {
     [line],
   );
 
+  const sendKey = useCallback(
+    async (ch: string) => {
+      const b = await line().send(ch);
+      if (b) {
+        trackerRef.current.appendOutgoing(ch, b.start);
+        setTurns(trackerRef.current.turns);
+      }
+      return b;
+    },
+    [line],
+  );
+
   const playIncoming = useCallback(
     async (samples: Float32Array, sampleRate: number, o?: { audible?: boolean }) => {
       try {
@@ -252,6 +266,7 @@ export function useTtyLine(opts: UseTtyLineOptions = {}): TtyLineApi {
     startListening,
     stopListening,
     send,
+    sendKey,
     playIncoming,
     sending,
     medianLatencyMs: median(latencies),
