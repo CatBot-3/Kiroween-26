@@ -1,0 +1,73 @@
+// Browser smoke test against a running build (vite preview), using the locally
+// installed Chrome through playwright-core (no browser download).
+//   pnpm build && pnpm --filter @ghostline/web preview   (in another terminal)
+//   node tools/e2e/smoke.mjs [baseUrl] [checks...]
+// Checks: decode (default), and others added by later specs. Exits 1 on failure.
+import { chromium } from 'playwright-core';
+import { fileURLToPath } from 'node:url';
+
+const base = process.argv[2] ?? 'http://localhost:4173';
+const only = new Set(process.argv.slice(3));
+const root = fileURLToPath(new URL('../../', import.meta.url));
+const CHROME = process.env.CHROME_PATH ?? (process.platform === 'win32'
+  ? 'C:/Program Files/Google/Chrome/Application/chrome.exe'
+  : '/usr/bin/google-chrome');
+
+const results = [];
+const check = async (name, fn) => {
+  if (only.size && !only.has(name)) return;
+  const t = Date.now();
+  try {
+    const note = await fn();
+    results.push({ name, ok: true, ms: Date.now() - t, note });
+  } catch (e) {
+    results.push({ name, ok: false, ms: Date.now() - t, note: e instanceof Error ? e.message : String(e) });
+  }
+};
+
+export const browserArgs = (micWav) => [
+  '--autoplay-policy=no-user-gesture-required',
+  '--use-fake-ui-for-media-stream',
+  '--use-fake-device-for-media-stream',
+  ...(micWav ? [`--use-file-for-fake-audio-capture=${micWav}`] : []),
+];
+
+const browser = await chromium.launch({ executablePath: CHROME, headless: true, args: browserArgs() });
+const page = await browser.newPage();
+const errors = [];
+page.on('pageerror', (e) => errors.push(String(e)));
+page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+
+await check('home', async () => {
+  await page.goto(base + '/');
+  await page.getByRole('heading', { name: 'A TTY in your browser' }).waitFor({ timeout: 5000 });
+  await page.getByRole('navigation', { name: 'Main' }).waitFor();
+});
+
+await check('decode', async () => {
+  await page.goto(base + '/decode');
+  const notes = [];
+  for (const [label, expect] of [
+    ['Hello (clean)', 'HELLO THIS IS A TEST GA'],
+    ['Voicemail over a phone line', 'PLEASE CALL ME BACK AT 555-0199'],
+  ]) {
+    await page.getByRole('button', { name: label }).click();
+    const list = page.getByRole('list', { name: 'Transcript lines' });
+    await list.waitFor({ timeout: 15000 });
+    await page.waitForFunction((e) => document.querySelector('.transcript')?.textContent?.includes(e), expect, { timeout: 15000 });
+    notes.push(`${label}: ok`);
+  }
+  await page.getByRole('button', { name: 'Recording with no TTY tones' }).click();
+  await page.getByRole('heading', { name: 'No TTY tones found in this file.' }).waitFor({ timeout: 15000 });
+  notes.push('empty state ok');
+  return notes.join('; ');
+});
+
+// Later specs register more checks in tools/e2e/checks/*.mjs
+const extra = await import('./checks.mjs').catch(() => null);
+if (extra?.default) await extra.default({ check, page, base, browser, root, CHROME, chromium, browserArgs });
+
+await browser.close();
+for (const r of results) console.log(`${r.ok ? 'PASS' : 'FAIL'} ${r.name} (${r.ms} ms)${r.note ? ': ' + r.note : ''}`);
+if (errors.length) console.log('page errors:\n  ' + errors.join('\n  '));
+process.exit(results.every((r) => r.ok) && results.length > 0 ? 0 : 1);
