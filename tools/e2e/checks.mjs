@@ -106,6 +106,28 @@ export default async function checks({ check, base, root, CHROME, chromium, brow
     }
   });
 
+  await check('lab', async () => {
+    const b = await chromium.launch({ executablePath: CHROME, headless: true, args: ['--autoplay-policy=no-user-gesture-required'] });
+    try {
+      const page = await b.newPage();
+      const errs = [];
+      page.on('pageerror', (e) => errs.push(String(e)));
+      const t0 = Date.now();
+      await page.goto(base + '/lab');
+      await page.getByRole('img', { name: /CER vs SNR chart/ }).waitFor({ timeout: 5000 });
+      const ms = Date.now() - t0;
+      if (ms >= 2000) throw new Error(`chart visible after ${ms} ms (LP-3 needs < 2000)`);
+      await page.getByRole('button', { name: 'Run and decode' }).click();
+      await page.getByText(/Character error rate: /).waitFor({ timeout: 5000 });
+      await page.getByRole('button', { name: /Play degraded audio/ }).click();
+      await page.waitForFunction(() => /Strongest: (13|14|15|17|18|19)\d\d Hz/.test(document.querySelector('.spectrogram')?.textContent ?? ''), null, { timeout: 8000 });
+      if (errs.length) throw new Error('page errors: ' + errs.join('; '));
+      return `chart visible in ${ms} ms; simulator decoded; spectrogram saw the tones`;
+    } finally {
+      await b.close();
+    }
+  });
+
   await check('tty-375', async () => {
     const b = await chromium.launch({ executablePath: CHROME, headless: true });
     try {
