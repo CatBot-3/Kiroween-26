@@ -12,6 +12,7 @@ export {
   type SafetyResult,
 } from './safety.ts';
 export { buildRepairInput, baselineRepair, LOW_CONFIDENCE, type RxChar, type RepairInput, type RepairCandidate } from './repair.ts';
+export { hybridRepair, type HybridResult } from './hybrid.ts';
 export { WORDS } from './words.ts';
 export { TurnTracker, endToken, type Turn, type Speaker } from './turns.ts';
 export {

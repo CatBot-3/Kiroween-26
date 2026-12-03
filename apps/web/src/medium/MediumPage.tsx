@@ -108,7 +108,8 @@ export default function MediumPage({ client }: { client?: MediumClient }) {
   const [simNote, setSimNote] = useState('');
   const unavailable = m.availability.state === 'unavailable';
   const pid = m.availability.state === 'available' ? m.availability.provider : null;
-  const providerName = isProviderId(pid) && pid !== 'mock' ? PROVIDER_LABELS[pid] : '';
+  const standardProvider = isProviderId(pid) && pid !== 'mock' ? PROVIDER_LABELS[pid] : '';
+  const providerName = m.availability.state === 'available' && m.availability.customEndpoint ? 'custom model endpoint' : standardProvider;
 
   const simulate = async (id: string) => {
     const c = SIM_CALLERS.find((x) => x.id === id)!;

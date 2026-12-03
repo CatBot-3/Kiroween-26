@@ -3,6 +3,7 @@ import {
   ReplyShaper,
   baselineRepair,
   checkSafety,
+  hybridRepair,
   swapShift,
   type MediumEvent,
   type MediumRequest,
@@ -10,22 +11,126 @@ import {
 import { PROMPT_VERSION, buildPrompt } from './prompts.ts';
 import type { Provider } from './providers/types.ts';
 
+/**
+ * Where one turn's time went inside the bridge, in milliseconds on a monotonic clock.
+ * A step that did not happen is null. Numbers and labels only: no text, prompt, key or URL.
+ */
+export interface TurnTimings {
+  path: 'guardrail' | 'reply' | 'repair' | 'repaired-guardrail' | 'no-reply' | 'error' | 'aborted';
+  /** Turn start to the provider call (guardrails and prompt building). */
+  prepare: number;
+  /** Provider call to the first delta: connection, prompt processing, first token. */
+  firstDelta: number | null;
+  /** First delta to the REPAIRED line being emitted: time spent receiving it. */
+  repaired: number | null;
+  /**
+   * REPAIRED emitted to the first non-empty reply token emitted on the wire. When path is
+   * 'no-reply' that token is the shaper's synthetic "GA", not provider content.
+   */
+  firstToken: number | null;
+  /** Turn start to the first reply token emitted (same caveat for 'no-reply'). */
+  startToFirstToken: number | null;
+  total: number;
+  deltas: number;
+}
+
 export interface PipelineDeps {
   provider: Provider;
   maxTokens: number;
   timeoutMs: number;
+  /** Optional. Called once per turn, after the last event is emitted. Never affects the stream. */
+  onTiming?: (t: TurnTimings) => void;
+  /** Optional monotonic clock in ms, for tests. Defaults to performance.now. */
+  now?: () => number;
+  /**
+   * Experiment, off by default (MEDIUM_REPAIR_HYBRID=true). The repaired line is the rule repair
+   * plus model words that pass hybridRepair's checks, not the model's text as is. Raw and repaired
+   * guardrails still run, on the hybrid text and on the model's own text.
+   */
+  hybridRepair?: boolean;
 }
 
 const REPAIRED = /^\s*REPAIRED\s*:\s*(.*)$/i;
 const REPLY_LABEL = /^\s*REPLY\s*:\s*/i;
 export const FALLBACK_REPLY = 'SORRY I HAD A PROBLEM. PLEASE TRY AGAIN GA';
 
+const QUOTE_PAIRS: Record<string, string> = { '"': '"', '\u201c': '\u201d' };
+const wrapped = (t: string) => {
+  const close = QUOTE_PAIRS[t[0]];
+  return close !== undefined && t.length >= 2 && t.endsWith(close);
+};
+
+/**
+ * Small models often wrap the repaired line in quotes. Strip one matching outer pair that
+ * encloses no other quote, unless the caller's own raw text is wrapped in quotes (then they are content).
+ */
+export function unquote(t: string, raw = ''): string {
+  if (!wrapped(t) || wrapped(raw.trim())) return t;
+  const inner = t.slice(1, -1);
+  return /["\u201c\u201d]/.test(inner) ? t : inner.trim();
+}
+
 /**
  * One Medium turn, independent of HTTP so the phone bridge can reuse it.
  * Order: guardrails on the raw text (no model call) -> model stream -> REPAIRED
  * line -> guardrails on the repaired text -> shaped reply tokens -> done.
  */
-export async function runMediumTurn(req: MediumRequest, deps: PipelineDeps, emit: (e: MediumEvent) => void, outer?: AbortSignal): Promise<void> {
+export async function runMediumTurn(req: MediumRequest, deps: PipelineDeps, emitEvent: (e: MediumEvent) => void, outer?: AbortSignal): Promise<void> {
+  const now = deps.now ?? (() => performance.now());
+  const t0 = now();
+  let tCall: number | null = null;
+  let tDelta: number | null = null;
+  let tRepaired: number | null = null;
+  let tToken: number | null = null;
+  let deltas = 0;
+  let path: TurnTimings['path'] = 'reply';
+  const emit = (e: MediumEvent) => {
+    if (e.event === 'repaired') tRepaired ??= now();
+    else if (e.event === 'token' && e.data.text) tToken ??= now();
+    else if (e.event === 'guardrail') path = tCall === null ? 'guardrail' : 'repaired-guardrail';
+    emitEvent(e);
+  };
+  const report = () => {
+    if (!deps.onTiming) return;
+    const end = now();
+    const ms = (n: number) => Math.round(n * 10) / 10;
+    const span = (a: number | null, b: number | null) => (a === null || b === null ? null : ms(b - a));
+    try {
+      deps.onTiming({
+        path,
+        prepare: ms((tCall ?? end) - t0),
+        firstDelta: span(tCall, tDelta),
+        repaired: span(tDelta, tRepaired),
+        firstToken: span(tRepaired, tToken),
+        startToFirstToken: span(t0, tToken),
+        total: ms(end - t0),
+        deltas,
+      });
+    } catch {
+      // Instrumentation must never break a turn.
+    }
+  };
+  try {
+    await turn(req, deps, emit, outer, {
+      call: () => (tCall = now()),
+      delta: () => {
+        deltas++;
+        tDelta ??= now();
+      },
+      mark: (p) => (path = p),
+    });
+  } finally {
+    report();
+  }
+}
+
+interface Marks {
+  call(): void;
+  delta(): void;
+  mark(p: TurnTimings['path']): void;
+}
+
+async function turn(req: MediumRequest, deps: PipelineDeps, emit: (e: MediumEvent) => void, outer: AbortSignal | undefined, m: Marks): Promise<void> {
   const raw = req.turn.raw;
   const baseline = baselineRepair(raw);
 
@@ -48,14 +153,20 @@ export async function runMediumTurn(req: MediumRequest, deps: PipelineDeps, emit
   let buf = '';
   let phase = 'head' as 'head' | 'reply' | 'stopped';
   let repairedSent = false;
+  let providerReply = false; // any non-blank provider reply text reached the shaper
 
   const sendRepaired = (text: string): boolean => {
     repairedSent = true;
-    const providerText = text.trim();
+    const modelText = unquote(text.trim(), raw);
+    // Hybrid: the text sent on is the rule repair with the accepted model words. It counts as
+    // the provider's answer only if at least one model word was taken.
+    const hybrid = deps.hybridRepair && req.task !== 'rewrite' && modelText ? hybridRepair(req.turn, modelText) : null;
+    const providerText = hybrid ? (hybrid.accepted > 0 ? hybrid.text : '') : modelText;
     const t = providerText || baseline;
     emit({ event: 'repaired', data: { text: t, source: providerText ? 'provider' : 'baseline' } });
     if (req.task !== 'rewrite') {
-      const s = checkSafety(t);
+      // The model's own text is checked as well, so the hybrid cannot hide what the model saw.
+      const s = hybrid ? checkSafety(t, modelText) : checkSafety(t);
       if (s.kind === 'emergency') {
         emit({ event: 'guardrail', data: { kind: 'emergency', text: EMERGENCY_MESSAGE } });
         emit({ event: 'done', data: { reply: EMERGENCY_MESSAGE, stop: true, promptVersion: PROMPT_VERSION } });
@@ -72,13 +183,16 @@ export async function runMediumTurn(req: MediumRequest, deps: PipelineDeps, emit
 
   const feedReply = (text: string) => {
     if (req.task === 'repair') return; // Helper repair: no reply
+    if (text.trim()) providerReply = true;
     const chunk = shaper.push(text);
     if (chunk) emit({ event: 'token', data: { text: chunk } });
   };
 
   try {
     const { system, user } = buildPrompt(req);
+    m.call();
     for await (const delta of deps.provider.stream({ system, user, request: req, maxTokens: deps.maxTokens, signal: ac.signal })) {
+      m.delta();
       if (phase === 'stopped') break;
       if (phase === 'reply') {
         feedReply(delta);
@@ -129,14 +243,21 @@ export async function runMediumTurn(req: MediumRequest, deps: PipelineDeps, emit
       feedReply(replyPart);
     }
     if (req.task === 'repair') {
+      m.mark('repair');
       emit({ event: 'done', data: { reply: '', stop: false, promptVersion: PROMPT_VERSION } });
       return;
     }
     const last = shaper.finish();
     if (last) emit({ event: 'token', data: { text: last } });
+    // The shaper sends a bare "GA" for an empty reply, so shaper.sent is never empty here.
+    if (!providerReply) m.mark('no-reply');
     emit({ event: 'done', data: { reply: shaper.sent, stop: false, promptVersion: PROMPT_VERSION } });
   } catch (err) {
-    if (outer?.aborted) return;
+    if (outer?.aborted) {
+      m.mark('aborted');
+      return;
+    }
+    m.mark('error');
     if (!repairedSent) emit({ event: 'repaired', data: { text: baseline, source: 'baseline' } });
     emit({ event: 'error', data: { message: err instanceof Error && /timeout/.test(err.message) ? 'The AI took too long to answer.' : 'The AI provider failed.' } });
     emit({ event: 'done', data: { reply: req.task === 'repair' ? '' : FALLBACK_REPLY, stop: false, promptVersion: PROMPT_VERSION } });

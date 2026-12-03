@@ -4,6 +4,7 @@ import { bridgeApiBase } from './bridgeUrl.ts';
 export interface Health {
   enabled: boolean;
   provider: string | null;
+  customEndpoint?: boolean;
 }
 
 export interface MediumClient {

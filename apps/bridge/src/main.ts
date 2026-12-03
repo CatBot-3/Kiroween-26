@@ -15,7 +15,9 @@ try {
   console.error(`GhostLine bridge: ${err instanceof Error ? err.message : String(err)}`);
   process.exit(1);
 }
-const server = createBridge({ config, provider });
+// Developer opt-in: one line per turn with where the time went. Numbers and labels only.
+const onTiming = process.env.MEDIUM_TIMING_LOG === 'true' ? (t: unknown) => console.log(`ghostline: bridge-timing ${JSON.stringify(t)}`) : undefined;
+const server = createBridge({ config, provider, onTiming });
 server.listen(config.port, () => {
   const p = PROVIDERS[config.provider];
   console.log(

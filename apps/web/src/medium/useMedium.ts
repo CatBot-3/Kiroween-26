@@ -6,7 +6,7 @@ import { processTurn, type MediumRow } from './processTurn.ts';
 
 export type { MediumRow } from './processTurn.ts';
 
-export type Availability = { state: 'checking' } | { state: 'available'; provider: string | null } | { state: 'unavailable'; reason: string };
+export type Availability = { state: 'checking' } | { state: 'available'; provider: string | null; customEndpoint?: boolean } | { state: 'unavailable'; reason: string };
 
 export interface MediumApi {
   line: TtyLineApi;
@@ -67,6 +67,9 @@ export function useMedium(opts: { mode: MediumMode; orgProfile: string; client?:
         send,
         update: (patch) => setRows((rs) => rs.map((r) => (r.id === id ? { ...r, ...patch } : r))),
         pushHistory,
+        now: () => lineRef.current!.line().ctx.currentTime,
+        // Developer diagnostic: timings and a path label only.
+        onTiming: (t) => console.debug('ghostline:medium-timing', JSON.stringify(t)),
         onEmergencyStop: () => {
           st.current.stopped = true;
           setStopped(true);
@@ -84,7 +87,7 @@ export function useMedium(opts: { mode: MediumMode; orgProfile: string; client?:
       .then((h: Health) => {
         if (!live) return;
         st.current.available = h.enabled;
-        setAvailability(h.enabled ? { state: 'available', provider: h.provider } : { state: 'unavailable', reason: 'Medium mode is turned off on the server.' });
+        setAvailability(h.enabled ? { state: 'available', provider: h.provider, customEndpoint: h.customEndpoint } : { state: 'unavailable', reason: 'Medium mode is turned off on the server.' });
       })
       .catch(() => {
         if (!live) return;

@@ -32,6 +32,11 @@ async function post(base: string, b: unknown) {
 }
 
 describe('bridge', () => {
+  it('reports a custom inference endpoint without exposing its address', async () => {
+    const provider = { name: 'openai', stream: async function* () {} };
+    const base = await start({ MEDIUM_PROVIDER: 'openai', MEDIUM_BASE_URL: 'http://localhost:9988/v1' }, provider);
+    expect(await (await fetch(base + '/api/health')).json()).toEqual({ enabled: true, provider: 'openai', customEndpoint: true });
+  });
   it('LB-5: kill switch refuses with 503 and never calls the provider', async () => {
     const spy: Provider = { name: 'spy', stream: vi.fn() as unknown as Provider['stream'] };
     const base = await start({ MEDIUM_ENABLED: 'false' }, spy);

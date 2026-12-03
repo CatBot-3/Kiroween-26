@@ -4,6 +4,7 @@
 // character, a single flipped bit, or a sender that does not unshift on space
 // (numbers separated by spaces with one FIGS). Deterministic (seeded).
 import { FIGS, LTRS, codeToChar, textToCodes, type Shift } from '../../packages/modem/src/index.ts';
+import type { RxChar } from '../../packages/medium/src/index.ts';
 import { mulberry32 } from '../../packages/channel/src/index.ts';
 
 export const CLEAN = [
@@ -49,27 +50,36 @@ export interface RepairCase {
   clean: string;
   garbled: string;
   kind: GarbleKind;
+  /** Received characters with real code and page from the corruption step (synthetic confidence). */
+  chars?: RxChar[];
 }
 
+/** Confidence given to every synthetic character. It is a placeholder, not a measured browser value. */
+export const SYNTHETIC_CONFIDENCE = 0.9;
+
 /**
- * What our decoder prints for a code stream: starts in LTRS, shift codes switch pages,
- * and a space returns to LTRS (unshift on space, decision 17).
+ * What our decoder prints for a code stream, with the code and page of each character:
+ * starts in LTRS, shift codes switch pages, and a space returns to LTRS (unshift on space,
+ * decision 17). Confidence is synthetic.
  */
-export function receive(codes: number[]): string {
+export function receiveChars(codes: number[]): RxChar[] {
   let shift: Shift = 'LTRS';
-  let out = '';
+  const out: RxChar[] = [];
   for (const c of codes) {
     if (c === LTRS) shift = 'LTRS';
     else if (c === FIGS) shift = 'FIGS';
     else {
       const ch = codeToChar(c, shift);
+      const page = shift;
       if (c === 4) shift = 'LTRS';
-      if (ch === '\r') continue;
-      out += ch === '\u0000' ? '' : ch; // BEL is kept: it is the figures twin of S
+      if (ch === '\r' || ch === '\u0000') continue; // BEL is kept: it is the figures twin of S
+      out.push({ ch, code: c, shift: page, confidence: SYNTHETIC_CONFIDENCE });
     }
   }
   return out;
 }
+
+export const receive = (codes: number[]): string => receiveChars(codes).map((c) => c.ch).join('');
 
 export function buildRepairSet(seed = 2026): RepairCase[] {
   const rng = mulberry32(seed);
@@ -89,13 +99,15 @@ export function buildRepairSet(seed = 2026): RepairCase[] {
         if (kind === 'drop') c.splice(at, 1);
         else c[at] ^= 1 << pick(5);
       }
-      const garbled = receive(c);
-      if (garbled !== clean) cases.push({ clean, garbled, kind });
+      const chars = receiveChars(c);
+      const garbled = chars.map((x) => x.ch).join('');
+      if (garbled !== clean) cases.push({ clean, garbled, kind, chars });
     }
   }
   for (const clean of SPACED_NUMBERS) {
-    const garbled = receive(textToCodes(clean, { unshiftOnSpace: false }));
-    if (garbled !== clean) cases.push({ clean, garbled, kind: 'no-unshift-sender' });
+    const chars = receiveChars(textToCodes(clean, { unshiftOnSpace: false }));
+    const garbled = chars.map((x) => x.ch).join('');
+    if (garbled !== clean) cases.push({ clean, garbled, kind: 'no-unshift-sender', chars });
   }
   return cases;
 }

@@ -31,6 +31,8 @@ export interface BridgeConfig {
   timeoutMs: number;
   awsRegion: string | undefined;
   mockTtftMs: number;
+  /** Experiment (MEDIUM_REPAIR_HYBRID=true): merge model repair words into the rule repair. Default off. */
+  repairHybrid?: boolean;
   phoneEnabled: boolean;
   twilioAuthToken: string;
   publicHost: string;
@@ -41,11 +43,13 @@ export interface BridgeConfig {
   phoneMaxCalls: number;
 }
 
-/**
- * All settings from the server environment. apps/bridge/.env, if present, is loaded into
- * the environment at startup (main.ts); variables already set take precedence.
- * Secrets never come from the client.
- */
+/** Keep custom inference endpoints distinct from the vendor whose wire format they use. */
+export function usesCustomEndpoint(c: BridgeConfig): boolean {
+  const standard = PROVIDERS[c.provider].baseUrl;
+  return !!standard && c.baseUrl.replace(/\/+$/, '') !== standard.replace(/\/+$/, '');
+}
+
+/** Read server-side settings after main.ts loads optional defaults from apps/bridge/.env. */
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): BridgeConfig {
   const num = (v: string | undefined, d: number) => (v !== undefined && v !== '' && Number.isFinite(Number(v)) ? Number(v) : d);
   const p = (env.MEDIUM_PROVIDER ?? 'mock').trim().toLowerCase();
@@ -70,6 +74,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): BridgeConfig {
     timeoutMs: num(env.MEDIUM_TIMEOUT_MS, 20_000),
     awsRegion: env.AWS_REGION,
     mockTtftMs: num(env.MOCK_TTFT_MS, 300),
+    repairHybrid: env.MEDIUM_REPAIR_HYBRID === 'true',
     // Phone bridge (brief 07). Separate kill switch; MEDIUM_ENABLED must also be true.
     phoneEnabled: env.PHONE_ENABLED === 'true',
     twilioAuthToken: env.TWILIO_AUTH_TOKEN ?? '',

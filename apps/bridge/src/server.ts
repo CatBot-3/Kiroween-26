@@ -1,7 +1,7 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { LIMITS, formatSse, validateRequest } from '@ghostline/medium';
-import type { BridgeConfig } from './config.ts';
-import { runMediumTurn } from './pipeline.ts';
+import { usesCustomEndpoint, type BridgeConfig } from './config.ts';
+import { runMediumTurn, type TurnTimings } from './pipeline.ts';
 import { RateLimiter } from './rateLimit.ts';
 import type { Provider } from './providers/types.ts';
 import { createMediaServer, handleVoiceWebhook, type PhoneLog } from './phone/ws.ts';
@@ -17,6 +17,8 @@ export interface BridgeDeps {
   log?: LogFn;
   limiter?: RateLimiter;
   phoneLog?: PhoneLog;
+  /** Optional per-turn timing sink (developer use). Receives numbers and labels only. */
+  onTiming?: (t: TurnTimings) => void;
 }
 
 /**
@@ -64,7 +66,7 @@ function json(res: ServerResponse, status: number, body: unknown, headers: Recor
   res.end(JSON.stringify(body));
 }
 
-export function createBridge({ config, provider, log = defaultLog, limiter, phoneLog }: BridgeDeps): Server {
+export function createBridge({ config, provider, log = defaultLog, limiter, phoneLog, onTiming }: BridgeDeps): Server {
   const rl = limiter ?? new RateLimiter({ perMinute: config.ratePerMinute, burst: config.burst });
   const allowedOrigins = (config.allowedOrigin ?? '')
     .split(',')
@@ -98,7 +100,11 @@ export function createBridge({ config, provider, log = defaultLog, limiter, phon
     }
 
     if (req.method === 'GET' && path === '/api/health') {
-      json(res, 200, { enabled: config.enabled, provider: config.enabled ? provider.name : null });
+      json(res, 200, {
+        enabled: config.enabled,
+        provider: config.enabled ? provider.name : null,
+        customEndpoint: config.enabled && usesCustomEndpoint(config) ? true : undefined,
+      });
       return done(200);
     }
 
@@ -162,7 +168,7 @@ export function createBridge({ config, provider, log = defaultLog, limiter, phon
     });
     const ac = new AbortController();
     res.on('close', () => ac.abort());
-    await runMediumTurn(v.value, { provider, maxTokens: config.maxTokens, timeoutMs: config.timeoutMs }, (e) => res.write(formatSse(e)), ac.signal);
+    await runMediumTurn(v.value, { provider, maxTokens: config.maxTokens, timeoutMs: config.timeoutMs, hybridRepair: config.repairHybrid, onTiming }, (e) => res.write(formatSse(e)), ac.signal);
     res.end();
     done(200);
   });

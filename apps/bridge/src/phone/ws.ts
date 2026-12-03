@@ -80,7 +80,7 @@ export function createMediaServer(config: BridgeConfig, provider: Provider, log:
           mode: config.phoneMode,
           orgProfile: config.phoneOrgProfile || undefined,
           send: (m) => ws.readyState === ws.OPEN && ws.send(JSON.stringify(m)),
-          runTurn: (req, emit, signal) => runMediumTurn(req, { provider, maxTokens: config.maxTokens, timeoutMs: config.timeoutMs }, emit, signal),
+          runTurn: (req, emit, signal) => runMediumTurn(req, { provider, maxTokens: config.maxTokens, timeoutMs: config.timeoutMs, hybridRepair: config.repairHybrid }, emit, signal),
           hangUp: () => ws.close(1000, 'call ended'),
         });
         log({ event: 'call-start' });

@@ -48,7 +48,22 @@ The recording decoder runs on the device. The virtual TTY also turns keystrokes 
 
 Kiro developed seven feature specs from briefs and used them to implement the modem, browser features and bridges. The most revealing test came from another modem. Our encoder and decoder agreed with one another, but our decoder misread eight of twelve recordings made by minimodem. After a number followed by a space, minimodem switched back to letters. Kiro updated the spec and decoder, and GhostLine now reads all twelve recordings. In the reverse direction minimodem reads all eight clean GhostLine recordings. Claude supplied the independent fixtures. Codex reviewed the release and tested that a failed provider receives no credit for repairs made by the offline fallback.
 
-The offline repairer recovered 41 of 60 messages on its tuning set and 35 of 60 when the same sentences were damaged differently. Live-model accuracy, real phone-to-laptop performance and a real Twilio call still need measurement. GhostLine is a prototype for ordinary conversations and recordings. It cannot provide emergency or relay service.
+The offline repairer recovered 41 of 60 messages on its tuning set and 35 of 60 when the same sentences were damaged differently. We also tried a small local model (Qwen2.5-1.5B). Alone it recovered 9 of 60 and made the text worse (character errors 12.2% against 4.1% before repair). An optional hybrid that accepts model words only under strict checks accepted none and matched the rules at 41 of 60, so it is off by default and the demo uses the offline mock. On the same simulated call the first tone arrived in about 0.9 s on an RTX 4060 (first fresh run 1.27, 0.93, 0.88 s) against about 3.9 s on the earlier Intel run. Real phone-to-laptop performance, hosted deployment and a real Twilio call still need measurement. GhostLine is a prototype for ordinary conversations and recordings. It cannot provide emergency or relay service.
+
+## Evaluation evidence
+
+Source: `lab/repair.json` (shown on the Lab page) and `lab/evidence/README.md`. Same 60 sentences in every row.
+
+| Repairer | Exact | CER after (before: 4.15%) |
+| --- | --- | --- |
+| Rules, seed 2026 (tuned on this set) | 41/60 | 1.07% |
+| Rules, seed 7 (held-out damage) | 35/60 | 1.46% |
+| Qwen2.5-1.5B alone, CUDA | 9/60 | 12.20% |
+| Optional hybrid, default off | 41/60 | 1.07% |
+
+The hybrid gives no improvement. First tone: RTX 4060 first fresh browser series 1.266, 0.927, 0.878 s; Intel 6.396, 3.905, 3.898 s; a separate warmed CUDA benchmark 0.91, 0.89, 0.88 s (not a cold-start claim). Measured by Codex on Windows; not reproduced by Kiro CLI.
+
+The candidate demo (`docs/demo/GhostLine-demo.mp4`, captions in `GhostLine-English.srt`) uses the mock provider. Still open: physical phone-to-laptop test, hosted app URL, cloud deployment, real Twilio call, YouTube upload and the Devpost form boxes above.
 
 ## Captions for the local mock demo
 
