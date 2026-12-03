@@ -4,9 +4,9 @@ Everything needed for the Devpost submission. Deadline **Fri 2026-12-04, 2:00 PM
 
 ## Checklist (from the official rules)
 
-- [ ] Public GitHub repo (not GitLab or Bitbucket) with all source, assets and run instructions
-- [ ] Open source license detectable and shown in the repo's About panel (MIT in `LICENSE`)
-- [ ] `/.kiro` at the repo root, not in `.gitignore`
+- [x] Public GitHub repo with source, assets and run instructions
+- [x] GitHub detects the MIT license in `LICENSE`
+- [x] Root `.kiro/` tracked in Git
 - [ ] Working app URL; any credentials go in the Devpost form
 - [ ] Text description of features and functionality
 - [ ] Demo video under 3 minutes, public on YouTube, showing the app on its intended device, with no unlicensed third-party trademarks or copyrighted material (music, sound effects, logos)
@@ -40,15 +40,23 @@ Captions are mandatory: much of the audience the product serves is Deaf.
 | 2:05-2:35 | Lab CER chart; `.kiro/` tree; a hook firing in the log | "Measured, not just demoed. Built spec-first with Kiro." |
 | 2:35-2:50 | Title card and URL | "The line is dying. The people on it are not." |
 
-## Devpost write-up skeleton
+## English submission draft
 
-1. **Inspiration**: the FCC phase-out and who is left on the line.
-2. **What it does**: the five routes, one paragraph each.
-3. **How we built it**: architecture diagram; the modem; the three oracles; the LLM bridge.
-4. **How we used Kiro**: the table from `docs/KIRO_PLAYBOOK.md` section 8, filled from the log.
-5. **Prior art and honest positioning**: the table from `docs/DEVELOPMENT.md` section 4.
-6. **Challenges**: what the kill tests found.
-7. **Accomplishments**: the CER numbers.
-8. **What we learned**.
-9. **What's next**: phone-line bridge, user testing with TTY users, RTT interop.
-10. **Not a relay service** disclaimer.
+Open the voicemail sample and a string of telephone tones becomes a message asking someone to call back at 555-0199. Each character was there in the recording. GhostLine brings the Baudot text telephone into a browser so someone receiving that message can read it without finding a hardware TTY.
+
+The recording decoder runs on the device. The virtual TTY also turns keystrokes into tones, and its three-turn simulated call works without microphone access. Medium adds a text bridge for repairing damaged turns and streaming replies at TTY speed. Its offline demo uses a rule-based repairer and a scripted responder. The Lab page lets visitors change the simulated channel and compare the sound with the decoded text.
+
+Kiro developed seven feature specs from briefs and used them to implement the modem, browser features and bridges. The most revealing test came from another modem. Our encoder and decoder agreed with one another, but our decoder misread eight of twelve recordings made by minimodem. After a number followed by a space, minimodem switched back to letters. Kiro updated the spec and decoder, and GhostLine now reads all twelve recordings. In the reverse direction minimodem reads all eight clean GhostLine recordings. Claude supplied the independent fixtures. Codex reviewed the release and tested that a failed provider receives no credit for repairs made by the offline fallback.
+
+The offline repairer recovered 41 of 60 messages on its tuning set and 35 of 60 when the same sentences were damaged differently. Live-model accuracy, real phone-to-laptop performance and a real Twilio call still need measurement. GhostLine is a prototype for ordinary conversations and recordings. It cannot provide emergency or relay service.
+
+## Captions for the local mock demo
+
+| Time | Screen | Caption |
+| --- | --- | --- |
+| 0:00–0:20 | Decode the phone-line voicemail sample. Hold on the callback number. | “These tones carry a voicemail. Here is the number the caller asked me to dial.” |
+| 0:20–0:50 | Open the virtual TTY and simulate an incoming call. Show the caller, reply and transmit light. | “Each letter travels as a tone. You can follow who has the line by watching the display.” |
+| 0:50–1:25 | In Medium, show the offline-provider banner, answer, then simulate a garbled caller. Hold on the raw and repaired number. | “One lost shift changes how the next characters read. The offline demo restores the number and plays a scripted reply.” |
+| 1:25–1:55 | In Lab, show the noise curve, then play the simulated channel. | “At 15 dB the simulated phone channel decoded cleanly. Dropouts erased audio and produced about five percent character errors.” |
+| 1:55–2:20 | Show the minimodem fixture, regression test and Kiro spec amendment side by side. | “A second modem exposed an error our round trips missed. Returning to letters after a space fixed all twelve test recordings.” |
+| 2:20–2:30 | Return to the voicemail transcript. | “Try the voicemail or the three-turn call with any headphones or with the sound muted.” |

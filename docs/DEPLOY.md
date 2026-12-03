@@ -1,6 +1,6 @@
 # Deploying GhostLine
 
-Prepared 2026-12-02 (review Item C, then decision 18). The Netlify + Render commands were run in a clean clone on Windows with the web app and the bridge on different origins, and all 8 browser checks passed (WORKLOG row 14). The DigitalOcean spec has not been deployed yet.
+The Netlify + Render commands passed all eight browser checks in a clean Windows clone with separate web and bridge origins (WORKLOG row 14). On December 3 the corrected DigitalOcean spec passed local validation with `doctl apps spec validate .do/app.yaml --schema-only`. Account-level validation and public deployment remain open.
 
 ## Chosen: DigitalOcean App Platform, one app (decision 18)
 
@@ -15,10 +15,10 @@ Because both are on the same origin, the web app calls `/api` directly: no `VITE
 
 **Steps (command line, with `doctl`):**
 
-1. Once, in the DigitalOcean dashboard: **Create > App > GitHub**, authorize DigitalOcean and give it access to `CatBot-3/Kiroween-26`, then leave the wizard without creating anything. App Platform needs this link to pull a private repo and to redeploy on push.
+1. In the DigitalOcean dashboard, open **Create > App > GitHub**, connect `CatBot-3/Kiroween-26`, then leave the wizard. This enables deployment from the selected GitHub branch.
 2. **API > Generate New Token**: name `ghostline-deploy`, the shortest expiry offered, custom scopes `app` (create, read, update, delete) and `account:read`. Copy it once.
-3. In your own PowerShell window: `& "$env:LOCALAPPDATA\doctl\doctl.exe" auth init --context ghostline`, then paste the token at the prompt (it is not shown).
-4. `doctl apps spec validate .do/app.yaml`, then `doctl apps create --spec .do/app.yaml --wait`. The first build takes a few minutes.
+3. Run `doctl auth init --context ghostline` in your own terminal and enter the token at the prompt. On the local acceptance machine, the executable is at `$env:LOCALAPPDATA\GhostLine\release-tools\doctl.exe`.
+4. Validate with `doctl apps spec validate .do/app.yaml --context ghostline`, then check `doctl apps list --context ghostline`. Once authorized to deploy, use `doctl apps create --spec .do/app.yaml --wait --context ghostline` for the first deployment. For an existing GhostLine app, use `doctl apps update <app-id> --spec .do/app.yaml --wait --context ghostline`.
 5. Run the post-deploy checklist below against `https://<app>.ondigitalocean.app`.
 6. Afterwards: `doctl auth remove --context ghostline` and delete the token in the dashboard.
 
@@ -35,7 +35,7 @@ Because both are on the same origin, the web app calls `/api` directly: no `VITE
 
 The web app talks to the bridge directly across origins: the web is built with `VITE_BRIDGE_URL`, and the bridge allows that origin with `ALLOWED_ORIGIN`.
 
-**Before you start:** GitHub's public API returned 404 for `CatBot-3/Kiroween-26` on 2026-12-02, which usually means the repo is private. Both hosts can deploy private repos, but the hackathon requires a public repo with the license shown in its About panel.
+GitHub reported public visibility and detected the MIT license for `CatBot-3/Kiroween-26` on December 3.
 
 ## 1. Bridge on Render
 
@@ -112,6 +112,18 @@ Set these in the Render dashboard, not in `apps/bridge/.env`: that file is for l
   `for i in 1 2 3 4 5; do curl -s -o /dev/null -w "%{http_code}\n" -X POST https://<bridge>/api/medium -H 'content-type: application/json' -d '{}'; done`
   Expected: `400 400 400 400 429`. Then confirm a request from another network (for example the phone on mobile data) is not blocked. If it is, `TRUST_PROXY` is wrong.
 - [ ] Render logs show one line per request with method, path, status, duration and mode, and no conversation text.
+
+## Phone-to-laptop acceptance
+
+For the VT-1.1 physical check, record both device/browser pairs and use a quiet room. Type each row in turn, waiting for the transmit light to clear before replying. Save what each receiver actually displayed.
+
+| Turn | Phone sends | Laptop replies |
+| --- | --- | --- |
+| 1 | HELLO THIS IS SAM GA | HELLO SAM GO AHEAD GA |
+| 2 | CALL ME AT 555-0142 GA | I HAVE 555-0142 GA |
+| 3 | MEET AT 10 AM GA | SEE YOU AT 10 AM SK |
+
+Use the exported `cer(reference, received)` from `packages/modem/src/text.ts` for each message. For each direction, divide total edits across its three messages by total reference characters. Record the two percentages alongside the device information in WORKLOG (target ≤2% each).
 
 ## Alternatives (not tried)
 

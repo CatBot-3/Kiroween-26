@@ -38,7 +38,8 @@ services:
     # The buildpack installs the workspace with pnpm; the bridge needs no build step
     # (Node 24 runs the TypeScript directly). Without this it would run the root
     # "build" script, which builds the web app.
-    build_command: node -e "console.log('bridge: no build step')"
+    build_command: >-
+      node -e "console.log('bridge: no build step')"
     run_command: node apps/bridge/src/main.ts
     http_port: 8080
     instance_size_slug: apps-s-1vcpu-0.5gb

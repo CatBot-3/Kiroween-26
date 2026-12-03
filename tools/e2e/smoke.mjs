@@ -2,9 +2,10 @@
 // installed Chrome through playwright-core (no browser download).
 //   pnpm build && pnpm --filter @ghostline/web preview   (in another terminal)
 //   node tools/e2e/smoke.mjs [baseUrl] [checks...]
-// Checks: decode (default), and others added by later specs. Exits 1 on failure.
+// Runs all checks by default. Optional check names select a subset.
 import { chromium } from 'playwright-core';
 import { fileURLToPath } from 'node:url';
+import checks from './checks.mjs';
 
 const base = process.argv[2] ?? 'http://localhost:4173';
 const only = new Set(process.argv.slice(3));
@@ -63,11 +64,11 @@ await check('decode', async () => {
   return notes.join('; ');
 });
 
-// Later specs register more checks in tools/e2e/checks/*.mjs
-const extra = await import('./checks.mjs').catch(() => null);
-if (extra?.default) await extra.default({ check, page, base, browser, root, CHROME, chromium, browserArgs });
+await checks({ check, page, base, browser, root, CHROME, chromium, browserArgs });
 
 await browser.close();
 for (const r of results) console.log(`${r.ok ? 'PASS' : 'FAIL'} ${r.name} (${r.ms} ms)${r.note ? ': ' + r.note : ''}`);
 if (errors.length) console.log('page errors:\n  ' + errors.join('\n  '));
-process.exit(results.every((r) => r.ok) && results.length > 0 ? 0 : 1);
+const missing = [...only].filter((name) => !results.some((r) => r.name === name));
+if (missing.length) console.error('Unknown smoke checks: ' + missing.join(', '));
+process.exit(results.every((r) => r.ok) && results.length > 0 && missing.length === 0 ? 0 : 1);

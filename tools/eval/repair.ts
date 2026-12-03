@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { baselineRepair } from '../../packages/medium/src/index.ts';
 import { cer } from '../../packages/modem/src/index.ts';
 import { buildRepairSet, type RepairCase } from './repair-set.ts';
+import { runMediumTurn, type PipelineDeps } from '../../apps/bridge/src/pipeline.ts';
 
 export interface RepairerResult {
   name: string;
@@ -41,6 +42,30 @@ export async function evaluate(name: string, repair: (c: RepairCase) => Promise<
   return { name, cases: cases.length, exact, exactRate: exact / cases.length, cerBefore: eb / n, cerAfter: ea / n, byKind, failures };
 }
 
+export async function evaluateProvider(deps: PipelineDeps, name: string, cases = buildRepairSet()) {
+  const outcomes = { provider: 0, fallback: 0, error: 0 };
+  const result = await evaluate(name, async (c) => {
+    let providerText = '';
+    let failed = false;
+    await runMediumTurn(
+      { mode: 'helper', task: 'repair', history: [], turn: { raw: c.garbled, confidence: [...c.garbled].map(() => 0.9), candidates: [] } },
+      deps,
+      (e) => {
+        if (e.event === 'repaired' && e.data.source === 'provider') providerText = e.data.text;
+        if (e.event === 'error') failed = true;
+      },
+    );
+    if (failed) {
+      outcomes.error++;
+      return '';
+    }
+    if (providerText) outcomes.provider++;
+    else outcomes.fallback++;
+    return providerText;
+  }, cases);
+  return { ...result, outcomes };
+}
+
 async function main() {
   const results: RepairerResult[] = [
     await evaluate('baseline (offline, no model), seed 2026: rules were tuned on this set', (c) => baselineRepair(c.garbled)),
@@ -55,22 +80,11 @@ async function main() {
   const cfg = loadConfig();
   if (cfg.provider !== 'mock') {
     const { makeProvider } = await import('../../apps/bridge/src/providers/index.ts');
-    const { runMediumTurn } = await import('../../apps/bridge/src/pipeline.ts');
     const provider = makeProvider(cfg);
-    results.push(
-      await evaluate(`llm (${cfg.provider}, ${cfg.model})`, async (c) => {
-        let text = '';
-        await runMediumTurn(
-          { mode: 'helper', task: 'repair', history: [], turn: { raw: c.garbled, confidence: [...c.garbled].map(() => 0.9), candidates: [] } },
-          { provider, maxTokens: 160, timeoutMs: 20000 },
-          (e) => {
-            if (e.event === 'repaired') text = e.data.text;
-          },
-        );
-        return text;
-      }),
-    );
-    llmNote = `LLM repair run with ${cfg.provider} (${cfg.model}).`;
+    const run = await evaluateProvider({ provider, maxTokens: cfg.maxTokens, timeoutMs: cfg.timeoutMs }, `llm (${cfg.provider}, ${cfg.model})`);
+    results.push(run);
+    const { provider: responses, error, fallback } = run.outcomes;
+    llmNote = `${cfg.provider} (${cfg.model}) produced ${responses}/${run.cases} repairs. ${error} provider errors and ${fallback} baseline fallbacks count as missing answers.`;
   }
   const out = { generatedAt: new Date().toISOString(), target: 0.8, note: llmNote, results };
   const dir = fileURLToPath(new URL('../../lab/', import.meta.url));

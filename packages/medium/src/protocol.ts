@@ -13,7 +13,7 @@ export interface MediumRequest {
 }
 
 export type MediumEvent =
-  | { event: 'repaired'; data: { text: string } }
+  | { event: 'repaired'; data: { text: string; source?: 'provider' | 'baseline' } }
   | { event: 'guardrail'; data: { kind: 'emergency' | 'self-harm'; text: string } }
   | { event: 'token'; data: { text: string } }
   | { event: 'done'; data: { reply: string; stop: boolean; promptVersion?: string } }

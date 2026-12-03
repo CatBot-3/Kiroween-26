@@ -15,6 +15,8 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - name: Parse the DigitalOcean app spec
+        run: ruby -ryaml -e 'YAML.load_file(".do/app.yaml")'
       - run: pnpm typecheck
       - run: pnpm test
       - name: CER regression gate (fails if CER at 15 dB rises > 0.5 pp)
