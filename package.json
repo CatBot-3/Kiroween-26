@@ -18,6 +18,11 @@
     "e2e": "node tools/e2e/smoke.mjs",
     "eval:cer": "node tools/eval/cer.ts",
     "eval:repair": "node tools/eval/repair.ts",
+    "eval:repair:physical": "node tools/eval/repair-physical.ts",
+    "eval:repair:ranker": "node tools/eval/repair-ranker.ts",
+    "eval:repair:strict": "node tools/eval/repair-strict.ts",
+    "eval:repair:names": "node tools/eval/repair-names.ts",
+    "eval:repair:names:selective": "node tools/eval/repair-names-selective.ts",
     "fixtures": "bash tools/fixtures/make.sh",
     "fixtures:ghostline": "node tools/fixtures/make-ghostline.ts",
     "tables": "node tools/tables/gen.mjs"

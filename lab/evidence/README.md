@@ -30,3 +30,28 @@ node tools/eval/repair.ts --hybrid
 ```
 
 `--hybrid` writes `lab/repair-hybrid.json` and leaves `lab/repair.json` alone. A plain `pnpm eval:repair` overwrites `lab/repair.json` with three rows and no hybrid row: copy it first.
+
+## LB-3 name repair: strict vs frozen vs selective (opt-in experiment, 2026-12-03)
+
+Source: `pnpm eval:repair:names:selective` (Codex, Windows), written to the git-ignored `build/repair-names-selective.json` (generated 2026-12-03T17:23:35Z). Codex also reported real Vitest 415/415 across 46 files, typecheck and diff check passing. Kiro ran none of these. `lab/repair.json` is not changed. Arms: strict (`strictShift`), frozen (`protectNames: 'introductions'`), selective (frozen plus `nameRecovery: 'evidence'`). All three are deterministic rules, not Qwen, and all are default off.
+
+| Measurement | strict | frozen | selective |
+| --- | --- | --- | --- |
+| Fixed corpus seed 2026, exact /60 (uniform 0.9 confidence) | 47 | 48 | 48 |
+| Fixed corpus seed 7, exact /60 | 41 | 42 | 42 |
+| Fresh corpus, exact /140 | 93 | 93 | 93 |
+| Real channel, 4640 trials (29 names x 4 SNR x 40 seeds, 3 to 12 dB, 2% dropouts): exact sentences | 771 | 1286 | 1300 |
+| Same, 580 intact decodes: text changed | 286 | 0 | 20 |
+| Same, 133 trials with only the name damaged: name exact | 32 | 1 | 24 |
+| 456 damaged dictionary-word names, uniform confidence: exact | 394 | 44 | 44 |
+
+Selective equals frozen on the fixed corpora because those fixtures give every character confidence 0.9, so there is no evidence to act on.
+
+Two kinds of confidence appear in the eval, and they must not be mixed:
+
+- **Injected (conditional oracle-position) confidence.** The harness writes low confidence exactly at the damaged character. Production never knows that position. On the dictionary-word names this gives selective 396/456 (strict 402, frozen 44), and 160 of 8000 clean sentences (2.0%) changed when one character was given false doubt. These are diagnostics of the rule, not accuracy.
+- **Actual decoder confidence.** The real modem and channel simulator, nothing injected. This is the 4640-trial row. Doubt alone is a weak signal: 1176 low-confidence characters sat on intact text. Selective recovers 24 of 133 damaged names (28 edited), strict recovers 32, and selective changes 3.4% of intact decodes (20/580) where strict changes 49% (286/580).
+
+Known regression, kept visible: with uniform confidence, dictionary-word names (names that are also words) drop from 394/456 (strict) to 44/456 for both frozen and selective (350 lost, none gained). Freezing names costs these cases unless real low-confidence evidence exists.
+
+Limits. The 48/60 is a development-set result of deterministic optional repair. Both fixed corpora were read while the rules were developed. It is not Qwen accuracy, not production accuracy and not real-phone accuracy. The real-channel run uses one template, one threshold (0.5, not swept) and given or dictionary names. Selective and freeze stay opt-in; the LB-3 task is not ticked.

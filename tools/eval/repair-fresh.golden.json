@@ -1,0 +1,702 @@
+[
+ {
+  "clean": "GOOD MORNING THIS IS MARIA FROM THE CLINIC GA",
+  "kind": "drop",
+  "garbled": "GOOD MORNING THIS IS MARA FROM THE CLINIC GA"
+ },
+ {
+  "clean": "GOOD MORNING THIS IS MARIA FROM THE CLINIC GA",
+  "kind": "drop",
+  "garbled": "GOOD MORNIN THIS IS MARIA FROM THE CLINIC GA"
+ },
+ {
+  "clean": "GOOD MORNING THIS IS MARIA FROM THE CLINIC GA",
+  "kind": "bitflip",
+  "garbled": "GOOD MORNING THIS IS MARIA FROM THE CLINIR GA"
+ },
+ {
+  "clean": "GOOD MORNING THIS IS MARIA FROM THE CLINIC GA",
+  "kind": "bitflip",
+  "garbled": "GOOD MORNING THIS IS MARIA FRGM THE CLINIC GA"
+ },
+ {
+  "clean": "YOUR TEST RESULTS ARE READY FOR PICKUP GA",
+  "kind": "drop",
+  "garbled": "YOUR TEST ESULTS ARE READY FOR PICKUP GA"
+ },
+ {
+  "clean": "YOUR TEST RESULTS ARE READY FOR PICKUP GA",
+  "kind": "drop",
+  "garbled": "YOUR TEST RESULS ARE READY FOR PICKUP GA"
+ },
+ {
+  "clean": "YOUR TEST RESULTS ARE READY FOR PICKUP GA",
+  "kind": "bitflip",
+  "garbled": "YOUR TEST RESALTS ARE READY FOR PICKUP GA"
+ },
+ {
+  "clean": "YOUR TEST RESULTS ARE READY FOR PICKUP GA",
+  "kind": "bitflip",
+  "garbled": "YOUR TEST RESULTS ARE READY FTR PICKUP GA"
+ },
+ {
+  "clean": "CAN YOU CALL ME BACK AFTER LUNCH GA",
+  "kind": "drop",
+  "garbled": "CAN YOU CALL ME BACK ATER LUNCH GA"
+ },
+ {
+  "clean": "CAN YOU CALL ME BACK AFTER LUNCH GA",
+  "kind": "drop",
+  "garbled": "CAN YOU CALL ME BACK AFTER LUNCH G"
+ },
+ {
+  "clean": "CAN YOU CALL ME BACK AFTER LUNCH GA",
+  "kind": "bitflip",
+  "garbled": "CAN YOU CALG ME BACK AFTER LUNCH GA"
+ },
+ {
+  "clean": "CAN YOU CALL ME BACK AFTER LUNCH GA",
+  "kind": "bitflip",
+  "garbled": "CAN YOU CALL ME BACK AFTER LUNNH GA"
+ },
+ {
+  "clean": "THE BUS WAS LATE SO I MISSED THE MEETING GA",
+  "kind": "drop",
+  "garbled": "THE BUS WAS LATE SO I MISSE THE MEETING GA"
+ },
+ {
+  "clean": "THE BUS WAS LATE SO I MISSED THE MEETING GA",
+  "kind": "drop",
+  "garbled": "THE US WAS LATE SO I MISSED THE MEETING GA"
+ },
+ {
+  "clean": "THE BUS WAS LATE SO I MISSED THE MEETING GA",
+  "kind": "bitflip",
+  "garbled": "THE BUS ZAS LATE SO I MISSED THE MEETING GA"
+ },
+ {
+  "clean": "THE BUS WAS LATE SO I MISSED THE MEETING GA",
+  "kind": "bitflip",
+  "garbled": "THE BSS WAS LATE SO I MISSED THE MEETING GA"
+ },
+ {
+  "clean": "WE ARE OPEN FROM 9 AM UNTIL 5 PM TODAY GA",
+  "kind": "drop",
+  "garbled": "WE AE OPEN FROM 9 AM UNTIL 5 PM TODAY GA"
+ },
+ {
+  "clean": "WE ARE OPEN FROM 9 AM UNTIL 5 PM TODAY GA",
+  "kind": "drop",
+  "garbled": "WE ARE OEN FROM 9 AM UNTIL 5 PM TODAY GA"
+ },
+ {
+  "clean": "WE ARE OPEN FROM 9 AM UNTIL 5 PM TODAY GA",
+  "kind": "bitflip",
+  "garbled": "WE ARE OPEN FROM 9 UM UNTIL 5 PM TODAY GA"
+ },
+ {
+  "clean": "WE ARE OPEN FROM 9 AM UNTIL 5 PM TODAY GA",
+  "kind": "bitflip",
+  "garbled": "WE ARE OPEN FROM 9 AM UTIL 5 PM TODAY GA"
+ },
+ {
+  "clean": "PLEASE CHECK YOUR EMAIL FOR THE FORM GA",
+  "kind": "drop",
+  "garbled": "PLEASE CHECK YOUR EMAIL FOR THE FOR GA"
+ },
+ {
+  "clean": "PLEASE CHECK YOUR EMAIL FOR THE FORM GA",
+  "kind": "drop",
+  "garbled": "PLEASE CHECK OUR EMAIL FOR THE FORM GA"
+ },
+ {
+  "clean": "PLEASE CHECK YOUR EMAIL FOR THE FORM GA",
+  "kind": "bitflip",
+  "garbled": "PLEWSE CHECK YOUR EMAIL FOR THE FORM GA"
+ },
+ {
+  "clean": "PLEASE CHECK YOUR EMAIL FOR THE FORM GA",
+  "kind": "bitflip",
+  "garbled": "PLDASE CHECK YOUR EMAIL FOR THE FORM GA"
+ },
+ {
+  "clean": "MY DAUGHTER HAS A FEVER AND CANNOT COME TO SCHOOL GA",
+  "kind": "drop",
+  "garbled": "MY DAUGHTER HAS A FEVER AND CANNOT OME TO SCHOOL GA"
+ },
+ {
+  "clean": "MY DAUGHTER HAS A FEVER AND CANNOT COME TO SCHOOL GA",
+  "kind": "drop",
+  "garbled": "MY DAUGHTER HAS  FEVER AND CANNOT COME TO SCHOOL GA"
+ },
+ {
+  "clean": "MY DAUGHTER HAS A FEVER AND CANNOT COME TO SCHOOL GA",
+  "kind": "bitflip",
+  "garbled": "MY DAUGHTER HAS A FEVER AND CANNOT COME TO SKHOOL GA"
+ },
+ {
+  "clean": "MY DAUGHTER HAS A FEVER AND CANNOT COME TO SCHOOL GA",
+  "kind": "bitflip",
+  "garbled": "MY DAUGHTER HAS A FEVER AND CANNOT COME TO SCHOOL G\n"
+ },
+ {
+  "clean": "I WANT TO CANCEL MY ORDER AND GET A REFUND GA",
+  "kind": "drop",
+  "garbled": "I WANT TO CANCEL MY ORER AND GET A REFUND GA"
+ },
+ {
+  "clean": "I WANT TO CANCEL MY ORDER AND GET A REFUND GA",
+  "kind": "drop",
+  "garbled": "I WANT TO CANCEL MY ORDER AD GET A REFUND GA"
+ },
+ {
+  "clean": "I WANT TO CANCEL MY ORDER AND GET A REFUND GA",
+  "kind": "bitflip",
+  "garbled": "I WANT TO CANCEL MY ORDER AND GET A CEFUND GA"
+ },
+ {
+  "clean": "I WANT TO CANCEL MY ORDER AND GET A REFUND GA",
+  "kind": "bitflip",
+  "garbled": "I WANT TO CANCEL MY ORDER AND GEO A REFUND GA"
+ },
+ {
+  "clean": "THE WATER HAS BEEN OFF SINCE THIS MORNING GA",
+  "kind": "drop",
+  "garbled": "THE WATER HAS BEEN OFF SINCE THIS MORNING A"
+ },
+ {
+  "clean": "THE WATER HAS BEEN OFF SINCE THIS MORNING GA",
+  "kind": "drop",
+  "garbled": "THE WATER AS BEEN OFF SINCE THIS MORNING GA"
+ },
+ {
+  "clean": "THE WATER HAS BEEN OFF SINCE THIS MORNING GA",
+  "kind": "bitflip",
+  "garbled": "THE WATER HAS BEEN OFF SINCE THIS MORNINR GA"
+ },
+ {
+  "clean": "THE WATER HAS BEEN OFF SINCE THIS MORNING GA",
+  "kind": "bitflip",
+  "garbled": "THE ZATER HAS BEEN OFF SINCE THIS MORNING GA"
+ },
+ {
+  "clean": "WHAT IS YOUR ADDRESS AND PHONE NUMBER GA",
+  "kind": "drop",
+  "garbled": "WHAT IS YOUR ADDRESS AND PHONE UMBER GA"
+ },
+ {
+  "clean": "WHAT IS YOUR ADDRESS AND PHONE NUMBER GA",
+  "kind": "drop",
+  "garbled": "WHAT IS OUR ADDRESS AND PHONE NUMBER GA"
+ },
+ {
+  "clean": "WHAT IS YOUR ADDRESS AND PHONE NUMBER GA",
+  "kind": "bitflip",
+  "garbled": "WHAT IS YOUR ADDRESS AND PHONE NUMBE\n GA"
+ },
+ {
+  "clean": "WHAT IS YOUR ADDRESS AND PHONE NUMBER GA",
+  "kind": "bitflip",
+  "garbled": "WHAT IS YOUR ADDRESS AND PPONE NUMBER GA"
+ },
+ {
+  "clean": "I WILL PICK UP THE KEYS ON WEDNESDAY GA",
+  "kind": "drop",
+  "garbled": "I WILL PICK UP THE KEYS ON WEDNSDAY GA"
+ },
+ {
+  "clean": "I WILL PICK UP THE KEYS ON WEDNESDAY GA",
+  "kind": "drop",
+  "garbled": "I WILL PICK UP THE KEYS ON WEDNESAY GA"
+ },
+ {
+  "clean": "I WILL PICK UP THE KEYS ON WEDNESDAY GA",
+  "kind": "bitflip",
+  "garbled": "I WILL PICK UP THE KEYS ON WED ESDAY GA"
+ },
+ {
+  "clean": "I WILL PICK UP THE KEYS ON WEDNESDAY GA",
+  "kind": "bitflip",
+  "garbled": "I WIGL PICK UP THE KEYS ON WEDNESDAY GA"
+ },
+ {
+  "clean": "DO YOU HAVE ANY OPEN TIMES NEXT WEEK GA",
+  "kind": "drop",
+  "garbled": "DO YOU HAVE ANY OPEN TIMES NEXT WEK GA"
+ },
+ {
+  "clean": "DO YOU HAVE ANY OPEN TIMES NEXT WEEK GA",
+  "kind": "drop",
+  "garbled": "DO YOU HAVE ANY OEN TIMES NEXT WEEK GA"
+ },
+ {
+  "clean": "DO YOU HAVE ANY OPEN TIMES NEXT WEEK GA",
+  "kind": "bitflip",
+  "garbled": "DO YOU HAVE ANY OPEN TIMES NEXT WZEK GA"
+ },
+ {
+  "clean": "DO YOU HAVE ANY OPEN TIMES NEXT WEEK GA",
+  "kind": "bitflip",
+  "garbled": "DO YOU MAVE ANY OPEN TIMES NEXT WEEK GA"
+ },
+ {
+  "clean": "THANK YOU SO MUCH I WILL SEE YOU SOON SK",
+  "kind": "drop",
+  "garbled": "THANK YOU SO MUCH I WILL SEE YOU SOON K"
+ },
+ {
+  "clean": "THANK YOU SO MUCH I WILL SEE YOU SOON SK",
+  "kind": "drop",
+  "garbled": "THANK YOU SO MUCH I WILL SE YOU SOON SK"
+ },
+ {
+  "clean": "THANK YOU SO MUCH I WILL SEE YOU SOON SK",
+  "kind": "bitflip",
+  "garbled": "THANK YOU SO MUCH I WILL SEE YTU SOON SK"
+ },
+ {
+  "clean": "THANK YOU SO MUCH I WILL SEE YOU SOON SK",
+  "kind": "bitflip",
+  "garbled": "THANK YOU SO MUVH I WILL SEE YOU SOON SK"
+ },
+ {
+  "clean": "THE DOCTOR WANTS TO SEE ME AGAIN IN JUNE GA",
+  "kind": "drop",
+  "garbled": "HE DOCTOR WANTS TO SEE ME AGAIN IN JUNE GA"
+ },
+ {
+  "clean": "THE DOCTOR WANTS TO SEE ME AGAIN IN JUNE GA",
+  "kind": "drop",
+  "garbled": "THE DOCTOR WATS TO SEE ME AGAIN IN JUNE GA"
+ },
+ {
+  "clean": "THE DOCTOR WANTS TO SEE ME AGAIN IN JUNE GA",
+  "kind": "bitflip",
+  "garbled": "THE DOCTOR WANTS TO SEE ME AGJIN IN JUNE GA"
+ },
+ {
+  "clean": "THE DOCTOR WANTS TO SEE ME AGAIN IN JUNE GA",
+  "kind": "bitflip",
+  "garbled": "THE DORTOR WANTS TO SEE ME AGAIN IN JUNE GA"
+ },
+ {
+  "clean": "SORRY I DID NOT HEAR THE PHONE RING GA",
+  "kind": "drop",
+  "garbled": "SORRY I DID NOT HEAR THE HONE RING GA"
+ },
+ {
+  "clean": "SORRY I DID NOT HEAR THE PHONE RING GA",
+  "kind": "drop",
+  "garbled": "SORRY I DID NOT EAR THE PHONE RING GA"
+ },
+ {
+  "clean": "SORRY I DID NOT HEAR THE PHONE RING GA",
+  "kind": "bitflip",
+  "garbled": "SORRX I DID NOT HEAR THE PHONE RING GA"
+ },
+ {
+  "clean": "SORRY I DID NOT HEAR THE PHONE RING GA",
+  "kind": "bitflip",
+  "garbled": "SORRY I DID NOT HEAR TYE PHONE RING GA"
+ },
+ {
+  "clean": "WHERE SHOULD WE MEET FOR DINNER TONIGHT GA",
+  "kind": "drop",
+  "garbled": "WHERE SHOULD WE MEET FOR DNNER TONIGHT GA"
+ },
+ {
+  "clean": "WHERE SHOULD WE MEET FOR DINNER TONIGHT GA",
+  "kind": "drop",
+  "garbled": "WHERE SHOULD WE MEET FOR DINNER TONIGHT G"
+ },
+ {
+  "clean": "WHERE SHOULD WE MEET FOR DINNER TONIGHT GA",
+  "kind": "bitflip",
+  "garbled": "WHERE SHOUPD WE MEET FOR DINNER TONIGHT GA"
+ },
+ {
+  "clean": "WHERE SHOULD WE MEET FOR DINNER TONIGHT GA",
+  "kind": "bitflip",
+  "garbled": "WHERE SHOULD WE MEET FOR DINNER TONIGMT GA"
+ },
+ {
+  "clean": "MY BROTHER LIVES IN A SMALL TOWN NEAR THE RIVER GA",
+  "kind": "drop",
+  "garbled": "Y BROTHER LIVES IN A SMALL TOWN NEAR THE RIVER GA"
+ },
+ {
+  "clean": "MY BROTHER LIVES IN A SMALL TOWN NEAR THE RIVER GA",
+  "kind": "drop",
+  "garbled": "MY BROTHER LIVES IN A SMALL TOW NEAR THE RIVER GA"
+ },
+ {
+  "clean": "MY BROTHER LIVES IN A SMALL TOWN NEAR THE RIVER GA",
+  "kind": "bitflip",
+  "garbled": "MY BROTHER LIVDS IN A SMALL TOWN NEAR THE RIVER GA"
+ },
+ {
+  "clean": "MY BROTHER LIVES IN A SMALL TOWN NEAR THE RIVER GA",
+  "kind": "bitflip",
+  "garbled": "HY BROTHER LIVES IN A SMALL TOWN NEAR THE RIVER GA"
+ },
+ {
+  "clean": "THE STORE CLOSES AT 6 PM ON SUNDAY GA",
+  "kind": "drop",
+  "garbled": "THE STORE CLOSES AT 6 PM ON SUNAY GA"
+ },
+ {
+  "clean": "THE STORE CLOSES AT 6 PM ON SUNDAY GA",
+  "kind": "drop",
+  "garbled": "THE STORE CLOSES AT 6 PM ON SUNDY GA"
+ },
+ {
+  "clean": "THE STORE CLOSES AT 6 PM ON SUNDAY GA",
+  "kind": "bitflip",
+  "garbled": "THE STORE CLOSES AT 6 PM O SUNDAY GA"
+ },
+ {
+  "clean": "THE STORE CLOSES AT 6 PM ON SUNDAY GA",
+  "kind": "bitflip",
+  "garbled": "T E STORE CLOSES AT 6 PM ON SUNDAY GA"
+ },
+ {
+  "clean": "I FORGOT MY PASSWORD AND NEED A NEW ONE GA",
+  "kind": "drop",
+  "garbled": "I FORGOT MY PASSWRD AND NEED A NEW ONE GA"
+ },
+ {
+  "clean": "I FORGOT MY PASSWORD AND NEED A NEW ONE GA",
+  "kind": "drop",
+  "garbled": "I FORGOT MY PASSWORD AND NEED A EW ONE GA"
+ },
+ {
+  "clean": "I FORGOT MY PASSWORD AND NEED A NEW ONE GA",
+  "kind": "bitflip",
+  "garbled": "I FORGOT MY PASSWORD AND NEED A NEA ONE GA"
+ },
+ {
+  "clean": "I FORGOT MY PASSWORD AND NEED A NEW ONE GA",
+  "kind": "bitflip",
+  "garbled": "I FORGOT MY PASSWORD AND NEED A NEW ONE OA"
+ },
+ {
+  "clean": "HOW LONG WILL THE REPAIR TAKE GA",
+  "kind": "drop",
+  "garbled": "OW LONG WILL THE REPAIR TAKE GA"
+ },
+ {
+  "clean": "HOW LONG WILL THE REPAIR TAKE GA",
+  "kind": "drop",
+  "garbled": "HOW LONG WILL TE REPAIR TAKE GA"
+ },
+ {
+  "clean": "HOW LONG WILL THE REPAIR TAKE GA",
+  "kind": "bitflip",
+  "garbled": "HOW LONG WILL T E REPAIR TAKE GA"
+ },
+ {
+  "clean": "HOW LONG WILL THE REPAIR TAKE GA",
+  "kind": "bitflip",
+  "garbled": "HOW LONG WILL THE REPAIC TAKE GA"
+ },
+ {
+  "clean": "PLEASE TELL THE MANAGER I CALLED TWICE GA",
+  "kind": "drop",
+  "garbled": "PLEASE TELL TE MANAGER I CALLED TWICE GA"
+ },
+ {
+  "clean": "PLEASE TELL THE MANAGER I CALLED TWICE GA",
+  "kind": "drop",
+  "garbled": "PLEAS TELL THE MANAGER I CALLED TWICE GA"
+ },
+ {
+  "clean": "PLEASE TELL THE MANAGER I CALLED TWICE GA",
+  "kind": "bitflip",
+  "garbled": "PLEASE TELL THE MANAGER I CALLZD TWICE GA"
+ },
+ {
+  "clean": "PLEASE TELL THE MANAGER I CALLED TWICE GA",
+  "kind": "bitflip",
+  "garbled": "PLEESE TELL THE MANAGER I CALLED TWICE GA"
+ },
+ {
+  "clean": "THE CLASS STARTS AT 7:15 TONIGHT GA",
+  "kind": "drop",
+  "garbled": "THE CLASS STARTS A 7:15 TONIGHT GA"
+ },
+ {
+  "clean": "THE CLASS STARTS AT 7:15 TONIGHT GA",
+  "kind": "drop",
+  "garbled": "THE CLASS STARTS T 7:15 TONIGHT GA"
+ },
+ {
+  "clean": "THE CLASS STARTS AT 7:15 TONIGHT GA",
+  "kind": "bitflip",
+  "garbled": "THE CLASS STARTS AT 7:05 TONIGHT GA"
+ },
+ {
+  "clean": "THE CLASS STARTS AT 7:15 TONIGHT GA",
+  "kind": "bitflip",
+  "garbled": "THE CL\nSS STARTS AT 7:15 TONIGHT GA"
+ },
+ {
+  "clean": "HI THIS IS JOHN CAN YOU HEAR ME GA",
+  "kind": "drop",
+  "garbled": "HI THIS IS JOHN CAN YOU HEAR E GA"
+ },
+ {
+  "clean": "HI THIS IS JOHN CAN YOU HEAR ME GA",
+  "kind": "drop",
+  "garbled": "HI TIS IS JOHN CAN YOU HEAR ME GA"
+ },
+ {
+  "clean": "HI THIS IS JOHN CAN YOU HEAR ME GA",
+  "kind": "bitflip",
+  "garbled": "HI THI  IS JOHN CAN YOU HEAR ME GA"
+ },
+ {
+  "clean": "HI THIS IS JOHN CAN YOU HEAR ME GA",
+  "kind": "bitflip",
+  "garbled": "HI THIS IS JOHN C\nN YOU HEAR ME GA"
+ },
+ {
+  "clean": "WE WILL ARRIVE ON THE TRAIN AT NOON GA",
+  "kind": "drop",
+  "garbled": "WE ILL ARRIVE ON THE TRAIN AT NOON GA"
+ },
+ {
+  "clean": "WE WILL ARRIVE ON THE TRAIN AT NOON GA",
+  "kind": "drop",
+  "garbled": "WE WILL ARRIVE ON THE TRAIN T NOON GA"
+ },
+ {
+  "clean": "WE WILL ARRIVE ON THE TRAIN AT NOON GA",
+  "kind": "bitflip",
+  "garbled": "WZ WILL ARRIVE ON THE TRAIN AT NOON GA"
+ },
+ {
+  "clean": "WE WILL ARRIVE ON THE TRAIN AT NOON GA",
+  "kind": "bitflip",
+  "garbled": "WE WILL ARRIE ON THE TRAIN AT NOON GA"
+ },
+ {
+  "clean": "MY WIFE AND I WANT TO BOOK A ROOM GA",
+  "kind": "drop",
+  "garbled": "MY WIFE AND I WAT TO BOOK A ROOM GA"
+ },
+ {
+  "clean": "MY WIFE AND I WANT TO BOOK A ROOM GA",
+  "kind": "drop",
+  "garbled": "MY WIFE ND I WANT TO BOOK A ROOM GA"
+ },
+ {
+  "clean": "MY WIFE AND I WANT TO BOOK A ROOM GA",
+  "kind": "bitflip",
+  "garbled": "MY WIFE END I WANT TO BOOK A ROOM GA"
+ },
+ {
+  "clean": "MY WIFE AND I WANT TO BOOK A ROOM GA",
+  "kind": "bitflip",
+  "garbled": "MY WIFE AND I WJNT TO BOOK A ROOM GA"
+ },
+ {
+  "clean": "CALL ME AT 555-0187 AFTER 6 PM GA",
+  "kind": "drop",
+  "garbled": "CALL M AT 555-0187 AFTER 6 PM GA"
+ },
+ {
+  "clean": "CALL ME AT 555-0187 AFTER 6 PM GA",
+  "kind": "drop",
+  "garbled": "CAL ME AT 555-0187 AFTER 6 PM GA"
+ },
+ {
+  "clean": "CALL ME AT 555-0187 AFTER 6 PM GA",
+  "kind": "bitflip",
+  "garbled": "CWLL ME AT 555-0187 AFTER 6 PM GA"
+ },
+ {
+  "clean": "CALL ME AT 555-0187 AFTER 6 PM GA",
+  "kind": "bitflip",
+  "garbled": "CALL ME AT 555-)187 AFTER 6 PM GA"
+ },
+ {
+  "clean": "DOES THE PHARMACY DELIVER TO MY HOUSE GA",
+  "kind": "drop",
+  "garbled": "DOES THE PHARMACY DELVER TO MY HOUSE GA"
+ },
+ {
+  "clean": "DOES THE PHARMACY DELIVER TO MY HOUSE GA",
+  "kind": "drop",
+  "garbled": "DOES THE PHARMACY DELIVER O MY HOUSE GA"
+ },
+ {
+  "clean": "DOES THE PHARMACY DELIVER TO MY HOUSE GA",
+  "kind": "bitflip",
+  "garbled": "DOES THE PHARM\nCY DELIVER TO MY HOUSE GA"
+ },
+ {
+  "clean": "DOES THE PHARMACY DELIVER TO MY HOUSE GA",
+  "kind": "bitflip",
+  "garbled": "DOES THE PHARMACY DALIVER TO MY HOUSE GA"
+ },
+ {
+  "clean": "THE NURSE SAID TO TAKE THE MEDICINE TWICE A DAY GA",
+  "kind": "drop",
+  "garbled": "THE NURSE SAID TO TAKE THE EDICINE TWICE A DAY GA"
+ },
+ {
+  "clean": "THE NURSE SAID TO TAKE THE MEDICINE TWICE A DAY GA",
+  "kind": "drop",
+  "garbled": "TH NURSE SAID TO TAKE THE MEDICINE TWICE A DAY GA"
+ },
+ {
+  "clean": "THE NURSE SAID TO TAKE THE MEDICINE TWICE A DAY GA",
+  "kind": "bitflip",
+  "garbled": "THE NURSE SAID TO TAKE THE MEDICINE TWICE A DAY LA"
+ },
+ {
+  "clean": "THE NURSE SAID TO TAKE THE MEDICINE TWICE A DAY GA",
+  "kind": "bitflip",
+  "garbled": "THE NKRSE SAID TO TAKE THE MEDICINE TWICE A DAY GA"
+ },
+ {
+  "clean": "I AM LOOKING FOR A JOB IN THE CITY GA",
+  "kind": "drop",
+  "garbled": "I AM LOOKING FOR A JOB IN HE CITY GA"
+ },
+ {
+  "clean": "I AM LOOKING FOR A JOB IN THE CITY GA",
+  "kind": "drop",
+  "garbled": "I AM LOOING FOR A JOB IN THE CITY GA"
+ },
+ {
+  "clean": "I AM LOOKING FOR A JOB IN THE CITY GA",
+  "kind": "bitflip",
+  "garbled": "I AM LOOKING FOR A JOB IC THE CITY GA"
+ },
+ {
+  "clean": "I AM LOOKING FOR A JOB IN THE CITY GA",
+  "kind": "bitflip",
+  "garbled": "I AM LMOKING FOR A JOB IN THE CITY GA"
+ },
+ {
+  "clean": "OK I WILL WAIT HERE FOR YOU SK",
+  "kind": "drop",
+  "garbled": "OK I ILL WAIT HERE FOR YOU SK"
+ },
+ {
+  "clean": "OK I WILL WAIT HERE FOR YOU SK",
+  "kind": "drop",
+  "garbled": "OK I WILL WAIT HERE OR YOU SK"
+ },
+ {
+  "clean": "OK I WILL WAIT HERE FOR YOU SK",
+  "kind": "bitflip",
+  "garbled": "OK I WILL WAIT HERE FOR YOU SC"
+ },
+ {
+  "clean": "OK I WILL WAIT HERE FOR YOU SK",
+  "kind": "bitflip",
+  "garbled": "OK I WILL WAIT HERE FBR YOU SK"
+ },
+ {
+  "clean": "PLEASE SPELL YOUR LAST NAME FOR ME GA",
+  "kind": "drop",
+  "garbled": "PEASE SPELL YOUR LAST NAME FOR ME GA"
+ },
+ {
+  "clean": "PLEASE SPELL YOUR LAST NAME FOR ME GA",
+  "kind": "drop",
+  "garbled": "PLEASE SPELL OUR LAST NAME FOR ME GA"
+ },
+ {
+  "clean": "PLEASE SPELL YOUR LAST NAME FOR ME GA",
+  "kind": "bitflip",
+  "garbled": "PLEASE SPELG YOUR LAST NAME FOR ME GA"
+ },
+ {
+  "clean": "PLEASE SPELL YOUR LAST NAME FOR ME GA",
+  "kind": "bitflip",
+  "garbled": "PLEWSE SPELL YOUR LAST NAME FOR ME GA"
+ },
+ {
+  "clean": "THE PRICE WENT UP SINCE LAST MONTH GA",
+  "kind": "drop",
+  "garbled": "TH PRICE WENT UP SINCE LAST MONTH GA"
+ },
+ {
+  "clean": "THE PRICE WENT UP SINCE LAST MONTH GA",
+  "kind": "drop",
+  "garbled": "THE PICE WENT UP SINCE LAST MONTH GA"
+ },
+ {
+  "clean": "THE PRICE WENT UP SINCE LAST MONTH GA",
+  "kind": "bitflip",
+  "garbled": "THE PRICE WENT QP SINCE LAST MONTH GA"
+ },
+ {
+  "clean": "THE PRICE WENT UP SINCE LAST MONTH GA",
+  "kind": "bitflip",
+  "garbled": "THE PRICE WENT UP SINCE LAST MONTH OA"
+ },
+ {
+  "clean": "THIS IS ANNA SMITH CALLING FROM BOSTON GA",
+  "kind": "clean",
+  "garbled": "THIS IS ANNA SMITH CALLING FROM BOSTON GA"
+ },
+ {
+  "clean": "MEET ME AT 4:45 PM GA",
+  "kind": "clean",
+  "garbled": "MEET ME AT 4:45 PM GA"
+ },
+ {
+  "clean": "MY PHONE IS 555-0123 GA",
+  "kind": "clean",
+  "garbled": "MY PHONE IS 555-0123 GA"
+ },
+ {
+  "clean": "GOODBYE FOR NOW SK",
+  "kind": "clean",
+  "garbled": "GOODBYE FOR NOW SK"
+ },
+ {
+  "clean": "ROBERT AND LINDA ARE HOME GA",
+  "kind": "clean",
+  "garbled": "ROBERT AND LINDA ARE HOME GA"
+ },
+ {
+  "clean": "THE CALL STARTS AT 11:05 AM GA",
+  "kind": "clean",
+  "garbled": "THE CALL STARTS AT 11:05 AM GA"
+ },
+ {
+  "clean": "DIAL 555-0166 THEN WAIT GA",
+  "kind": "clean",
+  "garbled": "DIAL 555-0166 THEN WAIT GA"
+ },
+ {
+  "clean": "OK THANKS SEE YOU SK",
+  "kind": "clean",
+  "garbled": "OK THANKS SEE YOU SK"
+ },
+ {
+  "clean": "HI THIS IS DAVID GA",
+  "kind": "clean",
+  "garbled": "HI THIS IS DAVID GA"
+ },
+ {
+  "clean": "MR PATEL CAN COME AT 2 PM GA",
+  "kind": "clean",
+  "garbled": "MR PATEL CAN COME AT 2 PM GA"
+ },
+ {
+  "clean": "THE TICKET COST $40 GA",
+  "kind": "clean",
+  "garbled": "THE TICKET COST $40 GA"
+ },
+ {
+  "clean": "YES THAT IS CORRECT GA",
+  "kind": "clean",
+  "garbled": "YES THAT IS CORRECT GA"
+ }
+]

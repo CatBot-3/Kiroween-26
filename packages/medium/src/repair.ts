@@ -130,6 +130,98 @@ function swapToken(t: string, toLetters: boolean): string {
   return m ? swapShift(m[1]) + m[2] : swapShift(t);
 }
 
+/** Opt-in switches for `baselineRepair`. Every default keeps the published behavior. */
+export interface RepairOptions {
+  /**
+   * Read a letters token as figures (a lost FIGS) only with affirmative evidence, not because it
+   * is merely absent from the word list. Without this, an unknown name such as a surname can come
+   * out as digits. Evidence: the figures reading has a structured shape (phone, clock time), or a
+   * weaker shape (amount, date, id, digits) that a nearby number word or a preceding number backs
+   * up. Applies to the lost-FIGS fallback and to the "12 ER" no-unshift-sender case. Default off.
+   */
+  strictShift?: boolean;
+  /**
+   * Leave an out-of-vocabulary name exactly as received when it follows an explicit cue, so the
+   * one-edit word fixer cannot turn a clean name into a nearby common word (KIM to HIM, YU to YOU).
+   * 'explicit': a title (MR MRS MS MISS DR PROF) or NAME IS / MY NAME IS. 'introductions': the same
+   * plus a line-initial THIS IS (after an optional greeting). Only the token directly after the cue
+   * is protected, plus one unknown last word of the sentence after NAME IS / THIS IS (a surname).
+   * Shift, number, time and GA/SK repairs are unchanged. Cost: a damaged name is also left damaged.
+   * Default off.
+   */
+  protectNames?: NameProtection;
+}
+
+export type NameProtection = 'explicit' | 'introductions';
+
+const TITLES = new Set(['MR', 'MRS', 'MS', 'MISS', 'DR', 'PROF']);
+const GREETINGS = new Set(['HELLO', 'HI', 'HEY', 'HOWDY', 'GOOD', 'MORNING', 'AFTERNOON', 'EVENING', 'OK']);
+const bare = (t: string) => t.replace(/[.,?!:;]+$/, '');
+const endsLine = (t: string | undefined) => t === undefined || bare(t) === 'GA' || bare(t) === 'SK';
+
+/**
+ * Indices into `parts` (a split of the raw text on spaces and line feeds) of the name tokens that
+ * `protectNames` freezes. Cues are matched on the tokens as received: a damaged cue protects nothing.
+ */
+export function protectedNameTokens(parts: readonly string[], level: NameProtection): Set<number> {
+  const out = new Set<number>();
+  const lines: number[][] = [[]];
+  parts.forEach((p, i) => {
+    if (p === '\n') lines.push([]);
+    else if (p && !/^ +$/.test(p)) lines[lines.length - 1].push(i);
+  });
+  for (const line of lines) {
+    const w = line.map((i) => parts[i]);
+    const eligible = (n: number) => n < w.length && isLettersTok(w[n]) && !endsLine(w[n]);
+    const take = (n: number, anyWord: boolean, surname: boolean) => {
+      if (!eligible(n) || (!anyWord && known(bare(w[n])))) return;
+      out.add(line[n]);
+      const y = n + 1;
+      const ga = (t: string) => editDistance(bare(t), 'GA', 1) <= 1 || editDistance(bare(t), 'SK', 1) <= 1;
+      if (surname && eligible(y) && !known(bare(w[y])) && !ga(w[y]) && endsLine(w[y + 1])) out.add(line[y]);
+    };
+    for (let n = 0; n < w.length; n++) {
+      const t = bare(w[n]);
+      if (TITLES.has(t)) take(n + 1, t !== 'MISS', false);
+      else if (t === 'NAME' && n + 1 < w.length && bare(w[n + 1]) === 'IS') take(n + 2, true, true);
+      else if (level === 'introductions' && t === 'THIS' && n + 1 < w.length && bare(w[n + 1]) === 'IS' && w.slice(0, n).every((g) => GREETINGS.has(bare(g)))) take(n + 2, false, true);
+    }
+  }
+  return out;
+}
+
+const PHONE = /^(\d-)?\d{3}-\d{4}$|^(\d-)?\d{3}-\d{3}-\d{4}$/;
+const CLOCK = /^([01]?\d|2[0-3]):[0-5]\d$/;
+const AMOUNT = /^\$\d+(\.\d{2})?$/;
+const DATE = /^\d{1,2}\/\d{1,2}(\/\d{2}|\/\d{4})?$/;
+const ID_NUMBER = /^#\d+$/;
+const DIGITS = /^\d{2,}(\.\d+)?$/;
+/** Words that introduce a number or an amount. A closed class, not tied to any test sentence. */
+const NUMBER_CUES = new Set(['NUMBER', 'NUMBERS', 'PHONE', 'CODE', 'PIN', 'ZIP', 'ROOM', 'APT', 'APARTMENT', 'SUITE', 'ACCOUNT', 'ORDER', 'EXT', 'EXTENSION', 'ID', 'DIAL', 'CARD', 'DATE', 'DATES']);
+const AMOUNT_CUES = new Set(['PAID', 'PAY', 'PAYS', 'COST', 'COSTS', 'PRICE', 'FEE', 'OWE', 'OWES', 'TOTAL', 'BILL', 'DEPOSIT', 'CHARGE', 'CHARGED', 'DUE']);
+
+/** After a number, only a number shape can continue it: digits, a decimal, a date, a time or a phone number. */
+const continuesNumber = (fig: string) => {
+  const f = fig.replace(/[.,?!]+$/, '');
+  return DIGITS.test(f) || DATE.test(f) || CLOCK.test(f) || PHONE.test(f);
+};
+
+/**
+ * Affirmative evidence that a letters token was really figures (lost FIGS). `before` are the
+ * tokens before it on its line (nearest last), as received.
+ */
+function figuresEvidence(fig: string, before: readonly string[]): boolean {
+  const f = fig.replace(/[.,?!]+$/, '');
+  if (PHONE.test(f) || CLOCK.test(f)) return true; // too specific to arise from a name
+  const near = before.slice(-3);
+  const prev = before[before.length - 1] ?? '';
+  const afterNumber = STRICT_NUMBER.test(prev) && /\d/.test(prev);
+  if (AMOUNT.test(f)) return near.some((w) => AMOUNT_CUES.has(w));
+  if (ID_NUMBER.test(f)) return near.some((w) => NUMBER_CUES.has(w));
+  if (DATE.test(f) || DIGITS.test(f)) return afterNumber || near.some((w) => NUMBER_CUES.has(w));
+  return false;
+}
+
 function fixWord(t: string): string {
   const m = t.match(/^([A-Z]+)([.,?!:;]*)$/);
   if (!m || known(m[1])) return t;
@@ -144,17 +236,21 @@ function fixWord(t: string): string {
  * best score (known words on the letters side, number shapes on the figures side).
  * Ties keep the text as sent.
  */
-function repairRun(run: string[], figures: boolean): string[] {
+function repairRun(run: string[], figures: boolean, evidence?: (i: number, fig: string) => boolean, frozen?: (i: number) => boolean): string[] {
   const keepScore = (t: string) => (figures ? numberScore(t) : wordScore(t));
   // A letters token is only read as figures when it is not a word or near-word. A solid
   // number that is also a word on the other page (59 = TO) only nets zero, so it is swapped
   // only when it extends a segment that already gains (ties extend the segment).
-  const swapScore = (t: string) =>
+  const swapScore = (t: string, i: number) =>
     figures
       ? // A single digit read as a one-letter word (7 = U, 8 = I) is weak evidence.
         wordScore(swapToken(t, true)) * (t.replace(/[.,?!]+$/, '').length === 1 ? 0.25 : 1)
       : // Letters read as a number: only longer tokens with no word nearby (TTTAQWER = 555-1234).
-        wordScore(t) === 0 && t.length >= 3 ? numberScore(swapToken(t, false)) : 0;
+        wordScore(t) === 0 && t.length >= 3 ? lettersAsNumber(t, i) : 0;
+  const lettersAsNumber = (t: string, i: number) => {
+    const fig = swapToken(t, false);
+    return !evidence || evidence(i, fig) ? numberScore(fig) : 0;
+  };
   // The garbled part is a segment [k, m): it starts where a shift code was lost and
   // ends where the sender's next shift code put the receiver back in step.
   const keep: number[] = run.map(keepScore);
@@ -174,7 +270,7 @@ function repairRun(run: string[], figures: boolean): string[] {
     }
   }
   return run.map((t, i) => {
-    if (i < best[0] || i >= best[1]) return figures ? t : fixWord(t);
+    if (i < best[0] || i >= best[1]) return figures || frozen?.(i) ? t : fixWord(t);
     const sw = swapToken(t, figures);
     return figures ? fixWord(sw) : sw;
   });
@@ -185,10 +281,12 @@ function repairRun(run: string[], figures: boolean): string[] {
  * check and the LB-3 eval baseline. Undoes a missed shift over a run of tokens,
  * then fixes one dropped or wrong letter when exactly one known word is that close.
  */
-export function baselineRepair(raw: string): string {
+export function baselineRepair(raw: string, opts: RepairOptions = {}): string {
+  const strict = opts.strictShift === true;
   // First the no-unshift sender case, so the word fixer below cannot turn "ER" into "HER".
-  const parts = fixNoUnshiftSender(raw.split(/( +|\n)/));
+  const parts = fixNoUnshiftSender(raw.split(/( +|\n)/), strict);
   const out = [...parts];
+  const frozenParts = opts.protectNames ? protectedNameTokens(parts, opts.protectNames) : undefined;
   let i = 0;
   while (i < parts.length) {
     const p = parts[i];
@@ -216,7 +314,9 @@ export function baselineRepair(raw: string): string {
         j++;
       } else break;
     }
-    const fixed = repairRun(idx.map((k) => parts[k]), figures);
+    // Strict mode: a letters token becomes figures only with evidence from its own line.
+    const evidence = strict && !figures ? (n: number, fig: string) => figuresEvidence(fig, lineBefore(parts, idx[n])) : undefined;
+    const fixed = repairRun(idx.map((k) => parts[k]), figures, evidence, frozenParts && ((n) => frozenParts.has(idx[n])));
     idx.forEach((k, n) => (out[k] = fixed[n]));
     i = j;
   }
@@ -229,7 +329,7 @@ export function baselineRepair(raw: string): string {
  * token that is not a word and reads as a strict number on the figures page is that number.
  * Chains: each repaired number makes the next token a candidate too.
  */
-function fixNoUnshiftSender(parts: string[]): string[] {
+function fixNoUnshiftSender(parts: string[], strict = false): string[] {
   const idx = wordIdx(parts);
   for (let n = 1; n < idx.length; n++) {
     const prev = parts[idx[n - 1]];
@@ -240,9 +340,17 @@ function fixNoUnshiftSender(parts: string[]): string[] {
     // longer tokens must also have no word one edit away.
     if (t.length > 2 && nearWords(t).length) continue;
     const fig = swapShift(t);
-    if (STRICT_NUMBER.test(fig)) parts[idx[n]] = fig;
+    // Strict: the previous number is the page evidence; the reading must still be a real number shape.
+    if (STRICT_NUMBER.test(fig) && (!strict || continuesNumber(fig))) parts[idx[n]] = fig;
   }
   return parts;
+}
+
+/** The word tokens before parts[k] on the same line, nearest last. */
+function lineBefore(parts: readonly string[], k: number): string[] {
+  const out: string[] = [];
+  for (let i = k - 1; i >= 0 && !parts[i].includes('\n'); i--) if (parts[i] && !/^ +$/.test(parts[i])) out.unshift(parts[i]);
+  return out;
 }
 
 const wordIdx = (parts: string[]) => parts.map((p, i) => (p && !/^( +|\n)$/.test(p) ? i : -1)).filter((i) => i >= 0);
