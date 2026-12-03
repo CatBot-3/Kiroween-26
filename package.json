@@ -23,6 +23,7 @@
     "eval:repair:strict": "node tools/eval/repair-strict.ts",
     "eval:repair:names": "node tools/eval/repair-names.ts",
     "eval:repair:names:selective": "node tools/eval/repair-names-selective.ts",
+    "eval:repair:lockbox": "node tools/eval/repair-lockbox.ts",
     "fixtures": "bash tools/fixtures/make.sh",
     "fixtures:ghostline": "node tools/fixtures/make-ghostline.ts",
     "tables": "node tools/tables/gen.mjs"

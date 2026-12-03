@@ -1,0 +1,977 @@
+{
+  "generatedAt": "2026-12-03T17:30:05.481Z",
+  "note": "One-shot lockbox on new synthetic data, not externally blinded. Actual decoder confidence. Development candidates unchanged since d9d18b5.",
+  "specSha256": "5cdbfc58ce75c4795dfe1c3a76e748e5049be2fda1131ede83e1b19a55672e60",
+  "sourceSha256": {
+    "packages/medium/src/repair.ts": "77b8539cd66e453541e8026dad68e9d5f2cc5c2d764b3183d9a653e307719d91",
+    "packages/medium/src/physical.ts": "637d9c671820b892c08fb45d54c137a4c5fc692d0a4b249aa87b06d0aa0cd6e6",
+    "packages/medium/src/context.ts": "065248446993722168b22de14aaac5efac51bf0e0f8409c794f5112d0629fc4f",
+    "packages/medium/src/words.ts": "2bfa28e6e4e1fd1a0a41ea2678c1900e9ee0aa7b84cc20745b8e1f3ab06dc306",
+    "tools/eval/repair-names-selective.ts": "7dca3c85077ca652dddda30db42cbe2403e00da6cda05e762f5decc303bc9997"
+  },
+  "cells": {
+    "clean/main": {
+      "trials": 20,
+      "chars": 978,
+      "intact": 20,
+      "rawErrors": 0,
+      "perArm": {
+        "rule": {
+          "exact": 17,
+          "errors": 5,
+          "intactAltered": 3,
+          "changed": 3,
+          "changedExact": 0,
+          "changedWrong": 3,
+          "damagedExact": 0,
+          "newVsRule": 0,
+          "regressedVsRule": 0,
+          "fieldsKept": 25,
+          "fieldsTotal": 25
+        },
+        "strict": {
+          "exact": 18,
+          "errors": 2,
+          "intactAltered": 2,
+          "changed": 2,
+          "changedExact": 0,
+          "changedWrong": 2,
+          "damagedExact": 0,
+          "newVsRule": 1,
+          "regressedVsRule": 0,
+          "fieldsKept": 25,
+          "fieldsTotal": 25
+        },
+        "frozen": {
+          "exact": 18,
+          "errors": 2,
+          "intactAltered": 2,
+          "changed": 2,
+          "changedExact": 0,
+          "changedWrong": 2,
+          "damagedExact": 0,
+          "newVsRule": 1,
+          "regressedVsRule": 0,
+          "fieldsKept": 25,
+          "fieldsTotal": 25
+        },
+        "selective": {
+          "exact": 18,
+          "errors": 2,
+          "intactAltered": 2,
+          "changed": 2,
+          "changedExact": 0,
+          "changedWrong": 2,
+          "damagedExact": 0,
+          "newVsRule": 1,
+          "regressedVsRule": 0,
+          "fieldsKept": 25,
+          "fieldsTotal": 25
+        }
+      }
+    },
+    "clean/all": {
+      "trials": 30,
+      "chars": 1347,
+      "intact": 30,
+      "rawErrors": 0,
+      "perArm": {
+        "rule": {
+          "exact": 25,
+          "errors": 7,
+          "intactAltered": 5,
+          "changed": 5,
+          "changedExact": 0,
+          "changedWrong": 5,
+          "damagedExact": 0,
+          "newVsRule": 0,
+          "regressedVsRule": 0,
+          "fieldsKept": 36,
+          "fieldsTotal": 37
+        },
+        "strict": {
+          "exact": 26,
+          "errors": 4,
+          "intactAltered": 4,
+          "changed": 4,
+          "changedExact": 0,
+          "changedWrong": 4,
+          "damagedExact": 0,
+          "newVsRule": 1,
+          "regressedVsRule": 0,
+          "fieldsKept": 36,
+          "fieldsTotal": 37
+        },
+        "frozen": {
+          "exact": 27,
+          "errors": 3,
+          "intactAltered": 3,
+          "changed": 3,
+          "changedExact": 0,
+          "changedWrong": 3,
+          "damagedExact": 0,
+          "newVsRule": 2,
+          "regressedVsRule": 0,
+          "fieldsKept": 37,
+          "fieldsTotal": 37
+        },
+        "selective": {
+          "exact": 27,
+          "errors": 3,
+          "intactAltered": 3,
+          "changed": 3,
+          "changedExact": 0,
+          "changedWrong": 3,
+          "damagedExact": 0,
+          "newVsRule": 2,
+          "regressedVsRule": 0,
+          "fieldsKept": 37,
+          "fieldsTotal": 37
+        }
+      }
+    },
+    "clean/control": {
+      "trials": 10,
+      "chars": 369,
+      "intact": 10,
+      "rawErrors": 0,
+      "perArm": {
+        "rule": {
+          "exact": 8,
+          "errors": 2,
+          "intactAltered": 2,
+          "changed": 2,
+          "changedExact": 0,
+          "changedWrong": 2,
+          "damagedExact": 0,
+          "newVsRule": 0,
+          "regressedVsRule": 0,
+          "fieldsKept": 11,
+          "fieldsTotal": 12
+        },
+        "strict": {
+          "exact": 8,
+          "errors": 2,
+          "intactAltered": 2,
+          "changed": 2,
+          "changedExact": 0,
+          "changedWrong": 2,
+          "damagedExact": 0,
+          "newVsRule": 0,
+          "regressedVsRule": 0,
+          "fieldsKept": 11,
+          "fieldsTotal": 12
+        },
+        "frozen": {
+          "exact": 9,
+          "errors": 1,
+          "intactAltered": 1,
+          "changed": 1,
+          "changedExact": 0,
+          "changedWrong": 1,
+          "damagedExact": 0,
+          "newVsRule": 1,
+          "regressedVsRule": 0,
+          "fieldsKept": 12,
+          "fieldsTotal": 12
+        },
+        "selective": {
+          "exact": 9,
+          "errors": 1,
+          "intactAltered": 1,
+          "changed": 1,
+          "changedExact": 0,
+          "changedWrong": 1,
+          "damagedExact": 0,
+          "newVsRule": 1,
+          "regressedVsRule": 0,
+          "fieldsKept": 12,
+          "fieldsTotal": 12
+        }
+      }
+    },
+    "snr12/main": {
+      "trials": 100,
+      "chars": 4890,
+      "intact": 3,
+      "rawErrors": 460,
+      "perArm": {
+        "rule": {
+          "exact": 10,
+          "errors": 427,
+          "intactAltered": 0,
+          "changed": 63,
+          "changedExact": 7,
+          "changedWrong": 56,
+          "damagedExact": 7,
+          "newVsRule": 0,
+          "regressedVsRule": 0,
+          "fieldsKept": 79,
+          "fieldsTotal": 125
+        },
+        "strict": {
+          "exact": 14,
+          "errors": 393,
+          "intactAltered": 0,
+          "changed": 70,
+          "changedExact": 11,
+          "changedWrong": 59,
+          "damagedExact": 11,
+          "newVsRule": 4,
+          "regressedVsRule": 0,
+          "fieldsKept": 79,
+          "fieldsTotal": 125
+        },
+        "frozen": {
+          "exact": 14,
+          "errors": 393,
+          "intactAltered": 0,
+          "changed": 70,
+          "changedExact": 11,
+          "changedWrong": 59,
+          "damagedExact": 11,
+          "newVsRule": 4,
+          "regressedVsRule": 0,
+          "fieldsKept": 79,
+          "fieldsTotal": 125
+        },
+        "selective": {
+          "exact": 14,
+          "errors": 393,
+          "intactAltered": 0,
+          "changed": 70,
+          "changedExact": 11,
+          "changedWrong": 59,
+          "damagedExact": 11,
+          "newVsRule": 4,
+          "regressedVsRule": 0,
+          "fieldsKept": 79,
+          "fieldsTotal": 125
+        }
+      }
+    },
+    "snr12/all": {
+      "trials": 150,
+      "chars": 6735,
+      "intact": 10,
+      "rawErrors": 652,
+      "perArm": {
+        "rule": {
+          "exact": 17,
+          "errors": 615,
+          "intactAltered": 3,
+          "changed": 94,
+          "changedExact": 10,
+          "changedWrong": 84,
+          "damagedExact": 10,
+          "newVsRule": 0,
+          "regressedVsRule": 0,
+          "fieldsKept": 116,
+          "fieldsTotal": 185
+        },
+        "strict": {
+          "exact": 22,
+          "errors": 561,
+          "intactAltered": 3,
+          "changed": 102,
+          "changedExact": 15,
+          "changedWrong": 87,
+          "damagedExact": 15,
+          "newVsRule": 5,
+          "regressedVsRule": 0,
+          "fieldsKept": 116,
+          "fieldsTotal": 185
+        },
+        "frozen": {
+          "exact": 23,
+          "errors": 557,
+          "intactAltered": 2,
+          "changed": 99,
+          "changedExact": 15,
+          "changedWrong": 84,
+          "damagedExact": 15,
+          "newVsRule": 6,
+          "regressedVsRule": 0,
+          "fieldsKept": 120,
+          "fieldsTotal": 185
+        },
+        "selective": {
+          "exact": 23,
+          "errors": 557,
+          "intactAltered": 2,
+          "changed": 99,
+          "changedExact": 15,
+          "changedWrong": 84,
+          "damagedExact": 15,
+          "newVsRule": 6,
+          "regressedVsRule": 0,
+          "fieldsKept": 120,
+          "fieldsTotal": 185
+        }
+      }
+    },
+    "noisy/main": {
+      "trials": 300,
+      "chars": 14670,
+      "intact": 18,
+      "rawErrors": 1262,
+      "perArm": {
+        "rule": {
+          "exact": 29,
+          "errors": 1220,
+          "intactAltered": 2,
+          "changed": 178,
+          "changedExact": 13,
+          "changedWrong": 165,
+          "damagedExact": 13,
+          "newVsRule": 0,
+          "regressedVsRule": 0,
+          "fieldsKept": 251,
+          "fieldsTotal": 375
+        },
+        "strict": {
+          "exact": 42,
+          "errors": 1094,
+          "intactAltered": 2,
+          "changed": 197,
+          "changedExact": 26,
+          "changedWrong": 171,
+          "damagedExact": 26,
+          "newVsRule": 13,
+          "regressedVsRule": 0,
+          "fieldsKept": 252,
+          "fieldsTotal": 375
+        },
+        "frozen": {
+          "exact": 42,
+          "errors": 1095,
+          "intactAltered": 2,
+          "changed": 196,
+          "changedExact": 26,
+          "changedWrong": 170,
+          "damagedExact": 26,
+          "newVsRule": 13,
+          "regressedVsRule": 0,
+          "fieldsKept": 251,
+          "fieldsTotal": 375
+        },
+        "selective": {
+          "exact": 42,
+          "errors": 1094,
+          "intactAltered": 2,
+          "changed": 197,
+          "changedExact": 26,
+          "changedWrong": 171,
+          "damagedExact": 26,
+          "newVsRule": 13,
+          "regressedVsRule": 0,
+          "fieldsKept": 252,
+          "fieldsTotal": 375
+        }
+      }
+    },
+    "noisy/all": {
+      "trials": 450,
+      "chars": 20205,
+      "intact": 34,
+      "rawErrors": 1770,
+      "perArm": {
+        "rule": {
+          "exact": 54,
+          "errors": 1694,
+          "intactAltered": 6,
+          "changed": 267,
+          "changedExact": 26,
+          "changedWrong": 241,
+          "damagedExact": 26,
+          "newVsRule": 0,
+          "regressedVsRule": 0,
+          "fieldsKept": 363,
+          "fieldsTotal": 555
+        },
+        "strict": {
+          "exact": 68,
+          "errors": 1536,
+          "intactAltered": 6,
+          "changed": 288,
+          "changedExact": 40,
+          "changedWrong": 248,
+          "damagedExact": 40,
+          "newVsRule": 14,
+          "regressedVsRule": 0,
+          "fieldsKept": 364,
+          "fieldsTotal": 555
+        },
+        "frozen": {
+          "exact": 71,
+          "errors": 1526,
+          "intactAltered": 4,
+          "changed": 280,
+          "changedExact": 41,
+          "changedWrong": 239,
+          "damagedExact": 41,
+          "newVsRule": 17,
+          "regressedVsRule": 0,
+          "fieldsKept": 374,
+          "fieldsTotal": 555
+        },
+        "selective": {
+          "exact": 70,
+          "errors": 1527,
+          "intactAltered": 4,
+          "changed": 282,
+          "changedExact": 40,
+          "changedWrong": 242,
+          "damagedExact": 40,
+          "newVsRule": 16,
+          "regressedVsRule": 0,
+          "fieldsKept": 373,
+          "fieldsTotal": 555
+        }
+      }
+    },
+    "snr12/control": {
+      "trials": 50,
+      "chars": 1845,
+      "intact": 7,
+      "rawErrors": 192,
+      "perArm": {
+        "rule": {
+          "exact": 7,
+          "errors": 188,
+          "intactAltered": 3,
+          "changed": 31,
+          "changedExact": 3,
+          "changedWrong": 28,
+          "damagedExact": 3,
+          "newVsRule": 0,
+          "regressedVsRule": 0,
+          "fieldsKept": 37,
+          "fieldsTotal": 60
+        },
+        "strict": {
+          "exact": 8,
+          "errors": 168,
+          "intactAltered": 3,
+          "changed": 32,
+          "changedExact": 4,
+          "changedWrong": 28,
+          "damagedExact": 4,
+          "newVsRule": 1,
+          "regressedVsRule": 0,
+          "fieldsKept": 37,
+          "fieldsTotal": 60
+        },
+        "frozen": {
+          "exact": 9,
+          "errors": 164,
+          "intactAltered": 2,
+          "changed": 29,
+          "changedExact": 4,
+          "changedWrong": 25,
+          "damagedExact": 4,
+          "newVsRule": 2,
+          "regressedVsRule": 0,
+          "fieldsKept": 41,
+          "fieldsTotal": 60
+        },
+        "selective": {
+          "exact": 9,
+          "errors": 164,
+          "intactAltered": 2,
+          "changed": 29,
+          "changedExact": 4,
+          "changedWrong": 25,
+          "damagedExact": 4,
+          "newVsRule": 2,
+          "regressedVsRule": 0,
+          "fieldsKept": 41,
+          "fieldsTotal": 60
+        }
+      }
+    },
+    "noisy/control": {
+      "trials": 150,
+      "chars": 5535,
+      "intact": 16,
+      "rawErrors": 508,
+      "perArm": {
+        "rule": {
+          "exact": 25,
+          "errors": 474,
+          "intactAltered": 4,
+          "changed": 89,
+          "changedExact": 13,
+          "changedWrong": 76,
+          "damagedExact": 13,
+          "newVsRule": 0,
+          "regressedVsRule": 0,
+          "fieldsKept": 112,
+          "fieldsTotal": 180
+        },
+        "strict": {
+          "exact": 26,
+          "errors": 442,
+          "intactAltered": 4,
+          "changed": 91,
+          "changedExact": 14,
+          "changedWrong": 77,
+          "damagedExact": 14,
+          "newVsRule": 1,
+          "regressedVsRule": 0,
+          "fieldsKept": 112,
+          "fieldsTotal": 180
+        },
+        "frozen": {
+          "exact": 29,
+          "errors": 431,
+          "intactAltered": 2,
+          "changed": 84,
+          "changedExact": 15,
+          "changedWrong": 69,
+          "damagedExact": 15,
+          "newVsRule": 4,
+          "regressedVsRule": 0,
+          "fieldsKept": 123,
+          "fieldsTotal": 180
+        },
+        "selective": {
+          "exact": 28,
+          "errors": 433,
+          "intactAltered": 2,
+          "changed": 85,
+          "changedExact": 14,
+          "changedWrong": 71,
+          "damagedExact": 14,
+          "newVsRule": 3,
+          "regressedVsRule": 0,
+          "fieldsKept": 121,
+          "fieldsTotal": 180
+        }
+      }
+    },
+    "snr8/main": {
+      "trials": 100,
+      "chars": 4890,
+      "intact": 7,
+      "rawErrors": 389,
+      "perArm": {
+        "rule": {
+          "exact": 8,
+          "errors": 404,
+          "intactAltered": 0,
+          "changed": 59,
+          "changedExact": 1,
+          "changedWrong": 58,
+          "damagedExact": 1,
+          "newVsRule": 0,
+          "regressedVsRule": 0,
+          "fieldsKept": 84,
+          "fieldsTotal": 125
+        },
+        "strict": {
+          "exact": 13,
+          "errors": 340,
+          "intactAltered": 0,
+          "changed": 64,
+          "changedExact": 6,
+          "changedWrong": 58,
+          "damagedExact": 6,
+          "newVsRule": 5,
+          "regressedVsRule": 0,
+          "fieldsKept": 84,
+          "fieldsTotal": 125
+        },
+        "frozen": {
+          "exact": 13,
+          "errors": 340,
+          "intactAltered": 0,
+          "changed": 64,
+          "changedExact": 6,
+          "changedWrong": 58,
+          "damagedExact": 6,
+          "newVsRule": 5,
+          "regressedVsRule": 0,
+          "fieldsKept": 84,
+          "fieldsTotal": 125
+        },
+        "selective": {
+          "exact": 13,
+          "errors": 340,
+          "intactAltered": 0,
+          "changed": 64,
+          "changedExact": 6,
+          "changedWrong": 58,
+          "damagedExact": 6,
+          "newVsRule": 5,
+          "regressedVsRule": 0,
+          "fieldsKept": 84,
+          "fieldsTotal": 125
+        }
+      }
+    },
+    "snr8/all": {
+      "trials": 150,
+      "chars": 6735,
+      "intact": 12,
+      "rawErrors": 559,
+      "perArm": {
+        "rule": {
+          "exact": 20,
+          "errors": 552,
+          "intactAltered": 1,
+          "changed": 91,
+          "changedExact": 9,
+          "changedWrong": 82,
+          "damagedExact": 9,
+          "newVsRule": 0,
+          "regressedVsRule": 0,
+          "fieldsKept": 121,
+          "fieldsTotal": 185
+        },
+        "strict": {
+          "exact": 25,
+          "errors": 481,
+          "intactAltered": 1,
+          "changed": 97,
+          "changedExact": 14,
+          "changedWrong": 83,
+          "damagedExact": 14,
+          "newVsRule": 5,
+          "regressedVsRule": 0,
+          "fieldsKept": 121,
+          "fieldsTotal": 185
+        },
+        "frozen": {
+          "exact": 27,
+          "errors": 478,
+          "intactAltered": 0,
+          "changed": 96,
+          "changedExact": 15,
+          "changedWrong": 81,
+          "damagedExact": 15,
+          "newVsRule": 7,
+          "regressedVsRule": 0,
+          "fieldsKept": 124,
+          "fieldsTotal": 185
+        },
+        "selective": {
+          "exact": 26,
+          "errors": 479,
+          "intactAltered": 0,
+          "changed": 96,
+          "changedExact": 14,
+          "changedWrong": 82,
+          "damagedExact": 14,
+          "newVsRule": 6,
+          "regressedVsRule": 0,
+          "fieldsKept": 123,
+          "fieldsTotal": 185
+        }
+      }
+    },
+    "snr8/control": {
+      "trials": 50,
+      "chars": 1845,
+      "intact": 5,
+      "rawErrors": 170,
+      "perArm": {
+        "rule": {
+          "exact": 12,
+          "errors": 148,
+          "intactAltered": 1,
+          "changed": 32,
+          "changedExact": 8,
+          "changedWrong": 24,
+          "damagedExact": 8,
+          "newVsRule": 0,
+          "regressedVsRule": 0,
+          "fieldsKept": 37,
+          "fieldsTotal": 60
+        },
+        "strict": {
+          "exact": 12,
+          "errors": 141,
+          "intactAltered": 1,
+          "changed": 33,
+          "changedExact": 8,
+          "changedWrong": 25,
+          "damagedExact": 8,
+          "newVsRule": 0,
+          "regressedVsRule": 0,
+          "fieldsKept": 37,
+          "fieldsTotal": 60
+        },
+        "frozen": {
+          "exact": 14,
+          "errors": 138,
+          "intactAltered": 0,
+          "changed": 32,
+          "changedExact": 9,
+          "changedWrong": 23,
+          "damagedExact": 9,
+          "newVsRule": 2,
+          "regressedVsRule": 0,
+          "fieldsKept": 40,
+          "fieldsTotal": 60
+        },
+        "selective": {
+          "exact": 13,
+          "errors": 139,
+          "intactAltered": 0,
+          "changed": 32,
+          "changedExact": 8,
+          "changedWrong": 24,
+          "damagedExact": 8,
+          "newVsRule": 1,
+          "regressedVsRule": 0,
+          "fieldsKept": 39,
+          "fieldsTotal": 60
+        }
+      }
+    },
+    "snr5/main": {
+      "trials": 100,
+      "chars": 4890,
+      "intact": 8,
+      "rawErrors": 413,
+      "perArm": {
+        "rule": {
+          "exact": 11,
+          "errors": 389,
+          "intactAltered": 2,
+          "changed": 56,
+          "changedExact": 5,
+          "changedWrong": 51,
+          "damagedExact": 5,
+          "newVsRule": 0,
+          "regressedVsRule": 0,
+          "fieldsKept": 88,
+          "fieldsTotal": 125
+        },
+        "strict": {
+          "exact": 15,
+          "errors": 361,
+          "intactAltered": 2,
+          "changed": 63,
+          "changedExact": 9,
+          "changedWrong": 54,
+          "damagedExact": 9,
+          "newVsRule": 4,
+          "regressedVsRule": 0,
+          "fieldsKept": 89,
+          "fieldsTotal": 125
+        },
+        "frozen": {
+          "exact": 15,
+          "errors": 362,
+          "intactAltered": 2,
+          "changed": 62,
+          "changedExact": 9,
+          "changedWrong": 53,
+          "damagedExact": 9,
+          "newVsRule": 4,
+          "regressedVsRule": 0,
+          "fieldsKept": 88,
+          "fieldsTotal": 125
+        },
+        "selective": {
+          "exact": 15,
+          "errors": 361,
+          "intactAltered": 2,
+          "changed": 63,
+          "changedExact": 9,
+          "changedWrong": 54,
+          "damagedExact": 9,
+          "newVsRule": 4,
+          "regressedVsRule": 0,
+          "fieldsKept": 89,
+          "fieldsTotal": 125
+        }
+      }
+    },
+    "snr5/all": {
+      "trials": 150,
+      "chars": 6735,
+      "intact": 12,
+      "rawErrors": 559,
+      "perArm": {
+        "rule": {
+          "exact": 17,
+          "errors": 527,
+          "intactAltered": 2,
+          "changed": 82,
+          "changedExact": 7,
+          "changedWrong": 75,
+          "damagedExact": 7,
+          "newVsRule": 0,
+          "regressedVsRule": 0,
+          "fieldsKept": 126,
+          "fieldsTotal": 185
+        },
+        "strict": {
+          "exact": 21,
+          "errors": 494,
+          "intactAltered": 2,
+          "changed": 89,
+          "changedExact": 11,
+          "changedWrong": 78,
+          "damagedExact": 11,
+          "newVsRule": 4,
+          "regressedVsRule": 0,
+          "fieldsKept": 127,
+          "fieldsTotal": 185
+        },
+        "frozen": {
+          "exact": 21,
+          "errors": 491,
+          "intactAltered": 2,
+          "changed": 85,
+          "changedExact": 11,
+          "changedWrong": 74,
+          "damagedExact": 11,
+          "newVsRule": 4,
+          "regressedVsRule": 0,
+          "fieldsKept": 130,
+          "fieldsTotal": 185
+        },
+        "selective": {
+          "exact": 21,
+          "errors": 491,
+          "intactAltered": 2,
+          "changed": 87,
+          "changedExact": 11,
+          "changedWrong": 76,
+          "damagedExact": 11,
+          "newVsRule": 4,
+          "regressedVsRule": 0,
+          "fieldsKept": 130,
+          "fieldsTotal": 185
+        }
+      }
+    },
+    "snr5/control": {
+      "trials": 50,
+      "chars": 1845,
+      "intact": 4,
+      "rawErrors": 146,
+      "perArm": {
+        "rule": {
+          "exact": 6,
+          "errors": 138,
+          "intactAltered": 0,
+          "changed": 26,
+          "changedExact": 2,
+          "changedWrong": 24,
+          "damagedExact": 2,
+          "newVsRule": 0,
+          "regressedVsRule": 0,
+          "fieldsKept": 38,
+          "fieldsTotal": 60
+        },
+        "strict": {
+          "exact": 6,
+          "errors": 133,
+          "intactAltered": 0,
+          "changed": 26,
+          "changedExact": 2,
+          "changedWrong": 24,
+          "damagedExact": 2,
+          "newVsRule": 0,
+          "regressedVsRule": 0,
+          "fieldsKept": 38,
+          "fieldsTotal": 60
+        },
+        "frozen": {
+          "exact": 6,
+          "errors": 129,
+          "intactAltered": 0,
+          "changed": 23,
+          "changedExact": 2,
+          "changedWrong": 21,
+          "damagedExact": 2,
+          "newVsRule": 0,
+          "regressedVsRule": 0,
+          "fieldsKept": 42,
+          "fieldsTotal": 60
+        },
+        "selective": {
+          "exact": 6,
+          "errors": 130,
+          "intactAltered": 0,
+          "changed": 24,
+          "changedExact": 2,
+          "changedWrong": 22,
+          "damagedExact": 2,
+          "newVsRule": 0,
+          "regressedVsRule": 0,
+          "fieldsKept": 41,
+          "fieldsTotal": 60
+        }
+      }
+    }
+  },
+  "recommendation": {
+    "strict": {
+      "verdict": "EXPERIMENTAL only",
+      "checks": {
+        "intactAltered_le_2pct": false,
+        "cleanPointUnaltered": false,
+        "exact_ge_rule": true,
+        "cer_le_rule": true,
+        "regressed_le_new": true
+      }
+    },
+    "frozen": {
+      "verdict": "EXPERIMENTAL only",
+      "checks": {
+        "intactAltered_le_2pct": false,
+        "cleanPointUnaltered": false,
+        "exact_ge_rule": true,
+        "cer_le_rule": true,
+        "regressed_le_new": true
+      }
+    },
+    "selective": {
+      "verdict": "EXPERIMENTAL only",
+      "checks": {
+        "intactAltered_le_2pct": false,
+        "cleanPointUnaltered": false,
+        "exact_ge_rule": true,
+        "cer_le_rule": true,
+        "regressed_le_new": true
+      }
+    }
+  },
+  "examples": {
+    "regressedVsRule": [],
+    "newVsRule": [
+      "clean strict: SEND IT TO 42 ELM ROAD APT 9 AND CALL WHEN YOU ARE OUTSIDE GA | rule SEND IT TO 42 3). ROAD APT 9 AND CALL WHEN YOU ARE OUTSIDE GA",
+      "clean frozen: SEND IT TO 42 ELM ROAD APT 9 AND CALL WHEN YOU ARE OUTSIDE GA | rule SEND IT TO 42 3). ROAD APT 9 AND CALL WHEN YOU ARE OUTSIDE GA",
+      "clean selective: SEND IT TO 42 ELM ROAD APT 9 AND CALL WHEN YOU ARE OUTSIDE GA | rule SEND IT TO 42 3). ROAD APT 9 AND CALL WHEN YOU ARE OUTSIDE GA",
+      "clean frozen: DR YU SAYS THE TEST IS NORMAL GA | rule DR YOU SAYS THE TEST IS NORMAL GA",
+      "clean selective: DR YU SAYS THE TEST IS NORMAL GA | rule DR YOU SAYS THE TEST IS NORMAL GA",
+      "snr12 strict: GOOD MORNING BILL HERE I CAN COME AT 8:45 TOMORROW GA | rule GOOD MORNING BILL HERE I CAN COME AZ 8:45 TOMORROW GA",
+      "snr12 frozen: GOOD MORNING BILL HERE I CAN COME AT 8:45 TOMORROW GA | rule GOOD MORNING BILL HERE I CAN COME AZ 8:45 TOMORROW GA",
+      "snr12 selective: GOOD MORNING BILL HERE I CAN COME AT 8:45 TOMORROW GA | rule GOOD MORNING BILL HERE I CAN COME AZ 8:45 TOMORROW GA",
+      "snr12 strict: THE TOTAL IS $128.50 DUE BY THE 15TH GA | rule THE TOTAL IS $128.50 DUE BY OHE 15TH GA",
+      "snr12 frozen: THE TOTAL IS $128.50 DUE BY THE 15TH GA | rule THE TOTAL IS $128.50 DUE BY OHE 15TH GA",
+      "snr12 selective: THE TOTAL IS $128.50 DUE BY THE 15TH GA | rule THE TOTAL IS $128.50 DUE BY OHE 15TH GA",
+      "snr12 strict: THIS IS MAY CAN YOU HOLD A TABLE FOR 4 AT 7:30 GA | rule THIS IE MAY CAN YOU HOLD A TABLE FOR 4 AT 7:30 GA"
+    ],
+    "intactAltered": [
+      "clean strict: WE ARE ON THE THIRD FLOOR SUITE 310 BUILDING C GA -> WE ARE ON THE THIRD FLOOR QUITE 310 BUILDING C GA",
+      "clean frozen: WE ARE ON THE THIRD FLOOR SUITE 310 BUILDING C GA -> WE ARE ON THE THIRD FLOOR QUITE 310 BUILDING C GA",
+      "clean selective: WE ARE ON THE THIRD FLOOR SUITE 310 BUILDING C GA -> WE ARE ON THE THIRD FLOOR QUITE 310 BUILDING C GA",
+      "clean strict: THIS IS MR ALVARADO RETURNING YOUR CALL ABOUT THE LEASE GA -> THIS IS MR ALVARADO RETURNING YOUR CALL ABOUT THE PLEASE GA",
+      "clean frozen: THIS IS MR ALVARADO RETURNING YOUR CALL ABOUT THE LEASE GA -> THIS IS MR ALVARADO RETURNING YOUR CALL ABOUT THE PLEASE GA",
+      "clean selective: THIS IS MR ALVARADO RETURNING YOUR CALL ABOUT THE LEASE GA -> THIS IS MR ALVARADO RETURNING YOUR CALL ABOUT THE PLEASE GA",
+      "clean strict: DR YU SAYS THE TEST IS NORMAL GA -> DR YOU SAYS THE TEST IS NORMAL GA",
+      "clean strict: PLEASE BRING 2 FORMS AND YOUR ID GA -> PLEASE BRING 2 FORMS AND YOUR DID GA",
+      "clean frozen: PLEASE BRING 2 FORMS AND YOUR ID GA -> PLEASE BRING 2 FORMS AND YOUR DID GA",
+      "clean selective: PLEASE BRING 2 FORMS AND YOUR ID GA -> PLEASE BRING 2 FORMS AND YOUR DID GA",
+      "snr12 strict: DR YU SAYS THE TEST IS NORMAL GA -> DR YOU SAYS THE TEST IS NORMAL GA",
+      "snr12 strict: PLEASE BRING 2 FORMS AND YOUR ID GA -> PLEASE BRING 2 FORMS AND YOUR DID GA"
+    ]
+  }
+}

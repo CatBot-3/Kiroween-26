@@ -1,0 +1,17 @@
+{
+  "locked": "before any arm ran",
+  "note": "New synthetic data written after algorithm development; not externally blinded.",
+  "specSha256": "5cdbfc58ce75c4795dfe1c3a76e748e5049be2fda1131ede83e1b19a55672e60",
+  "messages": 30,
+  "main": 20,
+  "controls": 10,
+  "trials": 480,
+  "baseCommit": "d9d18b5",
+  "sourceSha256": {
+    "packages/medium/src/repair.ts": "77b8539cd66e453541e8026dad68e9d5f2cc5c2d764b3183d9a653e307719d91",
+    "packages/medium/src/physical.ts": "637d9c671820b892c08fb45d54c137a4c5fc692d0a4b249aa87b06d0aa0cd6e6",
+    "packages/medium/src/context.ts": "065248446993722168b22de14aaac5efac51bf0e0f8409c794f5112d0629fc4f",
+    "packages/medium/src/words.ts": "2bfa28e6e4e1fd1a0a41ea2678c1900e9ee0aa7b84cc20745b8e1f3ab06dc306",
+    "tools/eval/repair-names-selective.ts": "7dca3c85077ca652dddda30db42cbe2403e00da6cda05e762f5decc303bc9997"
+  }
+}

@@ -55,3 +55,26 @@ Two kinds of confidence appear in the eval, and they must not be mixed:
 Known regression, kept visible: with uniform confidence, dictionary-word names (names that are also words) drop from 394/456 (strict) to 44/456 for both frozen and selective (350 lost, none gained). Freezing names costs these cases unless real low-confidence evidence exists.
 
 Limits. The 48/60 is a development-set result of deterministic optional repair. Both fixed corpora were read while the rules were developed. It is not Qwen accuracy, not production accuracy and not real-phone accuracy. The real-channel run uses one template, one threshold (0.5, not swept) and given or dictionary names. Selective and freeze stay opt-in; the LB-3 task is not ticked.
+
+## LB-3 lockbox: one-shot check of the d9d18b5 candidates (2026-12-03)
+
+Command: `pnpm eval:repair:lockbox` (`node tools/eval/repair-lockbox.ts`; about 8 s). Kiro ran it once on Linux Node 24.11 (temporary, removed). Result: `lab/evidence/repair-lockbox.json` (a second run refuses to overwrite it). Per-trial outputs: ignored `build/repair-lockbox-trials.json`.
+
+**What it is.** 30 new synthetic TTY messages (20 main, 10 controls; names that are dictionary words and uncommon names, clock times, numbers, GA/SK), sent through the real modem encode, `simulateChannel` and `decodeSamples` with actual decoder confidence. Points: clean (no noise, 1 seed) and 12, 8, 5 dB SNR with 2% dropouts (5 seeds each): 480 trials. Strings, protected fields, points, seeds (base 880011) and the recommendation rule were hashed before any arm ran: spec sha256 `5cdbfc58ce75c4795dfe1c3a76e748e5049be2fda1131ede83e1b19a55672e60` (`tools/eval/repair-lockbox.manifest.json`, which also pins the candidate source hashes; source unchanged from d9d18b5). **Written after algorithm development by the same author: not externally blinded.** Three short generic 4-word runs (`AT 9 AM GA`, `AFTER 6 PM GA`, `I HAVE A QUESTION`) occur in older sets; no whole sentence does. All messages are single transmissions, not turn-by-turn context.
+
+Arms: offline rule (`baselineRepair`), strict, frozen, selective, exactly the `ARMS` of `repair-names-selective.ts`. No arm sees the sent text or the damage position.
+
+| Pooled over 3 noisy points (450 trials, 34 intact decodes) | rule | strict | frozen | selective |
+| --- | --- | --- | --- | --- |
+| Exact sentences | 54 | 68 | 71 | 70 |
+| CER (raw 8.8%) | 8.4% | 7.6% | 7.6% | 7.6% |
+| Intact decodes altered (wrong edit) | 6/34 | 6/34 | 4/34 | 4/34 |
+| Newly exact vs rule / regressed vs rule | n/a | 14 / 0 | 17 / 0 | 16 / 0 |
+| Protected fields kept (of 555) | 363 | 364 | 374 | 373 |
+| Changed text now exact / still wrong | 26 / 241 | 40 / 248 | 41 / 239 | 40 / 242 |
+
+Clean point (30 trials, all decode intact): rule altered 5, strict 4, frozen 3, selective 3 (e.g. `SUITE` to `QUITE`, `LEASE` to `PLEASE`, `ID` to `DID`, strict `DR YU` to `DR YOU`). Pooled noisy results are per condition in the JSON (`clean`, `snr12`, `snr8`, `snr5`, groups `main`, `control`, `all`). The 12 dB point: exact 17 / 22 / 23 / 23 of 150.
+
+**Reading it.** Every candidate beat the rule on exact, CER and fields, with 0 regressions. But the gain is small in absolute terms (54 to 70 of 450, 12% to 16%), the channel left only 34 of 450 decodes intact (raw CER 8.8% even at 12 dB), and every arm, including the rule, altered clean-intact text. Intact-decode counts are tiny (34), so the altered-rate figures (12% to 18%) have wide uncertainty. One seed of 30 messages, one author, one template family.
+
+**Recommendation (rule fixed beforehand).** All three candidates fail the predeclared DEMO test (intact altered above 2%, and not 0 on the clean point). Keep strict, frozen and selective **experimental, off by default**. Frozen and selective are modestly better than strict on this lockbox (fewer wrong edits, more fields kept); they do not meet the bar. No tuning was done. The published default and `lab/repair.json` are unchanged.
