@@ -6,11 +6,12 @@
   aspect-ratio: 16 / 10;
   min-height: 300px;
   max-height: 78vh;
-  border: 2px solid var(--line);
-  border-radius: 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius, 14px);
   overflow: hidden;
   background: #0c120e;
 }
+[data-theme='contrast'] .device3d { border: 2px solid #fff; }
 .device3d:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
 .device3d-canvas { position: absolute; inset: 0; cursor: grab; }
 .device3d-labels { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
@@ -44,9 +45,9 @@
 .device-toolbar { margin-top: 0.5rem; }
 .device-toolbar button { font-size: 0.9rem; }
 
-.parts { display: grid; gap: 0.5rem; margin: 0; }
-.parts > div { border-left: 6px solid var(--line); padding: 0.3rem 0.8rem; background: var(--panel); }
-.parts > div.focus { border-left-color: var(--focus); }
+.parts { display: grid; gap: 0.6rem; margin: 0; }
+.parts > div { border-left: 4px solid var(--cream); padding: 0.5rem 1rem; background: var(--panel); border-radius: 0 10px 10px 0; }
+.parts > div.focus { border-left-color: var(--accent); }
 .parts dt { font-weight: 700; }
 .parts dt button { font-weight: 700; padding: 0.2rem 0.6rem; }
 .parts dd { margin: 0.3rem 0 0.2rem; max-width: 70ch; }
