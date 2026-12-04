@@ -27,5 +27,6 @@
 - [x] 7. Hero polish: letters partly in front of and partly behind the model, tilt tuned
   - _Requirements: SF-1.4, SF-3.4_
   - Done 2026-12-04: the h1 sits behind the canvas; an aria-hidden copy of the title in the same grid cell and font shows S and L in front of it, so the TTY passes between the letters. The hero TTY is larger and over the lower half of the title; stills regenerated. home-sections checks one h1 and the hidden copy.
-- [ ] 8. Full verification: frozen install, typecheck, test, build, bridge (mock) on 8787, preview on 4173 with `--strictPort`, every smoke check including device and medium-errand; screenshots of the home at five scroll points and of every page at 375 px and 1280 px for the owner; WORKLOG row
+- [x] 8. Full verification: frozen install, typecheck, test, build, bridge (mock) on 8787, preview on 4173 with `--strictPort`, every smoke check including device and medium-errand; screenshots of the home at five scroll points and of every page at 375 px and 1280 px for the owner; WORKLOG row
   - _Requirements: SF-8, SF-10_
+  - Done 2026-12-04: all green on `d3dab4f` (WORKLOG row 58); screenshots in `build/redesign-shots/`.
