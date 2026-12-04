@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BEATS, beatAt, cameraFor, ease, easeInOut, flowProgress, flyArc, KEYFRAMES, KF, lead, mixPose, movePose, POSES, storyAt } from './story.ts';
+import { BEATS, beatAt, cameraFor, ease, easeInOut, FLOW_PARTS, flowLit, flowProgress, flyArc, KEYFRAMES, KF, lead, mixPose, movePose, POSES, storyAt } from './story.ts';
 
 describe('storyAt (site-flow SF-3.4, SF-3.5)', () => {
   const d = (...xs: number[]) => xs;
@@ -150,6 +150,24 @@ describe('beats (site-polish SP-3.2, SP-3.4)', () => {
     expect(flowProgress(BEATS.flow[0])).toBe(0);
     expect(flowProgress(KF('flow'))).toBe(1);
     expect(flowProgress(KF('cups'))).toBe(0);
+  });
+  it('lights the five nodes one at a time, in order, all five before the hold (SP-4.2)', () => {
+    const [from, to] = BEATS.flow;
+    expect(flowLit(from - 0.01)).toBe(0);
+    expect(flowLit(from)).toBe(1);
+    expect(flowLit(KF('flow'))).toBe(5);
+    expect(flowLit(to + 0.5)).toBe(5);
+    const seen: number[] = [];
+    for (let i = 0; i <= 200; i++) {
+      const n = flowLit(from + ((to - from) * i) / 200);
+      if (n !== seen[seen.length - 1]) seen.push(n);
+    }
+    expect(seen).toEqual([1, 2, 3, 4, 5]);
+  });
+  it('lights the matching 3D part: keys for Text, the left cup for Cups and handset', () => {
+    expect(FLOW_PARTS[1]).toEqual(['keys']);
+    expect(FLOW_PARTS[4]).toContain('cupLeft');
+    expect(FLOW_PARTS[0]).toEqual([]);
   });
 });
 

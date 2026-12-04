@@ -278,26 +278,14 @@ export function Simulator({ scene, sounds, gl, mux }: SimulatorProps) {
       >
         {!gl && <img className="slot-still" src="/home/try.webp" alt="" loading="lazy" decoding="async" />}
       </div>
-      <p id="sim-help" className="muted sim-help">
-        {gl ? (
-          <>
-            Click a key on the TTY, or select the TTY and type: letters, numbers, Enter. Shift on the TTY stays down for one key. Tab moves on.
-            The paper below prints the whole call.
-          </>
-        ) : (
-          <>
-            The 3D TTY needs WebGL, which this browser does not provide. The simulated call still prints below, and the script replies for you. To
-            type yourself, use the <Link href="/tty">virtual TTY</Link>.
-          </>
-        )}
-      </p>
+      {/* The main action, right under the TTY (site-polish SP-4.6). */}
       <div className="row sim-controls">
         {callActive ? (
           <button type="button" className="danger" onClick={stopCall}>
             Stop simulated call
           </button>
         ) : (
-          <button type="button" onClick={() => void startCall()} disabled={simProblems.length > 0}>
+          <button type="button" className="primary" onClick={() => void startCall()} disabled={simProblems.length > 0}>
             Simulate incoming call
           </button>
         )}
@@ -307,6 +295,16 @@ export function Simulator({ scene, sounds, gl, mux }: SimulatorProps) {
           </label>
         )}
       </div>
+      <p id="sim-help" className="muted sim-help">
+        {gl ? (
+          <>Click its keys, or select the TTY and type. Tab moves on.</>
+        ) : (
+          <>
+            The 3D TTY needs WebGL, which this browser does not provide. The simulated call still prints below, and the script replies for you. To
+            type yourself, use the <Link href="/tty">virtual TTY</Link>.
+          </>
+        )}
+      </p>
       <p role="status" aria-live="polite" className="muted sim-status">
         {statusText}
       </p>

@@ -80,7 +80,7 @@ main h1::before, main h2::before {
   content: ''; display: block; width: 2.25rem; height: 3px; margin-bottom: 0.6em;
   background: var(--accent); border-radius: 2px;
 }
-main .hero-title::before, main .hero-title-front::before { content: none; }
+main .hero-title::before { content: none; }
 a { color: var(--accent); text-decoration-thickness: 1px; text-underline-offset: 0.2em; }
 a:hover { text-decoration-thickness: 2px; }
 p { margin: 0 0 1em; }

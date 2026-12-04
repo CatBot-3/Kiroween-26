@@ -10,7 +10,7 @@ import { DeviceSounds } from '../device/sfx.ts';
 import type { TtyScene } from '../device/scene.ts';
 import { homeSound, SoundToggle, useHomeSound } from './sound.tsx';
 import { anchorFor, hasWebGL, useMedia, usePrefersReducedMotion } from './env.ts';
-import { beatAt, KEYFRAMES, KF, POSES, storyAt, type AnchorName, type BeatName, type PoseName } from './story.ts';
+import { beatAt, flowLit, KEYFRAMES, KF, POSES, storyAt, type AnchorName, type BeatName, type PoseName } from './story.ts';
 import { StoryClock } from './storyClock.ts';
 import type { StageProps } from './Stage.tsx';
 // The simulator brings the line engine; it loads in its own chunk so other routes do not pay for it.
@@ -21,7 +21,7 @@ import { UseCases } from './UseCases.tsx';
 import './home.css';
 
 /** Pinned beats need room for the signal-flow diagram beside the TTY (SP-3.2). */
-const PIN_QUERY = '(min-width: 1200px) and (min-height: 780px)';
+const PIN_QUERY = '(min-width: 1200px) and (min-height: 800px)';
 const NARROW_QUERY = '(max-width: 759px)';
 
 /**
@@ -58,34 +58,21 @@ const SOURCES = {
 
 export { USE_CASES } from './caseScripts.ts';
 
-const TITLE = 'GhostLine';
-/** Letters drawn in front of the 3D TTY; the others sit behind it (SF-1.4, task 7). */
-const FRONT = new Set([3, 5]);
-
 function Hero({ still }: { still: boolean }) {
   return (
     <section className="home-hero" aria-labelledby="home-title">
       <div className="hero-stage">
         {/* The top bar is transparent until this line reaches it (site-polish SP-1.5). */}
         <span className="hero-top" aria-hidden="true" />
-        {/* The h1 is behind the canvas. An aria-hidden copy laid out the same way sits in front of
-            it and shows only some letters, so the TTY passes between the letters. */}
+        {/* One layer (site-polish SP-4.1): the title is behind the canvas and the TTY covers the
+            lower third of its letters; the shadow between them is drawn on the letters. */}
         <h1 id="home-title" className="hero-title">
-          {TITLE}
+          GhostLine
         </h1>
-        <span className="hero-title hero-title-front" aria-hidden="true">
-          {TITLE.split('').map((ch, i) => (
-            <span key={i} className={FRONT.has(i) ? 'front' : undefined}>
-              {ch}
-            </span>
-          ))}
-        </span>
+        <span className="hero-shadow" aria-hidden="true" />
         <Slot name="hero" still={still ? 'hero' : null} />
       </div>
-      <p className="hero-lede">
-        GhostLine lets you answer a TTY text-telephone call in your web browser: it reads the caller&apos;s typing aloud and
-        sends your spoken reply back as TTY tones, with nothing to install.
-      </p>
+      <p className="hero-lede">Hear and answer a TTY text-telephone call by voice, in your web browser.</p>
       {/* The TTY rides up with the title until here, then flies to section 1. */}
       <span className="hero-end" data-anchor="hero" aria-hidden="true" />
       <div className="hero-actions">
@@ -182,7 +169,7 @@ function TryIt({ scene, sounds, gl, mux }: { scene: TtyScene | null; sounds: Dev
         </Suspense>
         <div className="try-side">
           <div className="try-buttons">
-            <Link className="button primary" href="/live">
+            <Link className="button" href="/live">
               Answer a TTY call by voice
             </Link>
             <Link className="button" href="/medium?mode=attendant">
@@ -301,27 +288,41 @@ export function HomePage() {
     const root = rootRef.current;
     if (!root) return;
     const beats = [...root.querySelectorAll<HTMLElement>('[data-beat]')];
+    const nodes = [...root.querySelectorAll<HTMLElement>('.flow-node')];
+    const wires = [...root.querySelectorAll<HTMLElement>('.flow-wire')];
+    const flag = (el: HTMLElement, name: string, on: boolean) => {
+      if (on && el.dataset[name] !== 'true') el.dataset[name] = 'true';
+      else if (!on && name in el.dataset) delete el.dataset[name];
+    };
+    const set = (el: HTMLElement, name: string, v: string) => {
+      if (el.dataset[name] !== v) el.dataset[name] = v;
+    };
     if (!pinned) {
-      for (const b of beats) delete b.dataset.on;
-      delete root.dataset.heroOn;
+      for (const el of [...beats, ...nodes, ...wires]) {
+        delete el.dataset.on;
+        delete el.dataset.lit;
+        delete el.dataset.current;
+      }
       delete root.dataset.tryOn;
-      return;
+      // The hero's shadow still goes with the TTY when it takes off.
+      return clock.subscribe(({ pos }) => flag(root, 'heroOn', pos < 0.03));
     }
     const last = KEYFRAMES.length - 1;
-    const flag = (name: 'heroOn' | 'tryOn', on: boolean) => {
-      if (on && root.dataset[name] !== 'true') root.dataset[name] = 'true';
-      else if (!on && name in root.dataset) delete root.dataset[name];
-    };
     return clock.subscribe(({ pos }) => {
       const on = beatAt(pos);
-      for (const b of beats) {
-        const v = b.dataset.beat === on ? 'true' : 'false';
-        if (b.dataset.on !== v) b.dataset.on = v;
-      }
-      // The hero's sentence and buttons leave as the TTY takes off; the Try section's text comes
-      // in once the TTY has landed there (SP-3.4).
-      flag('heroOn', pos < 0.03);
-      flag('tryOn', pos > last - 0.05);
+      for (const b of beats) set(b, 'on', b.dataset.beat === on ? 'true' : 'false');
+      // The diagram's nodes light one at a time, each wire drawing as the node below it lights
+      // (SP-4.2); the newest is the current one.
+      const lit = flowLit(pos);
+      nodes.forEach((n, i) => {
+        set(n, 'lit', i < lit ? 'true' : 'false');
+        flag(n, 'current', lit < 5 && i === lit - 1);
+      });
+      wires.forEach((w, i) => set(w, 'lit', i + 2 <= lit ? 'true' : 'false'));
+      // The hero's text leaves as the TTY takes off; the Try section's text comes in once the
+      // TTY has landed there (SP-3.4).
+      flag(root, 'heroOn', pos < 0.03);
+      flag(root, 'tryOn', pos > last - 0.05);
     });
   }, [clock, pinned]);
 
@@ -397,7 +398,7 @@ export function HomePage() {
   const rightTrack: CSSProperties = { height: `${PIN_RIGHT_END * 100}vh` };
   return (
     <div className="home" ref={rootRef} data-gl={gl ? '3d' : 'still'} data-pinned={pinned || undefined}>
-      {StageView && <StageView sounds={sounds} clock={clock} reducedMotion={reducedMotion} shot={shot} debug={debug} onReady={setScene} />}
+      {StageView && <StageView sounds={sounds} clock={clock} reducedMotion={reducedMotion} pinned={pinned} shot={shot} debug={debug} onReady={setScene} />}
       <Hero still={!gl} />
       <div className="story-pair story-left">
         {/* Reached when the pair's top meets the bar, the moment its slot sticks. */}

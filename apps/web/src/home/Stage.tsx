@@ -6,13 +6,15 @@ import { useEffect, useRef } from 'react';
 import { TtyScene } from '../device/scene.ts';
 import type { DeviceSounds } from '../device/sfx.ts';
 import { anchorFor } from './env.ts';
-import { cameraFor, flyArc, KEYFRAMES, movePose, POSES, type Box, type PoseName } from './story.ts';
+import { beatAt, cameraFor, FLOW_PARTS, flowLit, flyArc, KEYFRAMES, movePose, POSES, type Box, type PoseName } from './story.ts';
 import type { StoryClock } from './storyClock.ts';
 
 export interface StageProps {
   sounds: DeviceSounds;
   clock: StoryClock;
   reducedMotion: boolean;
+  /** Pinned beats (wide screens with motion): the diagram's nodes light the matching 3D parts. */
+  pinned: boolean;
   /** `?shot=<pose>`: hold one pose filling the window, for the stills (device-shots.mjs --home). */
   shot: PoseName | null;
   debug: boolean;
@@ -37,10 +39,13 @@ function slotBox(name: string, shift: number, fallback: Box, live = false): Box 
   return { x: r.left, y: r.top - shift, w: r.width, h: r.height };
 }
 
-export default function Stage({ sounds, clock, reducedMotion, shot, debug, onReady }: StageProps) {
+export default function Stage({ sounds, clock, reducedMotion, pinned, shot, debug, onReady }: StageProps) {
   const hostRef = useRef<HTMLDivElement>(null);
+  const pointerRef = useRef<HTMLDivElement>(null);
   const reducedRef = useRef(reducedMotion);
   reducedRef.current = reducedMotion;
+  const pinnedRef = useRef(pinned);
+  pinnedRef.current = pinned;
   const onReadyRef = useRef(onReady);
   onReadyRef.current = onReady;
 
@@ -50,6 +55,28 @@ export default function Stage({ sounds, clock, reducedMotion, shot, debug, onRea
     const scene = new TtyScene(host, { reducedMotion: reducedRef.current, sounds, stage: true, preserveDrawingBuffer: debug });
     const mq = window.matchMedia(NARROW);
     let lastHandset: number | null = null;
+
+    /** A line from node 4's left edge to the left cup on screen; transforms and opacity only. */
+    const placePointer = (show: boolean) => {
+      const el = pointerRef.current;
+      if (!el) return;
+      const node = document.querySelector('.node-cups');
+      const cup = show && node ? scene.screenOf('cupLeft') : null;
+      if (!cup || !node || !cup.visible) {
+        if (el.dataset.on) delete el.dataset.on;
+        return;
+      }
+      const r = node.getBoundingClientRect();
+      const x1 = r.left - 6;
+      const y1 = r.top + r.height / 2;
+      const len = Math.max(0, Math.hypot(cup.x - x1, cup.y - y1) - 10);
+      const angle = Math.atan2(cup.y - y1, cup.x - x1);
+      const line = el.firstElementChild as HTMLElement | null;
+      const dot = el.lastElementChild as HTMLElement | null;
+      if (line) line.style.transform = `translate(${x1}px, ${y1}px) rotate(${angle}rad) scaleX(${len})`;
+      if (dot) dot.style.transform = `translate(${cup.x}px, ${cup.y}px)`;
+      el.dataset.on = 'true';
+    };
 
     const draw = (pos: number, target: number, settled: boolean) => {
       const W = window.innerWidth;
@@ -103,6 +130,12 @@ export default function Stage({ sounds, clock, reducedMotion, shot, debug, onRea
       }
       const pose = movePose(POSES[a.pose], POSES[b.pose], e);
       scene.setStage({ ...cameraFor(pose, box, W, H), phone: pose.phone, handset: pose.handset });
+      // The diagram's newest node lights its 3D part, and node 4 points at the left cup (SP-4.2,
+      // SP-4.3). Only while the signal-flow beat is pinned beside the TTY.
+      const flowOn = pinnedRef.current && beatAt(pos) === 'flow';
+      const lit = flowOn ? flowLit(pos) : 0;
+      scene.setHighlight(FLOW_PARTS[lit] ?? []);
+      placePointer(flowOn && lit >= 4);
       // The handset leaving and landing sounds as on /device, the landing as a soft seat (only with
       // Sound on: the player is disabled until then, SF-2.4).
       const h = pose.handset;
@@ -140,5 +173,12 @@ export default function Stage({ sounds, clock, reducedMotion, shot, debug, onRea
     clock.wake();
   }, [clock, reducedMotion]);
 
-  return <div className="stage" ref={hostRef} aria-hidden="true" />;
+  return (
+    <div className="stage" ref={hostRef} aria-hidden="true">
+      <div className="stage-pointer" ref={pointerRef}>
+        <i className="stage-pointer-line" />
+        <i className="stage-pointer-dot" />
+      </div>
+    </div>
+  );
 }

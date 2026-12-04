@@ -1,7 +1,7 @@
 // Section 2 (site-flow SF-5): a window that shows one use case at a time, a 1-2-3 step control and
 // the three cases. On wide screens with motion, scrolling moves through the steps; with reduced
 // motion or on narrow screens the cases are a list, each window showing its last frame.
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from '../app/router.tsx';
 import { CASE_SCRIPTS, USE_CASES, type CaseScript } from './caseScripts.ts';
@@ -53,6 +53,13 @@ export function CaseWindow({ script, running }: { script: CaseScript; running: b
   }, [script, running]);
 
   const typing = shown < script.lines.length ? script.lines[shown] : null;
+  // A short window (site-polish SP-4.5): once the transcript is taller than the window, the newest
+  // line stays in view, like a scrolling transcript.
+  const bodyRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const el = bodyRef.current;
+    if (el) el.scrollTop = el.scrollHeight;
+  }, [shown, chars]);
   return (
     <div className="case-window" role="img" aria-label={script.alt}>
       <div className="case-bar" aria-hidden="true">
@@ -63,7 +70,7 @@ export function CaseWindow({ script, running }: { script: CaseScript; running: b
         </span>
         <span className="case-url mono">ghostline{script.route}</span>
       </div>
-      <div className="case-body" aria-hidden="true">
+      <div className="case-body" ref={bodyRef} aria-hidden="true">
         <p className="case-page">{script.page}</p>
         <ol className="case-lines">
           {script.lines.slice(0, shown).map((l, i) => (
