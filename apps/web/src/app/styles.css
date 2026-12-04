@@ -89,9 +89,8 @@ html { scroll-padding-top: 4.5rem; }
   display: flex; align-items: center; gap: 0.5rem 1.25rem;
   padding: 0.35rem 1rem; min-height: 3.4rem;
   border-bottom: 1px solid var(--line);
-  background: color-mix(in srgb, var(--bg) 84%, transparent);
-  -webkit-backdrop-filter: blur(10px);
-  backdrop-filter: blur(10px);
+  /* Nearly opaque and no backdrop blur: a blur repaints the bar on every frame of every page. */
+  background: color-mix(in srgb, var(--bg) 95%, transparent);
 }
 [data-theme='contrast'] .site-header { background: #000; border-bottom-width: 2px; }
 .brand { font-weight: 700; font-size: 1.15rem; text-decoration: none; text-shadow: var(--glow); letter-spacing: 0.04em; margin-right: auto; }
