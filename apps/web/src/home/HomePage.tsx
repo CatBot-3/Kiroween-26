@@ -11,6 +11,7 @@ import type { StageProps } from './Stage.tsx';
 import { Simulator } from './Simulator.tsx';
 import { FlowDiagram, type FlowPlayer } from './FlowDiagram.tsx';
 import { VisualMux } from './visual.ts';
+import { UseCases } from './UseCases.tsx';
 import './home.css';
 
 /** Box the 3D TTY is drawn in; without WebGL it holds a still of the pose (SF-3.6). */
@@ -31,41 +32,7 @@ const SOURCES = {
   ise: 'https://www.isemag.com/industry-trends-and-research/article/55332857/fcc-moves-to-transition-from-analog-to-ip-based-relay-services-for-enhanced-accessibility',
 };
 
-export interface UseCase {
-  n: 1 | 2 | 3;
-  title: string;
-  purpose: string;
-  href: string;
-  /** Said after "Try it" to screen readers, so every link has its own name. */
-  tryName: string;
-}
-
-export const USE_CASES: UseCase[] = [
-  {
-    n: 1,
-    title: 'A TTY user calls you: answer by voice',
-    purpose:
-      "Put your phone on speaker next to the computer. GhostLine shows the caller's words and reads them aloud; you answer by talking, and your words go back as TTY tones. It all runs in your browser.",
-    href: '/live',
-    tryName: 'answer a TTY call by voice',
-  },
-  {
-    n: 2,
-    title: 'No one can answer: an AI front desk answers',
-    purpose:
-      "When an organization's TTY line rings and nobody who knows TTY is there, an AI can answer as its front desk. It first says it is an AI, not a person or a relay, then answers from a short profile and takes a message.",
-    href: '/medium?mode=attendant',
-    tryName: 'an AI front desk',
-  },
-  {
-    n: 3,
-    title: "The TTY user's own assistant runs an errand",
-    purpose:
-      'A TTY user asks their AI assistant to send a message to a saved contact. The assistant reads the message back in full and sends it only after the caller types Y. In the demo the recipient is simulated: no real email or text message is sent.',
-    href: '/medium?mode=assistant',
-    tryName: 'an errand with the AI assistant',
-  },
-];
+export { USE_CASES } from './caseScripts.ts';
 
 function Hero({ still }: { still: boolean }) {
   return (
@@ -135,7 +102,7 @@ function WhyItMatters() {
   );
 }
 
-function WhatThisIs() {
+function WhatThisIs({ reducedMotion }: { reducedMotion: boolean }) {
   return (
     <section className="home-section home-project" aria-labelledby="project-title">
       <div className="home-copy">
@@ -145,22 +112,7 @@ function WhatThisIs() {
           a call from a TTY can be answered where there is no TTY.
         </p>
       </div>
-      <ol className="use-cases">
-        {USE_CASES.map((c) => (
-          <li key={c.n} className="use-case">
-            <h3>
-              <span className="use-case-n" aria-hidden="true">
-                {c.n}
-              </span>
-              {c.title}
-            </h3>
-            <p>{c.purpose}</p>
-            <Link className="button try-link" href={c.href} aria-label={`Try it: ${c.tryName}`}>
-              Try it
-            </Link>
-          </li>
-        ))}
-      </ol>
+      <UseCases reducedMotion={reducedMotion} />
     </section>
   );
 }
@@ -289,11 +241,12 @@ export function HomePage() {
       <div className="story-pair story-right">
         <span className="pair-marker" data-anchor="project" aria-hidden="true" />
         <div className="story-text">
-          <WhatThisIs />
+          <WhatThisIs reducedMotion={reducedMotion} />
         </div>
         <div className="slot-col">
           <Slot name="project" still={gl ? null : 'project'} markers={['project']} />
         </div>
+        <span className="pair-end" data-anchor="project-end" aria-hidden="true" />
       </div>
       <TryIt scene={scene} sounds={sounds} gl={gl} mux={mux} />
     </div>

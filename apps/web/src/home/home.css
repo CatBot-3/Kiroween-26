@@ -131,13 +131,56 @@
 
 /* 2. What this project is */
 .use-cases { position: relative; z-index: 2; list-style: none; margin: 0; padding: 0; display: grid; gap: 1rem; max-width: 40rem; width: 100%; }
-.use-case { background: var(--panel); border: 2px solid var(--line); border-radius: 10px; padding: 1rem 1.1rem; }
+.use-case { min-width: 0; background: var(--panel); border: 2px solid var(--line); border-radius: 10px; padding: 1rem 1.1rem; }
 .use-case h3 { display: flex; gap: 0.6rem; align-items: baseline; }
 .use-case-n {
   flex-shrink: 0; display: inline-grid; place-items: center; width: 1.7em; height: 1.7em;
   border: 2px solid var(--fg); border-radius: 50%; font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace; font-size: 0.9em;
 }
 .try-link { margin-top: 0.2rem; }
+
+/* Section 2: the window, the 1-2-3 steps and the cases (SF-5). */
+.cases { position: relative; z-index: 2; width: 100%; max-width: 40rem; }
+.cases-stage { position: sticky; top: 4.6rem; display: grid; gap: 1rem; padding-bottom: 1rem; }
+.case-spacer { height: 62vh; }
+.case-spacer:last-child { height: 40vh; }
+.case-window {
+  min-width: 0; max-width: 100%;
+  border: 2px solid var(--line); border-radius: 12px; overflow: hidden; background: #070f0a;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+}
+.case-bar { display: flex; align-items: center; gap: 0.75rem; padding: 0.4rem 0.75rem; background: color-mix(in srgb, var(--line) 30%, var(--bg)); border-bottom: 1px solid var(--line); }
+.case-dots { display: inline-flex; gap: 0.3rem; }
+.case-dots i { width: 0.6rem; height: 0.6rem; border-radius: 50%; border: 1.5px solid var(--muted); }
+.case-url { min-width: 0; flex: 1 1 auto; font-size: 0.85rem; color: var(--muted); background: var(--bg); border-radius: 999px; padding: 0.05rem 0.7rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.case-body { padding: 0.75rem 0.9rem 0.9rem; height: 17.5rem; overflow: hidden; }
+.case-page { margin: 0 0 0.5rem; font-weight: 700; font-size: 0.95rem; color: var(--muted); }
+.case-lines { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.45rem; }
+.case-line { border-left: 4px solid var(--line); padding: 0.15rem 0 0.15rem 0.6rem; font-size: 0.9rem; line-height: 1.35; }
+.case-line.caller { border-left-color: var(--fg); }
+.case-line.you { border-left-color: var(--warn); }
+.case-line.ai { border-left-color: #9ecbff; }
+.case-line.note { border-left-style: dashed; }
+.case-line.recipient { border-left-color: var(--warn); border-left-style: double; border-left-width: 6px; }
+.case-who { display: block; font-size: 0.75rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+.case-tty { word-break: break-word; }
+.case-cursor { animation: blink 1s steps(1) infinite; }
+[data-theme='contrast'] .case-window { background: #000; box-shadow: none; }
+[data-theme='contrast'] .case-line.ai { border-left-color: #fff; }
+
+.case-steps { position: relative; display: flex; justify-content: space-between; align-items: center; padding: 0 0.25rem; }
+.case-step {
+  position: relative; z-index: 1; width: 2.9rem; height: 2.9rem; min-height: 0; border-radius: 50%; justify-content: center;
+  font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace; font-weight: 700; background: var(--bg);
+}
+.case-step[aria-current='step'] { background: var(--fg); color: var(--bg); border-color: var(--fg); box-shadow: 0 0 0 5px color-mix(in srgb, var(--fg) 20%, transparent); }
+.case-track { position: absolute; left: 1.7rem; right: 1.7rem; top: 50%; height: 3px; margin-top: -1.5px; background: var(--line); }
+.case-fill { display: block; height: 100%; background: var(--fg); transition: width 0.3s ease; }
+.case-stack { display: grid; }
+.case-stack > .use-case { grid-area: 1 / 1; opacity: 0; pointer-events: none; transition: opacity 0.35s ease; }
+.case-stack > .use-case.shown { opacity: 1; pointer-events: auto; }
+.case-list .case-window { margin-bottom: 0.9rem; }
+.case-list .case-body { height: auto; }
 
 /* 3. Try this project */
 .home-try { align-content: start; padding-top: 6rem; }
@@ -184,6 +227,7 @@
 /* The hero: the title, the TTY over its lower half, then the sentence below the TTY. */
 .hero-stage { position: relative; width: 100%; display: grid; justify-items: center; padding-bottom: clamp(9rem, 30vh, 20rem); }
 .home-hero .slot { position: absolute; z-index: 1; left: 50%; transform: translateX(-50%); top: 22%; bottom: -2%; width: min(80vw, 980px); }
+.pair-end { position: absolute; left: 0; bottom: 35vh; width: 1px; height: 1px; }
 .hero-end { position: absolute; left: 0; bottom: 0; width: 1px; height: 1px; }
 .pair-marker { position: absolute; left: 0; top: calc(50vh - 3.4rem); width: 1px; height: 1px; }
 .story-pair { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }

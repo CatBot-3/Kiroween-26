@@ -419,6 +419,54 @@ await check('home-story-typing', async () => {
   return `typed HELLO GA silently (0 audio contexts), then with Sound on (${loud.audio.starts} sounds: handset, keys, tones); reduced motion: no keys move`;
 });
 
+await check('home-cases', async () => {
+  // SF-5: the window shows one case per step; scrolling and the step buttons move through them; all
+  // three are in the reading order and focusing a hidden case's link shows it; the window loops.
+  const p = await newPage();
+  await p.goto(`${base}/`, { waitUntil: 'load' });
+  const steps = p.getByRole('group', { name: 'Use cases' }).getByRole('button');
+  if ((await steps.count()) !== 3) throw new Error('no 1-2-3 steps');
+  const current = () => steps.evaluateAll((els) => els.findIndex((e) => e.getAttribute('aria-current') === 'step'));
+  const shownTitle = () => p.locator('.case-stack > .use-case.shown h3').textContent();
+  const centre = async (i) => {
+    await p.evaluate((i) => {
+      const el = document.querySelector(`.case-spacer[data-step="${i}"]`);
+      const r = el.getBoundingClientRect();
+      window.scrollTo(0, Math.round(scrollY + r.top + r.height / 2 - innerHeight / 2));
+    }, i);
+    await p.waitForTimeout(500);
+  };
+  await centre(0);
+  const text0 = await p.locator('.case-window .case-lines').textContent();
+  await p.waitForTimeout(1500);
+  const text1 = await p.locator('.case-window .case-lines').textContent();
+  if (text0 === text1) throw new Error(`the window does not animate (${text0})`);
+  await centre(1);
+  if ((await current()) !== 1 || !(await shownTitle())?.includes('front desk')) throw new Error('scrolling did not move to case 2');
+  if (!(await p.locator('.case-window').getAttribute('aria-label'))?.includes('Auto-attendant')) throw new Error('window does not show case 2');
+  await steps.nth(2).click();
+  await p.waitForTimeout(1200);
+  if ((await current()) !== 2 || !(await shownTitle())?.includes('errand')) throw new Error('step 3 did not show case 3');
+  // Focus on a hidden case's link shows that case.
+  await p.getByRole('link', { name: /^Try it: answer a TTY call by voice/ }).focus();
+  await p.waitForTimeout(1200);
+  if ((await current()) !== 0) throw new Error('focusing case 1 did not show it');
+  const all = await p.locator('.case-stack h3').allTextContents();
+  if (all.length !== 3) throw new Error('not all cases are in the page');
+  await p.close();
+  // Reduced motion: a list, each window at its last frame, no steps.
+  const q = await newPage({ viewport: { width: 1280, height: 800 }, reducedMotion: 'reduce' });
+  await q.goto(`${base}/`, { waitUntil: 'load' });
+  if (await q.getByRole('group', { name: 'Use cases' }).count()) throw new Error('steps shown with reduced motion');
+  const windows = await q.locator('.case-list .case-window').evaluateAll((els) => els.map((w) => w.querySelectorAll('.case-line').length));
+  if (JSON.stringify(windows) !== JSON.stringify([4, 3, 5])) throw new Error(`reduced-motion windows show ${JSON.stringify(windows)} lines`);
+  await q.waitForTimeout(1500);
+  const again = await q.locator('.case-list .case-window').evaluateAll((els) => els.map((w) => w.querySelectorAll('.case-line').length));
+  if (JSON.stringify(again) !== JSON.stringify(windows)) throw new Error('a window moved with reduced motion');
+  await q.close();
+  return 'window animates; scroll and steps move through cases 1-3; focus shows a hidden case; reduced motion: list of 3 still windows (4, 3, 5 lines)';
+});
+
 await check('home-nowebgl', async () => {
   // SF-3.6: without WebGL the same text, a still for each pose, no canvas, no three.js.
   const b = await chromium.launch({ executablePath: CHROME, headless: true, args: ['--autoplay-policy=no-user-gesture-required', '--disable-3d-apis', '--disable-webgl'] });

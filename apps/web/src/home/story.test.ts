@@ -12,7 +12,7 @@ describe('storyAt (site-flow SF-3.4, SF-3.5)', () => {
     expect(r.t).toBeCloseTo(0.25);
   });
   it('holds the last pose after the last anchor', () => {
-    expect(storyAt(d(-9, -8, -7, -6, -5, -4, -0.5), false)).toEqual({ k: 6, t: 0 });
+    expect(storyAt(d(-9, -8, -7, -6, -5, -4, -3, -0.5), false)).toEqual({ k: 7, t: 0 });
   });
   it('with reduced motion shows the end state of the current section, with no progress', () => {
     // Inside section 1 (keyframes tty, phone, cups): always its end, cups.
@@ -20,6 +20,13 @@ describe('storyAt (site-flow SF-3.4, SF-3.5)', () => {
     expect(storyAt(d(-1, -0.1, 0.4, 1, 2, 3, 4), true)).toEqual({ k: cups, t: 0 });
     expect(storyAt(d(-2, -1, -0.2, 0.5, 2, 3, 4), true)).toEqual({ k: cups, t: 0 });
     expect(storyAt(d(0.2, 1, 2, 3, 4, 5, 6), true)).toEqual({ k: 0, t: 0 });
+  });
+  it('holds the project pose while the cases are read', () => {
+    const a = KEYFRAMES.findIndex((k) => k.anchor === 'project');
+    const b = KEYFRAMES.findIndex((k) => k.anchor === 'project-end');
+    expect(b).toBe(a + 1);
+    expect(KEYFRAMES[b].pose).toBe('project');
+    expect(KEYFRAMES[b].slot).toBe(KEYFRAMES[a].slot);
   });
   it('every section ends on its own pose', () => {
     const ends = new Map<string, string>();

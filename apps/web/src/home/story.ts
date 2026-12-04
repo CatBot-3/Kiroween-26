@@ -36,7 +36,7 @@ export interface Keyframe {
   pose: PoseName;
   section: SectionName;
   /** `data-anchor` value of the element whose centre crossing the middle of the viewport reaches this pose. */
-  anchor: PoseName;
+  anchor: PoseName | 'project-end';
   /** `data-slot` value of the box the TTY is drawn in at this pose. */
   slot: 'hero' | 'tty' | 'project' | 'try';
 }
@@ -48,6 +48,8 @@ export const KEYFRAMES: readonly Keyframe[] = [
   { pose: 'cups', section: 'tty', anchor: 'cups', slot: 'tty' },
   { pose: 'leave', section: 'why', anchor: 'leave', slot: 'tty' },
   { pose: 'project', section: 'project', anchor: 'project', slot: 'project' },
+  // Held while the three cases are read; the flight to section 3 starts after them.
+  { pose: 'project', section: 'project', anchor: 'project-end', slot: 'project' },
   { pose: 'try', section: 'try', anchor: 'try', slot: 'try' },
 ];
 
