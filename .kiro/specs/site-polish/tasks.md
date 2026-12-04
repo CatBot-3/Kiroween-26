@@ -6,8 +6,9 @@
 
 **Every commit.** `pnpm typecheck`, `pnpm test`, `pnpm build` and the browser checks the task touches are green; the site is whole after each task; screenshots at 1280 and 375 px go to the owner.
 
-- [ ] 1. Top bar on every page: wordmark, three task links, More (Virtual TTY, Decode a recording, Lab), sound icon on the home page, Aa popover with High contrast and Text size; Escape closes and returns focus; Menu on narrow screens; transparent over the hero; `--bar-h` for `scroll-padding-top` and sticky offsets; TRY THIS PROJECT and the Tones card no longer under the bar at their story positions
+- [x] 1. Top bar on every page: wordmark, three task links, More (Virtual TTY, Decode a recording, Lab), sound icon on the home page, Aa popover with High contrast and Text size; Escape closes and returns focus; Menu on narrow screens; transparent over the hero; `--bar-h` for `scroll-padding-top` and sticky offsets; TRY THIS PROJECT and the Tones card no longer under the bar at their story positions
   - _Requirements: SP-1, SP-5.1_
+  - Done 2026-12-04: `app/TopBar.tsx` (one `usePopover` for Menu, More and Aa; `data-fold` below 900, 1100 or 1440 px for text sizes s, m and l; `--bar-h` from a `ResizeObserver`; `data-over-hero` from an `IntersectionObserver`). The `try` anchor is a marker that meets the bar with the section's top; the `phone` and `cups` anchors sit on the wires above their nodes. New check `site-bar`; `home-sections` and `device-lazy` open More first, and `device-lazy` uses the new link names.
 - [ ] 2. Visual system in CSS only: tokens, off-white body text, green for signal, amber and cream accents, glow only on the hero title, one card style without nested borders, type scale, 70-character lines, more spacing; contrast walk in both themes
   - _Requirements: SP-2_
 - [ ] 3. Motion system on the home page: `StoryClock` with damping, pinned beats on wide screens, arcs with rotation lead, text reveals with an 80 ms stagger after landings, handset seat sound, key timing in step with click and display, continuous camera into Try, pixel ratio 2, idle when settled; unit tests

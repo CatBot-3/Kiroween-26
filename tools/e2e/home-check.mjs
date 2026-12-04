@@ -81,7 +81,10 @@ await check('home-sections', async () => {
   const number = all.match(/\(?\b\d{3}\)?[-. ]\d{3}[-. ]\d{4}\b|\b1[-. ]?8\d\d[-. ]?\d{3}[-. ]?\d{4}\b/);
   if (number) throw new Error(`a phone number is shown: ${number[0]}`);
   // SF-7: nav reaches every tool; footer says what GhostLine is not and links every tool and the repo.
+  // site-polish SP-1.1: three of the links moved into the bar's More menu, so it is opened first.
+  await p.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'More' }).click();
   const nav = await p.getByRole('navigation', { name: 'Main' }).getByRole('link').evaluateAll((els) => els.map((e) => e.getAttribute('href')));
+  await p.keyboard.press('Escape');
   for (const r of ROUTES) if (!nav.includes(r)) throw new Error(`nav has no link to ${r}`);
   const footer = p.locator('footer');
   const ft = await footer.innerText();
@@ -96,6 +99,95 @@ await check('home-sections', async () => {
   if (!(await attendant.isChecked())) throw new Error('/medium?mode=attendant did not select Auto-attendant');
   await p.close();
   return `h1 and ${want.length} section headings in order; texts, links, footer and nav ok; no phone number; /medium?mode=attendant opens in Auto-attendant`;
+});
+
+await check('site-bar', async () => {
+  // site-polish SP-1: the top bar's links and groups, More and Aa by keyboard (Escape closes and
+  // returns focus), the sound button on the home page only, transparent over the hero and solid
+  // after it, scroll-padding-top from the bar's height, and no heading under the bar.
+  const p = await newPage();
+  await p.goto(`${base}/`, { waitUntil: 'load' });
+  await p.getByRole('heading', { level: 1, name: 'GhostLine' }).waitFor({ timeout: 5000 });
+  const nav = p.getByRole('navigation', { name: 'Main' });
+  for (const [name, href] of [['Answer a call', '/live'], ['AI on the line', '/medium'], ['Try a TTY', '/device']]) {
+    if ((await nav.getByRole('link', { name, exact: true }).getAttribute('href')) !== href) throw new Error(`${name} does not go to ${href}`);
+  }
+  if ((await p.getByRole('banner').getByRole('link', { name: 'GhostLine' }).getAttribute('href')) !== '/') throw new Error('the wordmark does not go home');
+  // More, by keyboard.
+  const more = nav.getByRole('button', { name: 'More' });
+  if ((await more.getAttribute('aria-expanded')) !== 'false') throw new Error('More starts open');
+  await more.focus();
+  await p.keyboard.press('Enter');
+  for (const [name, href] of [['Virtual TTY', '/tty'], ['Decode a recording', '/decode'], ['Lab', '/lab']]) {
+    const a = nav.getByRole('link', { name, exact: true });
+    await a.waitFor({ state: 'visible', timeout: 2000 });
+    if ((await a.getAttribute('href')) !== href) throw new Error(`More: ${name} does not go to ${href}`);
+  }
+  if ((await more.getAttribute('aria-expanded')) !== 'true') throw new Error('More has no aria-expanded=true when open');
+  await p.keyboard.press('Tab');
+  await p.keyboard.press('Escape');
+  if ((await more.getAttribute('aria-expanded')) !== 'false') throw new Error('Escape did not close More');
+  if (!(await more.evaluate((b) => b === document.activeElement))) throw new Error('Escape did not return focus to More');
+  // Aa, by keyboard: High contrast and Text size.
+  const aa = p.getByRole('button', { name: 'Text size and contrast' });
+  await aa.focus();
+  await p.keyboard.press('Enter');
+  const pop = p.getByRole('group', { name: 'Text size and contrast' });
+  await pop.waitFor({ state: 'visible', timeout: 2000 });
+  if ((await aa.getAttribute('aria-expanded')) !== 'true') throw new Error('Aa has no aria-expanded=true when open');
+  if ((await pop.getByRole('radio').count()) !== 3) throw new Error('Text size does not offer 3 sizes');
+  await p.keyboard.press('Tab');
+  if (!(await pop.getByRole('button', { name: 'High contrast' }).evaluate((b) => b === document.activeElement))) throw new Error('Tab from Aa does not reach High contrast');
+  await p.keyboard.press('Space');
+  if ((await p.evaluate(() => document.documentElement.dataset.theme)) !== 'contrast') throw new Error('High contrast did not switch the theme');
+  await p.keyboard.press('Space');
+  await p.keyboard.press('Escape');
+  if ((await aa.getAttribute('aria-expanded')) !== 'false' || !(await aa.evaluate((b) => b === document.activeElement))) throw new Error('Escape did not close Aa and return focus');
+  // The sound button shows the hero toggle's state.
+  if ((await p.locator('.nav-sound').getAttribute('aria-pressed')) !== 'false') throw new Error('bar sound button not off by default');
+  // Transparent over the hero, solid after it.
+  const barAt = (y) =>
+    p.evaluate(async (y) => {
+      window.scrollTo(0, y);
+      await new Promise((r) => setTimeout(r, 400));
+      const h = document.querySelector('.site-header');
+      return { over: h.hasAttribute('data-over-hero'), bg: Number(getComputedStyle(h, '::before').opacity) };
+    }, y);
+  const top = await barAt(0);
+  const after = await barAt(await p.evaluate(() => document.querySelector('.home-hero').getBoundingClientRect().height + 50));
+  if (!top.over || top.bg > 0.05) throw new Error(`bar not transparent over the hero ${JSON.stringify(top)}`);
+  if (after.over || after.bg < 0.95) throw new Error(`bar not solid after the hero ${JSON.stringify(after)}`);
+  // scroll-padding-top is at least the bar's height.
+  const pad = await p.evaluate(() => ({ pad: parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop), bar: document.querySelector('.site-header').getBoundingClientRect().height }));
+  if (!(pad.pad >= pad.bar)) throw new Error(`scroll-padding-top ${pad.pad} is less than the bar's ${pad.bar} px`);
+  // No heading sits under the bar at any story position.
+  const covered = [];
+  for (const a of ['hero', 'tty', 'phone', 'cups', 'leave', 'project', 'try']) {
+    await scrollToAnchor(p, a);
+    const hit = await p.evaluate(() => {
+      const bar = document.querySelector('.site-header').getBoundingClientRect().bottom;
+      const shown = (el) => {
+        for (let e = el; e; e = e.parentElement) if (Number(getComputedStyle(e).opacity) < 0.05) return false;
+        return !!el.offsetParent;
+      };
+      return [...document.querySelectorAll('main h1, main h2, main h3')]
+        .filter((h) => shown(h))
+        .filter((h) => {
+          const r = h.getBoundingClientRect();
+          return r.bottom > 0 && r.top < bar - 0.5;
+        })
+        .map((h) => h.textContent.trim());
+    });
+    if (hit.length) covered.push(`${a}: ${hit.join(', ')}`);
+  }
+  if (covered.length) throw new Error(`headings under the bar: ${covered.join('; ')}`);
+  // Other pages: the same bar without the sound button.
+  await p.goto(`${base}/live`, { waitUntil: 'load' });
+  await p.getByRole('heading', { level: 1 }).waitFor({ timeout: 10000 });
+  if (await p.locator('.site-header .nav-sound').count()) throw new Error('a sound button in the bar on /live');
+  if ((await nav.getByRole('link', { name: 'Answer a call', exact: true }).getAttribute('aria-current')) !== 'page') throw new Error('/live is not marked as the current page');
+  await p.close();
+  return 'links and More group ok; More and Aa open by keyboard, Escape closes and returns focus; High contrast toggles; transparent over the hero, solid after; scroll-padding covers the bar; no heading under the bar at 7 story positions; no sound button on /live';
 });
 
 await check('home-375', async () => {

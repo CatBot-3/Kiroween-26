@@ -247,7 +247,6 @@ export function Simulator({ scene, sounds, gl, mux }: SimulatorProps) {
         ref={areaRef}
         className="slot sim-area"
         data-slot="try"
-        data-anchor="try"
         role="group"
         aria-label={`TTY simulator. ${on ? 'The TTY is on.' : 'The TTY is off; the first key turns it on.'} Click or tap its keys, or type while it has focus: each letter is sent as TTY tones.`}
         aria-describedby="sim-help"

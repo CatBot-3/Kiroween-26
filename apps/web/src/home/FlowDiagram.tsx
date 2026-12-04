@@ -56,9 +56,10 @@ function NodeHead({ id, n, title, sub }: { id: string; n: number; title: string;
   );
 }
 
-function Wire({ live }: { live: boolean }) {
+/** `anchor`: a story anchor (site-flow SF-3.4) placed on the wire, between two nodes. */
+function Wire({ live, anchor }: { live: boolean; anchor?: string }) {
   return (
-    <div className={`flow-wire${live ? ' live' : ''}`} aria-hidden="true">
+    <div className={`flow-wire${live ? ' live' : ''}`} data-anchor={anchor} aria-hidden="true">
       <span className="wire-line" />
     </div>
   );
@@ -220,9 +221,9 @@ export const FlowDiagram = forwardRef<FlowPlayer, FlowDiagramProps>(function Flo
           </p>
         )}
       </section>
-      <Wire live={playing} />
+      <Wire live={playing} anchor="phone" />
 
-      <section className="flow-node node-baudot" data-anchor="phone" aria-labelledby="node-baudot-h">
+      <section className="flow-node node-baudot" aria-labelledby="node-baudot-h">
         <NodeHead id="node-baudot-h" n={2} title="Baudot" sub="5 bits per character" />
                 <ol className="baudot-cells mono" aria-label="Baudot codes, in sending order">
           {flow.chars.map((c, ci) =>
@@ -287,9 +288,11 @@ export const FlowDiagram = forwardRef<FlowPlayer, FlowDiagramProps>(function Flo
           </div>
         )}
       </section>
-      <Wire live={playing} />
+      {/* The handset lands in the cups when this wire reaches the middle of the window, so the
+          Tones node above it is still in full view below the bar (site-polish SP-1.6). */}
+      <Wire live={playing} anchor="cups" />
 
-      <section className="flow-node node-cups" data-anchor="cups" aria-labelledby="node-cups-h">
+      <section className="flow-node node-cups" aria-labelledby="node-cups-h">
         <NodeHead id="node-cups-h" n={4} title="Cups and handset" sub="sound, not wires" />
                 <div className="cups-row">
           <svg className={`cups-art${playing ? ' live' : ''}`} viewBox="0 0 220 96" aria-hidden="true">

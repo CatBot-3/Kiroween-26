@@ -27,12 +27,13 @@
 /* 0. Hero */
 .home-hero {
   position: relative;
-  min-height: calc(100vh - 3.4rem);
-  min-height: calc(100svh - 3.4rem);
+  min-height: 100vh;
+  min-height: 100svh;
   display: grid;
   align-content: center;
   justify-items: center;
-  padding: 2rem 1rem 3rem;
+  /* The hero starts under the transparent bar; its content starts below it. */
+  padding: calc(var(--bar-h) + 1.5rem) 1rem 3rem;
   text-align: center;
 }
 .hero-title {
@@ -145,7 +146,7 @@
 
 /* Section 2: the window, the 1-2-3 steps and the cases (SF-5). */
 .cases { position: relative; z-index: 2; width: 100%; max-width: 40rem; }
-.cases-stage { position: sticky; top: 4.6rem; display: grid; gap: 1rem; padding-bottom: 1rem; }
+.cases-stage { position: sticky; top: calc(var(--bar-h) + 1rem); display: grid; gap: 1rem; padding-bottom: 1rem; }
 .case-spacer { height: 62vh; }
 .case-spacer:last-child { height: 40vh; }
 .case-window {
@@ -186,11 +187,12 @@
 .case-list .case-window { margin-bottom: 0.9rem; }
 .case-list .case-body { height: auto; }
 
-/* 3. Try this project */
-.home-try { align-content: start; padding-top: 6rem; }
+/* 3. Try this project. The try pose is reached when the section's top meets the bar, so the
+   title, the TTY and the call button are all in view below it (SP-1.6). */
+.home-try { align-content: start; padding-top: 2.5rem; }
 .try-title {
   position: relative; z-index: 2;
-  font-size: clamp(2rem, 7.5vw, 6rem) !important;
+  font-size: clamp(2rem, 5.5vw, 4.5rem) !important;
   line-height: 1; text-transform: uppercase; text-align: center; margin: 0;
 }
 .try-grid {
@@ -207,7 +209,8 @@
 .simulator { position: relative; display: grid; gap: 0.6rem; min-width: 0; }
 .simulator > :not(.sim-area) { position: relative; z-index: 2; }
 .slot.sim-area {
-  width: 100%; height: min(62vh, 560px); pointer-events: auto; touch-action: pan-y;
+  width: 100%; height: min(calc(100vh - var(--bar-h) - 16rem), 560px); min-height: 280px;
+  pointer-events: auto; touch-action: pan-y;
   border-radius: 14px; outline-offset: 4px;
 }
 .sim-area:focus-visible { outline: 3px solid var(--focus); box-shadow: 0 0 0 9px color-mix(in srgb, var(--focus) 16%, transparent); }
@@ -237,10 +240,12 @@
 .home-hero .slot { position: absolute; z-index: 1; left: 50%; transform: translateX(-50%); top: 2%; bottom: -4%; width: min(84vw, 1040px); }
 .pair-end { position: absolute; left: 0; bottom: 35vh; width: 1px; height: 1px; }
 .hero-end { position: absolute; left: 0; bottom: 0; width: 1px; height: 1px; }
-.pair-marker { position: absolute; left: 0; top: calc(50vh - 3.4rem); width: 1px; height: 1px; }
+/* Reached when the element's top meets the bar (the centre of a marker 50vh - bar below it is
+   then at the middle of the window). */
+.pair-marker, .try-marker { position: absolute; left: 0; top: calc(50vh - var(--bar-h)); width: 1px; height: 1px; }
 .story-pair { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 .story-pair .slot-col { grid-row: 1; }
-.story-pair .slot { position: sticky; top: 3.4rem; height: calc(100vh - 3.4rem); }
+.story-pair .slot { position: sticky; top: var(--bar-h); height: calc(100vh - var(--bar-h)); }
 .story-left .slot-col { grid-column: 1; }
 .story-left .story-text { grid-column: 2; }
 .story-right .slot-col { grid-column: 2; }

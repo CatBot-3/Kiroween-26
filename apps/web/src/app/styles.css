@@ -81,81 +81,103 @@ fieldset { border: 2px solid var(--line); border-radius: 6px; padding: 0.4rem 0.
 legend { padding: 0 0.3rem; }
 textarea, input[type='text'] { width: 100%; }
 
-/* Site nav (site-flow SF-7): a small bar that stays at the top of every page. Below 980 px the
-   links and settings fold into the Menu button. */
-html { scroll-padding-top: 4.5rem; }
+/* Top bar (site-polish SP-1). TopBar writes the bar's measured height to --bar-h, used for
+   scroll-padding-top and every sticky offset, so nothing sits under the bar. */
+:root { --bar-h: 3.75rem; }
+html { scroll-padding-top: calc(var(--bar-h) + 0.75rem); }
 .site-header {
   position: sticky; top: 0; z-index: 50;
-  display: flex; align-items: center; gap: 0.5rem 1.25rem;
-  padding: 0.35rem 1rem; min-height: 3.4rem;
-  border-bottom: 1px solid var(--line);
-  /* Nearly opaque and no backdrop blur: a blur repaints the bar on every frame of every page. */
-  background: color-mix(in srgb, var(--bg) 95%, transparent);
+  display: flex; align-items: center; gap: 0.5rem 1.75rem;
+  min-height: 3.75rem; padding: 0.45rem clamp(0.75rem, 3vw, 2rem);
 }
-[data-theme='contrast'] .site-header { background: #000; border-bottom-width: 2px; }
-.brand { font-weight: 700; font-size: 1.15rem; text-decoration: none; text-shadow: var(--glow); letter-spacing: 0.04em; margin-right: auto; }
-.site-menu { display: flex; align-items: center; gap: 0.5rem 1.25rem; }
-.nav ul { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; list-style: none; margin: 0; padding: 0; }
-.nav a { text-decoration: none; padding: 0.2rem 0.1rem; border-bottom: 3px solid transparent; }
-.nav a[aria-current='page'] { border-bottom-color: var(--fg); font-weight: 700; }
-.settings { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
-.site-header button { min-height: 40px; padding: 0.25rem 0.7rem; font-size: 0.9rem; }
-.site-header .size-picker { padding: 0 0.5rem; }
+/* The solid background is a layer of its own, so it can fade out over the home page's hero
+   (opacity only). No backdrop blur: a blur repaints the bar on every frame. */
+.site-header::before {
+  content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: var(--bg); border-bottom: 1px solid var(--line);
+  transition: opacity 0.25s ease;
+}
+.site-header[data-over-hero]::before { opacity: 0; }
+[data-theme='contrast'] .site-header::before { background: #000; border-bottom: 2px solid #fff; }
+.brand {
+  font-weight: 700; font-size: 1.15rem; letter-spacing: 0.04em; text-decoration: none; color: var(--fg);
+  min-height: 44px; display: inline-flex; align-items: center;
+}
+.site-menu-wrap { display: flex; align-items: center; flex: 1 1 auto; min-width: 0; }
+.site-menu { display: flex; align-items: center; }
 .menu-button { display: none !important; }
+.nav-list { display: flex; align-items: center; gap: 0.25rem 1.6rem; list-style: none; margin: 0; padding: 0; }
+.nav a, .more-button {
+  display: inline-flex; align-items: center; gap: 0.3rem; min-height: 44px; padding: 0 0.1rem;
+  color: var(--fg); text-decoration: none; font: inherit; font-size: 1rem; white-space: nowrap;
+  background: none; border: 0; border-bottom: 2px solid transparent; border-radius: 0;
+}
+.nav a:hover, .more-button:hover:not(:disabled) { color: var(--accent); border-color: transparent; }
+.nav a[aria-current='page'], .more-button[data-active] { color: var(--accent); border-bottom-color: var(--accent); }
+.more-button[aria-expanded='true'] .chevron { transform: rotate(180deg); }
+.chevron { transition: transform 0.2s ease; }
+.nav-more { position: relative; }
+.more-list, .popover {
+  display: none; position: absolute; top: calc(100% + 0.4rem); z-index: 2;
+  list-style: none; margin: 0; padding: 0.5rem;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55);
+}
+.more-list { left: -0.75rem; min-width: 15rem; }
+.nav-more[data-open='true'] .more-list { display: grid; }
+.more-list a { display: flex; padding: 0.35rem 0.75rem; border-radius: 8px; border-bottom: 0; }
+.more-list a[aria-current='page'] { border-bottom: 0; box-shadow: inset 3px 0 0 var(--accent); }
+.bar-tools { display: flex; align-items: center; gap: 0.5rem; margin-left: auto; }
+.nav-sound, .aa-button {
+  width: 44px; height: 44px; min-height: 44px; padding: 0; justify-content: center;
+  background: transparent; border: 1px solid var(--line); border-radius: 10px;
+}
+.nav-sound .sound-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.nav-sound[aria-pressed='true'] { background: transparent; color: var(--accent); border-color: var(--accent); }
+.aa-button { font-family: Georgia, 'Times New Roman', serif; font-size: 1.05rem; font-weight: 700; }
+.aa-button[aria-expanded='true'] { color: var(--accent); border-color: var(--accent); }
+.aa { position: relative; }
+.popover { right: 0; width: max-content; max-width: calc(100vw - 1.5rem); padding: 1rem; }
+.aa[data-open='true'] .popover { display: block; }
+.aa-popover .settings { display: grid; gap: 0.9rem; justify-items: start; }
+.aa-popover .size-picker { border: 0; padding: 0; margin: 0; display: flex; gap: 0.9rem; align-items: center; }
+.aa-popover .size-picker legend { float: left; margin-right: 0.6rem; padding: 0; font-size: 0.95rem; color: var(--muted); }
 .sound-icon { flex-shrink: 0; }
 .sound-toggle { white-space: nowrap; }
-/* On a phone the nav's copy of the toggle shows only its icon; its name stays "Sound on". The
-   bar's own three items keep 18 px at every text size so the bar fits 375 px; the menu's
-   links and the page text still follow the text size. */
+.site-header button { font-size: 0.95rem; }
+/* Folded (TopBar sets data-fold when the links do not fit): every link in one Menu panel. */
+.site-header[data-fold] .menu-button { display: inline-flex !important; min-height: 44px; padding: 0.25rem 0.75rem; }
+.site-header[data-fold] .site-menu-wrap { flex: 0 1 auto; }
+.site-header[data-fold] .site-menu {
+  display: none; position: absolute; left: 0; right: 0; top: 100%;
+  padding: 0.75rem clamp(0.75rem, 3vw, 2rem) 1.25rem;
+  background: var(--bg); border-bottom: 1px solid var(--line);
+  max-height: calc(100vh - var(--bar-h)); overflow-y: auto;
+}
+[data-theme='contrast'] .site-header[data-fold] .site-menu { background: #000; border-bottom: 2px solid #fff; }
+.site-header[data-fold] .site-menu[data-open='true'] { display: block; }
+.site-header[data-fold] .nav-list { flex-direction: column; align-items: stretch; gap: 0; font-size: 1.1rem; }
+.site-header[data-fold] .nav a { font-size: 1.1rem; width: 100%; }
+.site-header[data-fold] .more-button { display: none; }
+.site-header[data-fold] .more-list { display: grid; position: static; min-width: 0; padding: 0; background: none; border: 0; box-shadow: none; }
+.site-header[data-fold] .more-list a { padding: 0 0.1rem; }
+/* On a phone the bar's own items keep 18 px at every text size, so the bar fits 375 px; the
+   menu's links and the page text still follow the text size. */
 @media (max-width: 599px) {
-  .nav-sound .sound-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-  .site-header { gap: 0.5rem; padding: 0.35rem 0.75rem; }
-  .site-header > .brand, .site-header > .menu-button, .site-header > .nav-sound { font-size: 18px; }
-}
-@media (max-width: 979px) {
-  .menu-button { display: inline-flex !important; }
-  .site-menu {
-    display: none; position: absolute; left: 0; right: 0; top: 100%;
-    flex-direction: column; align-items: flex-start; gap: 1rem;
-    padding: 1rem; background: var(--bg); border-bottom: 2px solid var(--line);
-    max-height: calc(100vh - 3.4rem); overflow-y: auto;
-  }
-  .site-menu[data-open='true'] { display: flex; }
-  .nav ul { flex-direction: column; gap: 0.6rem; font-size: 1.1rem; }
-}
-/* Larger text needs more room for the inline nav: fold it sooner. */
-@media (max-width: 1279px) {
-  [data-size='m'] .menu-button, [data-size='l'] .menu-button { display: inline-flex !important; }
-  [data-size='m'] .site-menu, [data-size='l'] .site-menu {
-    display: none; position: absolute; left: 0; right: 0; top: 100%;
-    flex-direction: column; align-items: flex-start; gap: 1rem;
-    padding: 1rem; background: var(--bg); border-bottom: 2px solid var(--line);
-    max-height: calc(100vh - 3.4rem); overflow-y: auto;
-  }
-  [data-size='m'] .site-menu[data-open='true'], [data-size='l'] .site-menu[data-open='true'] { display: flex; }
-  [data-size='m'] .nav ul, [data-size='l'] .nav ul { flex-direction: column; gap: 0.6rem; font-size: 1.1rem; }
-}
-@media (max-width: 1599px) {
-  [data-size='l'] .menu-button { display: inline-flex !important; }
-  [data-size='l'] .site-menu {
-    display: none; position: absolute; left: 0; right: 0; top: 100%;
-    flex-direction: column; align-items: flex-start; gap: 1rem;
-    padding: 1rem; background: var(--bg); border-bottom: 2px solid var(--line);
-    max-height: calc(100vh - 3.4rem); overflow-y: auto;
-  }
-  [data-size='l'] .site-menu[data-open='true'] { display: flex; }
-  [data-size='l'] .nav ul { flex-direction: column; gap: 0.6rem; font-size: 1.1rem; }
+  .site-header { gap: 0.5rem; }
+  .site-header > .brand, .site-header .menu-button, .site-header .bar-tools > button, .site-header .aa-button { font-size: 18px; }
 }
 .size-picker { display: flex; gap: 0.4rem; align-items: center; padding: 0 0.6rem; }
 .size-picker legend { font-size: 0.8rem; }
-.size-picker label { display: inline-flex; align-items: center; gap: 0.15rem; cursor: pointer; }
+.size-picker label { display: inline-flex; align-items: center; gap: 0.25rem; cursor: pointer; min-height: 44px; }
 .size-sample.size-s { font-size: 0.8rem; }
 .size-sample.size-m { font-size: 1rem; }
 .size-sample.size-l { font-size: 1.25rem; }
 
 main { padding: 1rem; max-width: 72rem; margin: 0 auto; }
 main:focus { outline: none; }
-main.home-main { max-width: none; padding: 0; }
+/* The home page starts under the bar, which is transparent over the hero (SP-1.5). */
+main.home-main { max-width: none; padding: 0; margin-top: calc(-1 * var(--bar-h)); }
 .site-footer { position: relative; z-index: 2; border-top: 2px solid var(--line); padding: 1.5rem 1rem 2rem; color: var(--muted); font-size: 1rem; background: var(--bg); }
 .site-footer > * { max-width: 72rem; margin-left: auto; margin-right: auto; }
 .site-footer p { margin-top: 0; }

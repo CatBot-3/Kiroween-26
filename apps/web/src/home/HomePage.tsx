@@ -134,6 +134,7 @@ function WhatThisIs({ reducedMotion }: { reducedMotion: boolean }) {
 function TryIt({ scene, sounds, gl, mux }: { scene: TtyScene | null; sounds: DeviceSounds; gl: boolean; mux: VisualMux }) {
   return (
     <section id="try" className="home-section home-try" aria-labelledby="try-title">
+      <span className="try-marker" data-anchor="try" aria-hidden="true" />
       <h2 id="try-title" className="try-title">
         Try this project
       </h2>
@@ -146,7 +147,7 @@ function TryIt({ scene, sounds, gl, mux }: { scene: TtyScene | null; sounds: Dev
             pages.
           </p>
         </div>
-        <Suspense fallback={<div className="simulator"><div className="slot sim-area" data-slot="try" data-anchor="try" aria-hidden="true" /></div>}>
+        <Suspense fallback={<div className="simulator"><div className="slot sim-area" data-slot="try" aria-hidden="true" /></div>}>
           <Simulator scene={scene} sounds={sounds} gl={gl} mux={mux} />
         </Suspense>
         <div className="try-side">

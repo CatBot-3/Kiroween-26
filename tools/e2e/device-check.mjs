@@ -249,13 +249,20 @@ await check('device-lazy', async () => {
   if (await p.evaluate(() => '__THREE__' in window)) throw new Error('three.js loaded on /decode');
   const nav = p.getByRole('navigation', { name: 'Main' });
   const visited = ['/decode'];
-  for (const name of ['Decode', 'Live', 'TTY', 'Lab']) {
+  // site-polish SP-1.1: the bar's links were renamed (Decode -> Decode a recording, Live -> Answer a
+  // call, TTY -> Virtual TTY) and three of them moved into its More menu, which is opened first.
+  const MORE = new Set(['Decode a recording', 'Virtual TTY', 'Lab']);
+  const open = async (name) => {
+    if (MORE.has(name)) await nav.getByRole('button', { name: 'More' }).click();
     await nav.getByRole('link', { name, exact: true }).click();
+  };
+  for (const name of ['Decode a recording', 'Answer a call', 'Virtual TTY', 'Lab']) {
+    await open(name);
     await p.waitForTimeout(800);
     visited.push(new URL(p.url()).pathname);
     if (await p.evaluate(() => '__THREE__' in window)) throw new Error(`three.js loaded on ${p.url()}`);
   }
-  await nav.getByRole('link', { name: 'TTY', exact: true }).click();
+  await open('Virtual TTY');
   await p.getByRole('link', { name: 'See one in 3D' }).click();
   await p.waitForSelector('.device3d canvas', { timeout: 20000 });
   const rev = await p.evaluate(() => window.__THREE__);
