@@ -49,6 +49,7 @@ export {
   isConfirmation,
   checkProposal,
   findErrandIntent,
+  mentionsContact,
   errandStep,
   initialErrandState,
   type Contact,

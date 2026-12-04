@@ -208,6 +208,16 @@ export function findErrandIntent(raw: string, repaired: string, contacts: readon
   return { kind: 'unknown', name: w, text: rest(i + 1) };
 }
 
+/**
+ * True when a saved name or label appears as words in any of the texts. The bridge holds a
+ * model's reply text for such turns, because the model may write text before its tool call.
+ */
+export function mentionsContact(contacts: readonly Contact[], ...texts: string[]): boolean {
+  const toks = texts.map((t) => t.toUpperCase().split(/\s+/).map(bare).filter(Boolean));
+  const phrases = contacts.flatMap((c) => [c.name, ...(c.label ? [c.label] : [])]).map((x) => x.split(' ').map(bare));
+  return toks.some((ws) => phrases.some((ph) => ws.some((_, i) => ph.every((w, k) => ws[i + k] === w))));
+}
+
 // ---------------------------------------------------------------------------------------------
 // Confirmation state machine (browser, LB-11.1 to LB-11.4, LB-11.7)
 

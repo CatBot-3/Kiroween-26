@@ -3,6 +3,7 @@ import type { MediumRequest } from '@ghostline/medium';
 import { loadConfig } from '../config.ts';
 import { mergeEnv } from '../envFile.ts';
 import { configProblems, makeProvider } from './index.ts';
+import type { ProviderItem } from './types.ts';
 
 const req: MediumRequest = { mode: 'assistant', task: 'reply', history: [], turn: { raw: 'HI GA', confidence: [1, 1, 1, 1, 1], candidates: [] } };
 
@@ -25,9 +26,9 @@ function fakeFetch(sse: string, status = 200) {
   return { f: f as unknown as typeof fetch, calls };
 }
 
-const collect = async (it: AsyncIterable<string>) => {
+const collect = async (it: AsyncIterable<ProviderItem>) => {
   let s = '';
-  for await (const t of it) s += t;
+  for await (const t of it) if (typeof t === 'string') s += t;
   return s;
 };
 const run = (p: ReturnType<typeof makeProvider>) =>
