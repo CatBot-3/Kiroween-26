@@ -35,3 +35,16 @@
   - _Requirements: LB-10.8, LB-10.9, RD-8.5_
 - [ ] 16. Deploy to DigitalOcean App Platform from `.do/app.yaml` (decision 18) and run the post-deploy checklist in `docs/DEPLOY.md`; `CLIENT_IP_HEADER` for the platform's client-address header
   - _Requirements: LB-10.1, LB-10.8, LB-10.9, RD-8.5_
+- [ ] 17. Errands in Assistant mode (LB-11, decision 21; design "Errands"). Tasks 17.1 to 17.4 are the mock path the public demo uses: merge-ready by 10:00 AM Eastern on 2026-12-04, merged by 10:30. Task 17.5 merges separately, by 11:30, if it is green. Commit after each green sub-task. Lane `errands` (`docs/prompts/2026-12-04-parallel-lanes.md`): no changes to `packages/modem`, `packages/channel` or `lab/`, and no new dependencies
+  - [ ] 17.1 `packages/medium/src/errands.ts`: contacts check, rules parser `findErrandIntent`, `checkProposal`, fixed texts, `isConfirmation`, state machine `errandStep`; `protocol.ts`: `contacts` field (Assistant mode only) and the `errand` event; example tests and properties P-R1 to P-R4
+    - _Requirements: LB-11.1, LB-11.2, LB-11.3, LB-11.4, LB-11.7, LB-1, LB-10.1_
+  - [ ] 17.2 `apps/bridge`: a provider stream item may carry an action; mock rules in Assistant mode with contacts; the pipeline turns an action into `errand` + `done` after the guardrails; tests: event order, no errand in other modes or without contacts, unknown name, guardrail first, contacts validation, no names or message text in logs, the same request twice gives the same events
+    - _Requirements: LB-11.3, LB-11.4, LB-11.6, LB-11.8_
+  - [ ] 17.3 `apps/web/src/medium`: `useErrands`, `processTurn` wiring, Contacts panel with ANNA (DAUGHTER), errand status line, Simulated recipient panel with reply, banner wording, **Simulate an errand call**; tests with a fake client and line
+    - _Requirements: LB-11.1, LB-11.2, LB-11.3, LB-11.4, LB-11.5, LB-11.7, LB-11.8_
+  - [ ] 17.4 `tools/e2e/errand-check.mjs` (new file, base URL as first argument, check `medium-errand`), run against the preview on 4175 with the bridge on 8788; then the merge-ready check: `git merge main`, frozen install, typecheck, test, build, every smoke check plus `medium-errand`
+    - _Requirements: LB-11.1, LB-11.2, LB-11.5, LB-2_
+  - [ ] 17.5 Real-provider action as chosen at review (design "Real model"): `prompts/v1/system-errands.md`, plus option A (the `ACTION` line parser) or option B (tool calling in the adapters); tests with recorded outputs; one live run only if the owner supplies a key
+    - _Requirements: LB-11.6, LB-11.7, LB-10.2_
+  - [ ] 17.6 Not errands; the owner accepts or drops it at review. (a) LB-7.1 and LB-7.6 (amendment of 2026-12-03, no task yet): `/medium` opens in Auto-attendant with a fictional clinic booking profile and a simulated booking caller, and shows the LB-7.6 sentence. (b) The race in WORKLOG row 42: the existing Simulate buttons wait until the disclosure is queued. The existing `medium` check passes in either default mode, because it checks the repaired text and the reply shape only
+    - _Requirements: LB-7.1, LB-7.6, LB-7.3_
