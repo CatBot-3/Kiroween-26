@@ -32,6 +32,14 @@ describe('HomePage (site-flow SF-1, SF-5, SF-9)', () => {
     expect(container.textContent).not.toMatch(/\d{3}[-. ]\d{3}[-. ]\d{4}/);
   });
 
+  it('without WebGL the simulator falls back as T3-4.1 says (SF-6.6)', () => {
+    render(<HomePage />);
+    expect(screen.getByText(/needs WebGL/).querySelector('a')?.getAttribute('href')).toBe('/tty');
+    expect(screen.getByRole('button', { name: 'Simulate incoming call' })).toBeTruthy();
+    expect(screen.queryByRole('checkbox', { name: /type the replies/ })).toBeNull();
+    expect(screen.getByRole('group', { name: 'Status lights' }).textContent).toMatch(/Power off/);
+  });
+
   it('starts with sound off; the toggle shows its state', () => {
     render(<HomePage />);
     const t = screen.getByRole('button', { name: 'Sound on' });

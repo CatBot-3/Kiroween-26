@@ -38,6 +38,17 @@ const newPage = async (opts = { viewport: { width: 1280, height: 800 } }) => {
 };
 const ROUTES = ['/live', '/medium', '/tty', '/device', '/decode', '/lab'];
 
+/** Scroll so that an anchor's centre sits at the middle of the window; returns the stage's pose. */
+const scrollToAnchor = async (p, name) => {
+  await p.evaluate((name) => {
+    const el = document.querySelector(`[data-anchor="${name}"]`);
+    const r = el.getBoundingClientRect();
+    window.scrollTo(0, Math.round(scrollY + r.top + r.height / 2 - innerHeight / 2 + 2));
+  }, name);
+  await p.waitForTimeout(350);
+  return p.evaluate(() => ({ pose: document.querySelector('.stage')?.dataset.pose, progress: Number(document.querySelector('.stage')?.dataset.progress) }));
+};
+
 await check('home-sections', async () => {
   const p = await newPage();
   await p.goto(`${base}/`, { waitUntil: 'load' });
@@ -104,6 +115,22 @@ await check('home-375', async () => {
       .filter((s) => s < 18),
   );
   if (small.length) throw new Error(`${small.length} paragraphs below 18 px`);
+  // SF-6.7: a tapped 3D key types.
+  await p.goto(`${base}/?debug`, { waitUntil: 'load' });
+  await p.waitForFunction(() => !!window.__homeStage, null, { timeout: 20000 });
+  await scrollToAnchor(p, 'try');
+  await p.waitForTimeout(500);
+  const pt = await p.evaluate(() => {
+    const s = window.__homeStage;
+    const V = s.camera.position.constructor;
+    const v = s.model.keys.get('H').mesh.getWorldPosition(new V());
+    v.y += 4;
+    const q = s.project(v);
+    return { x: q.x, y: q.y };
+  });
+  await p.touchscreen.tap(pt.x, pt.y);
+  await p.waitForFunction(() => /h/.test(document.querySelector('ol[aria-label=Paper]')?.textContent ?? ''), null, { timeout: 5000 });
+  if ((await p.evaluate(() => document.documentElement.scrollWidth)) > 375) throw new Error('sideways scroll after typing');
   // The menu holds the nav on a phone.
   await p.getByRole('button', { name: 'Menu' }).tap();
   await p.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Lab', exact: true }).waitFor({ state: 'visible', timeout: 2000 });
@@ -117,19 +144,8 @@ await check('home-375', async () => {
     pages.push(r);
   }
   await p.close();
-  return `no sideways scroll on / at 6 scroll points or on ${pages.join(', ')}; paragraphs >= 18 px; menu opens the nav`;
+  return `no sideways scroll on / at 6 scroll points or on ${pages.join(', ')}; paragraphs >= 18 px; a tapped 3D key types; menu opens the nav`;
 });
-
-/** Scroll so that an anchor's centre sits at the middle of the window; returns the stage's pose. */
-const scrollToAnchor = async (p, name) => {
-  await p.evaluate((name) => {
-    const el = document.querySelector(`[data-anchor="${name}"]`);
-    const r = el.getBoundingClientRect();
-    window.scrollTo(0, Math.round(scrollY + r.top + r.height / 2 - innerHeight / 2 + 2));
-  }, name);
-  await p.waitForTimeout(350);
-  return p.evaluate(() => ({ pose: document.querySelector('.stage')?.dataset.pose, progress: Number(document.querySelector('.stage')?.dataset.progress) }));
-};
 
 await check('home-lazy', async () => {
   // SF-3.2 and tty-3d T3-4.2 as amended: three.js loads on / only after the hero heading is in the page.
@@ -197,6 +213,124 @@ await check('home-reduced-motion', async () => {
   return seen.join(' ');
 });
 
+/** Counts audio contexts and started sources (every sound the page plays starts one). */
+const countAudio = () => {
+  window.__audio = { contexts: 0, starts: 0 };
+  const AC = window.AudioContext;
+  window.AudioContext = class extends AC {
+    constructor(...a) {
+      super(...a);
+      window.__audio.contexts++;
+    }
+  };
+  // AudioBufferSourceNode declares its own start(), so both prototypes are wrapped.
+  for (const proto of [AudioScheduledSourceNode.prototype, AudioBufferSourceNode.prototype]) {
+    const start = proto.start;
+    proto.start = function (...a) {
+      window.__audio.starts++;
+      return start.apply(this, a);
+    };
+  }
+};
+const paperText = (p) => p.evaluate(() => document.querySelector('ol[aria-label=Paper]')?.textContent ?? '');
+/** Record every 3D key press (debug handle). */
+const recordKeys = (p) =>
+  p.evaluate(() => {
+    const s = window.__homeStage;
+    const orig = s.pressKey.bind(s);
+    window.__pressed = [];
+    s.pressKey = (id, o) => {
+      window.__pressed.push(id);
+      return orig(id, o);
+    };
+  });
+
+await check('home-sound', async () => {
+  // SF-2.1, SF-2.2: no audio context and no sound while scrolling the whole page before Sound on.
+  const p = await newPage();
+  await p.addInitScript(countAudio);
+  await p.goto(`${base}/`, { waitUntil: 'load' });
+  await p.waitForSelector('.stage canvas', { timeout: 20000 });
+  await p.mouse.move(640, 400);
+  for (let i = 0; i < 120; i++) {
+    await p.mouse.wheel(0, 360);
+    await p.waitForTimeout(50);
+    if (await p.evaluate(() => scrollY + innerHeight >= document.documentElement.scrollHeight - 2)) break;
+  }
+  await p.waitForTimeout(1500);
+  const bottom = await p.evaluate(() => scrollY + innerHeight >= document.documentElement.scrollHeight - 2);
+  if (!bottom) throw new Error('did not reach the bottom of the page by scrolling');
+  const before = await p.evaluate(() => window.__audio);
+  if (before.contexts || before.starts) throw new Error(`sound before Sound on: ${JSON.stringify(before)}`);
+  // The hero toggle and the nav toggle show one state.
+  await p.evaluate(() => window.scrollTo(0, 0));
+  await p.waitForTimeout(300);
+  await p.locator('.hero-actions').getByRole('button', { name: 'Sound on' }).click();
+  const pressed = await p.getByRole('button', { name: 'Sound on' }).evaluateAll((els) => els.map((e) => e.getAttribute('aria-pressed')));
+  if (pressed.length < 2 || pressed.some((v) => v !== 'true')) throw new Error(`toggles after one press: ${pressed}`);
+  await p.close();
+  return `scrolled to the bottom with the wheel: 0 audio contexts, 0 sounds; both toggles pressed after Sound on`;
+});
+
+await check('home-sim', async () => {
+  // SF-6.1, SF-6.2, SF-2.5: the 3D TTY types on click and on keys with focus, never without focus.
+  const p = await newPage();
+  await p.addInitScript(countAudio);
+  await p.goto(`${base}/?debug`, { waitUntil: 'load' });
+  await p.waitForFunction(() => !!window.__homeStage, null, { timeout: 20000 });
+  await scrollToAnchor(p, 'try');
+  await p.waitForTimeout(400);
+  await recordKeys(p);
+  // Typing with the focus elsewhere sends nothing.
+  await p.getByRole('heading', { name: 'Try this project' }).click();
+  await p.keyboard.type('zq');
+  await p.waitForTimeout(500);
+  if ((await paperText(p)) !== '' || (await p.evaluate(() => window.__pressed.length))) throw new Error('typing outside the simulator reached it');
+  // A click on a 3D key types it.
+  const pt = await p.evaluate(() => {
+    const s = window.__homeStage;
+    const V = s.camera.position.constructor;
+    const v = s.model.keys.get('H').mesh.getWorldPosition(new V());
+    v.y += 4;
+    const q = s.project(v);
+    const r = s.renderer.domElement.getBoundingClientRect();
+    return { x: r.left + q.x, y: r.top + q.y };
+  });
+  await p.mouse.click(pt.x, pt.y);
+  await p.waitForFunction(() => /h/.test(document.querySelector('ol[aria-label=Paper]')?.textContent ?? ''), null, { timeout: 5000 });
+  // Typing while it has focus sends each character and moves its key.
+  await p.getByRole('group', { name: /^TTY simulator/ }).focus();
+  await p.keyboard.type('i ga');
+  await p.waitForFunction(() => /hi ga/.test(document.querySelector('ol[aria-label=Paper]')?.textContent ?? ''), null, { timeout: 8000 });
+  const keys = await p.evaluate(() => window.__pressed);
+  for (const k of ['H', 'I', 'G', 'A']) if (!keys.includes(k)) throw new Error(`3D key ${k} did not move (${keys.join(',')})`);
+  const status = await p.getByRole('group', { name: 'Status lights' }).textContent();
+  if (!/Power on/.test(status)) throw new Error('power light not on after typing');
+  // The visitor had not used the toggle, so their first key turned sound on.
+  const toggle = await p.locator('.nav-sound').getAttribute('aria-pressed');
+  const audio = await p.evaluate(() => window.__audio);
+  if (toggle !== 'true') throw new Error('sound toggle not on after typing in the simulator');
+  if (!audio.contexts) throw new Error('no audio after typing in the simulator');
+  await p.close();
+  return `focus elsewhere: nothing sent; click on 3D H typed h; focused typing "i ga"; keys ${keys.join('')}; toggle on; ${audio.starts} sounds started`;
+});
+
+await check('home-sim-call', async () => {
+  // SF-6.3: the simulated call works as on /device.
+  const p = await newPage();
+  await p.goto(`${base}/`, { waitUntil: 'load' });
+  await p.waitForSelector('.stage canvas', { timeout: 20000 });
+  await scrollToAnchor(p, 'try');
+  await p.getByRole('button', { name: 'Simulate incoming call' }).click();
+  await p.getByText('Ringing on').waitFor({ timeout: 3000 });
+  for (const w of ['APPOINTMENT ON FRIDAY GA', 'hi sam this is the clinic']) {
+    await p.waitForFunction((w) => (document.querySelector('ol[aria-label=Paper]')?.textContent ?? '').includes(w), w, { timeout: 60000 });
+  }
+  await p.getByRole('button', { name: 'Stop simulated call' }).click();
+  await p.close();
+  return 'rang, printed the caller and the scripted reply, stopped';
+});
+
 await check('home-nowebgl', async () => {
   // SF-3.6: without WebGL the same text, a still for each pose, no canvas, no three.js.
   const b = await chromium.launch({ executablePath: CHROME, headless: true, args: ['--autoplay-policy=no-user-gesture-required', '--disable-3d-apis', '--disable-webgl'] });
@@ -219,7 +353,15 @@ await check('home-nowebgl', async () => {
     }
     const h2 = await p.locator('main h2').count();
     if (h2 < 4) throw new Error('section text missing without WebGL');
-    return `no canvas, no three.js; ${stills.length} stills load; text intact`;
+    // SF-6.6 (T3-4.1): the simulated call still prints; typing points to /tty.
+    if (await p.getByRole('checkbox', { name: /type the replies/ }).count()) throw new Error('manual replies offered with no keyboard');
+    if ((await p.getByText('needs WebGL').locator('a').getAttribute('href')) !== '/tty') throw new Error('no link to /tty without WebGL');
+    await p.getByRole('button', { name: 'Simulate incoming call' }).click();
+    for (const w of ['APPOINTMENT ON FRIDAY GA', 'hi sam this is the clinic']) {
+      await p.waitForFunction((w) => (document.querySelector('ol[aria-label=Paper]')?.textContent ?? '').includes(w), w, { timeout: 60000 });
+    }
+    await p.getByRole('button', { name: 'Stop simulated call' }).click();
+    return `no canvas, no three.js; ${stills.length} stills load; text intact; the simulated call printed`;
   } finally {
     await b.close();
   }

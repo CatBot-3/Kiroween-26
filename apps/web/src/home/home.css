@@ -75,9 +75,33 @@
   font-size: clamp(2rem, 7.5vw, 6rem) !important;
   line-height: 1; text-transform: uppercase; text-align: center; margin: 0;
 }
-.try-paths { position: relative; z-index: 2; display: grid; gap: 1.25rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); width: 100%; max-width: 60rem; }
+.try-grid {
+  position: relative; z-index: 2; width: 100%; max-width: 88rem;
+  display: grid; gap: 1.5rem 2rem; align-items: start;
+  grid-template-columns: minmax(15rem, 1fr) minmax(0, 2.4fr) minmax(15rem, 1fr);
+}
+.try-intro, .try-side { position: relative; z-index: 2; }
+.try-intro { padding-top: 2rem; }
+.try-side { display: grid; gap: 1.25rem; padding-top: 2rem; }
+.try-buttons { display: grid; gap: 0.75rem; }
+.try-buttons .button { justify-content: center; }
 .try-path { background: var(--panel); border: 2px solid var(--line); border-radius: 10px; padding: 1rem 1.1rem; }
-.try-buttons { margin-top: 0.75rem; }
+.simulator { position: relative; display: grid; gap: 0.6rem; min-width: 0; }
+.simulator > :not(.sim-area) { position: relative; z-index: 2; }
+.slot.sim-area {
+  width: 100%; height: min(62vh, 560px); pointer-events: auto; touch-action: pan-y;
+  border-radius: 14px; outline-offset: 4px;
+}
+.sim-area:focus-visible { outline: 3px solid var(--focus); box-shadow: 0 0 0 9px color-mix(in srgb, var(--focus) 16%, transparent); }
+[data-gl='still'] .sim-area { height: auto; aspect-ratio: 16 / 10; }
+.sim-help { margin: 0; }
+.sim-display { color: var(--fg); white-space: pre; }
+.sim-status { margin: 0; min-height: 1.5em; }
+.sim-paper { max-height: 16rem; overflow-y: auto; }
+@media (max-width: 1099px) {
+  .try-grid { grid-template-columns: minmax(0, 1fr); max-width: 46rem; }
+  .try-intro, .try-side { padding-top: 0; }
+}
 
 /* The one 3D stage (SF-3): fixed behind the content, never takes input. */
 .stage { position: fixed; inset: 0; z-index: 1; pointer-events: none; }
@@ -99,8 +123,7 @@
 .story-right .story-text { grid-column: 1; }
 .story-text .home-section { justify-items: start; padding-left: 1.5rem; padding-right: 2rem; }
 .home-tty .flow-steps li { margin-bottom: 14vh; }
-.home-try .slot { width: min(94vw, 860px); height: min(60vh, 560px); }
-[data-gl='still'] .home-try .slot { height: auto; aspect-ratio: 16 / 10; }
+
 
 @media (max-width: 759px) {
   .story-pair { display: flex; flex-direction: column; }

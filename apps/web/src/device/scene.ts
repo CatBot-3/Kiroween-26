@@ -165,6 +165,7 @@ export class TtyScene {
   private stageView: StageView | null = null;
   private phoneDx = 0;
   private cursorEl: HTMLElement | null = null;
+  private pickHandler: ((p: Pick) => void) | null = null;
 
   constructor(host: HTMLElement, opts: { reducedMotion: boolean; sounds?: DeviceSounds | null; onPick?(p: Pick): void; onFrame?(): void; preserveDrawingBuffer?: boolean; stage?: boolean }) {
     this.host = host;
@@ -479,11 +480,12 @@ export class TtyScene {
    * Let an HTML element pick 3D parts with the pointer (the home page's simulator). Taps and
    * clicks pick as on the canvas; a drag over 5 px is never a click. Returns a detach function.
    */
-  attachPointer(el: HTMLElement): () => void {
+  attachPointer(el: HTMLElement, onPick?: (p: Pick) => void): () => void {
     const cancel = () => {
       this.down = null;
     };
     this.cursorEl = el;
+    this.pickHandler = onPick ?? null;
     el.addEventListener('pointerdown', this.onPointerDown);
     el.addEventListener('pointerup', this.onPointerUp);
     el.addEventListener('pointermove', this.onPointerMove);
@@ -493,7 +495,10 @@ export class TtyScene {
       el.removeEventListener('pointerup', this.onPointerUp);
       el.removeEventListener('pointermove', this.onPointerMove);
       el.removeEventListener('pointercancel', cancel);
-      if (this.cursorEl === el) this.cursorEl = null;
+      if (this.cursorEl === el) {
+        this.cursorEl = null;
+        this.pickHandler = null;
+      }
       el.style.cursor = '';
     };
   }
@@ -523,7 +528,7 @@ export class TtyScene {
     this.down = null;
     if (!d || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 5 || performance.now() - d.t > 700) return;
     const p = this.pickAt(e.clientX, e.clientY);
-    if (p) this.onPick?.(p);
+    if (p) (this.pickHandler ?? this.onPick)?.(p);
   };
 
   private hoverPending = false;

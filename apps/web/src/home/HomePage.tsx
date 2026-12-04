@@ -8,6 +8,7 @@ import { SoundToggle, useHomeSound } from './sound.tsx';
 import { hasWebGL, usePrefersReducedMotion } from './env.ts';
 import { POSES, type PoseName } from './story.ts';
 import type { StageProps } from './Stage.tsx';
+import { Simulator } from './Simulator.tsx';
 import './home.css';
 
 /** Box the 3D TTY is drawn in; without WebGL it holds a still of the pose (SF-3.6). */
@@ -166,21 +167,24 @@ function WhatThisIs() {
   );
 }
 
-function TryIt({ still }: { still: boolean }) {
+function TryIt({ scene, sounds, gl }: { scene: TtyScene | null; sounds: DeviceSounds; gl: boolean }) {
   return (
     <section id="try" className="home-section home-try" aria-labelledby="try-title">
       <h2 id="try-title" className="try-title">
         Try this project
       </h2>
-      <Slot name="try" anchor="try" still={still ? 'try' : null} />
-      <div className="try-paths">
-        <div className="try-path try-sim">
+      <div className="try-grid">
+        <div className="try-intro">
           <h3>No TTY? Try the web simulator</h3>
           <p>
-            A TTY that works in your browser: press its keys and each letter goes out as real TTY tones, or let a simulated
-            call come in. Open the <Link href="/device">3D TTY</Link> or the <Link href="/tty">virtual TTY</Link>.
+            This TTY works: press its keys, or select it and type, and each letter goes out as real TTY tones. Or let a
+            simulated call come in. More on the <Link href="/device">3D TTY</Link> and the <Link href="/tty">virtual TTY</Link>{' '}
+            pages.
           </p>
-          <div className="row try-buttons">
+        </div>
+        <Simulator scene={scene} sounds={sounds} gl={gl} />
+        <div className="try-side">
+          <div className="try-buttons">
             <Link className="button primary" href="/live">
               Answer a TTY call by voice
             </Link>
@@ -188,10 +192,10 @@ function TryIt({ still }: { still: boolean }) {
               Let an AI answer
             </Link>
           </div>
-        </div>
-        <div className="try-path try-have">
-          <h3>Have a TTY?</h3>
-          <p>A phone number for TTY users is planned; it is not live yet.</p>
+          <div className="try-path try-have">
+            <h3>Have a TTY?</h3>
+            <p>A phone number for TTY users is planned; it is not live yet.</p>
+          </div>
         </div>
       </div>
     </section>
@@ -215,7 +219,7 @@ export function HomePage() {
   }, []);
   const soundOn = useHomeSound();
   const [StageView, setStageView] = useState<ComponentType<StageProps> | null>(null);
-  const [, setScene] = useState<TtyScene | null>(null);
+  const [scene, setScene] = useState<TtyScene | null>(null);
 
   useEffect(() => {
     sounds.enabled = soundOn;
@@ -272,7 +276,7 @@ export function HomePage() {
           <Slot name="project" still={gl ? null : 'project'} markers={['project']} />
         </div>
       </div>
-      <TryIt still={!gl} />
+      <TryIt scene={scene} sounds={sounds} gl={gl} />
     </div>
   );
 }
