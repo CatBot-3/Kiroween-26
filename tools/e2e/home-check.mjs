@@ -1,0 +1,128 @@
+// Browser checks for the home page's scroll story (site-flow SF-10).
+// Needs a running dev server or preview build.
+//   node tools/e2e/home-check.mjs [baseUrl] [check names...]
+// Uses the locally installed Chrome or Edge through playwright-core (CHROME_PATH overrides).
+import { chromium } from 'playwright-core';
+import { existsSync } from 'node:fs';
+
+const base = process.argv[2] ?? 'http://localhost:5173';
+const only = new Set(process.argv.slice(3));
+const CHROME = [
+  process.env.CHROME_PATH,
+  'C:/Program Files/Google/Chrome/Application/chrome.exe',
+  '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+  '/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge',
+  '/usr/bin/google-chrome',
+].find((p) => p && existsSync(p));
+if (!CHROME) throw new Error('No Chrome or Edge found; set CHROME_PATH.');
+
+const results = [];
+const check = async (name, fn) => {
+  if (only.size && !only.has(name)) return;
+  const t = Date.now();
+  try {
+    const note = await fn();
+    results.push({ name, ok: true, ms: Date.now() - t, note });
+  } catch (e) {
+    results.push({ name, ok: false, ms: Date.now() - t, note: e instanceof Error ? e.message : String(e) });
+  }
+};
+
+const browser = await chromium.launch({ executablePath: CHROME, headless: true, args: ['--autoplay-policy=no-user-gesture-required'] });
+const errors = [];
+const newPage = async (opts = { viewport: { width: 1280, height: 800 } }) => {
+  const p = await browser.newPage(opts);
+  p.on('pageerror', (e) => errors.push(String(e)));
+  p.on('console', (m) => m.type() === 'error' && !/Failed to load resource/.test(m.text()) && errors.push(m.text()));
+  return p;
+};
+const ROUTES = ['/live', '/medium', '/tty', '/device', '/decode', '/lab'];
+
+await check('home-sections', async () => {
+  const p = await newPage();
+  await p.goto(`${base}/`, { waitUntil: 'load' });
+  await p.getByRole('heading', { level: 1, name: 'GhostLine' }).waitFor({ timeout: 5000 });
+  // SF-1.1: sections in order, as text.
+  const h2 = await p.locator('main h2').allTextContents();
+  const want = ['What is a TTY?', 'Why it still matters', 'What this project is', 'Try this project'];
+  if (JSON.stringify(h2.slice(0, want.length)) !== JSON.stringify(want)) throw new Error(`section headings ${JSON.stringify(h2)}`);
+  const text = await p.locator('main').innerText();
+  for (const s of ['answer a TTY text-telephone call', 'Sound on', 'internet did not reach', 'Almost no one they call has a TTY', 'FCC proposed ending TTY relay mandates', 'A phone number for TTY users is planned; it is not live yet.']) {
+    if (!text.includes(s)) throw new Error(`missing text: ${s}`);
+  }
+  // SF-1.4: the scroll hint is a link to section 1; the toggle starts off.
+  if ((await p.getByRole('link', { name: /how a TTY works/ }).getAttribute('href')) !== '#what-is-a-tty') throw new Error('scroll hint does not link to section 1');
+  const toggles = p.getByRole('button', { name: 'Sound on' });
+  if ((await toggles.count()) < 1) throw new Error('no Sound on toggle');
+  for (const v of await toggles.evaluateAll((els) => els.map((e) => e.getAttribute('aria-pressed')))) if (v !== 'false') throw new Error('sound is not off by default');
+  // SF-5.1: the three cases and their links.
+  const tries = await p.getByRole('link', { name: /^Try it/ }).evaluateAll((els) => els.map((e) => e.getAttribute('href')));
+  if (JSON.stringify(tries) !== JSON.stringify(['/live', '/medium?mode=attendant', '/medium?mode=assistant'])) throw new Error(`Try it links ${JSON.stringify(tries)}`);
+  // SF-1.6: the two buttons in section 3.
+  for (const [name, href] of [['Answer a TTY call by voice', '/live'], ['Let an AI answer', '/medium?mode=attendant']]) {
+    if ((await p.getByRole('link', { name, exact: true }).getAttribute('href')) !== href) throw new Error(`${name} does not go to ${href}`);
+  }
+  // SF-9.2: no phone number anywhere on the page.
+  const all = await p.locator('body').innerText();
+  const number = all.match(/\(?\b\d{3}\)?[-. ]\d{3}[-. ]\d{4}\b|\b1[-. ]?8\d\d[-. ]?\d{3}[-. ]?\d{4}\b/);
+  if (number) throw new Error(`a phone number is shown: ${number[0]}`);
+  // SF-7: nav reaches every tool; footer says what GhostLine is not and links every tool and the repo.
+  const nav = await p.getByRole('navigation', { name: 'Main' }).getByRole('link').evaluateAll((els) => els.map((e) => e.getAttribute('href')));
+  for (const r of ROUTES) if (!nav.includes(r)) throw new Error(`nav has no link to ${r}`);
+  const footer = p.locator('footer');
+  const ft = await footer.innerText();
+  for (const s of ['not a relay service', 'not for emergencies', 'TTY users can call 911 directly', 'not yet been tested with TTY users']) if (!ft.includes(s)) throw new Error(`footer is missing: ${s}`);
+  const fl = await footer.getByRole('link').evaluateAll((els) => els.map((e) => e.getAttribute('href')));
+  for (const r of [...ROUTES, 'https://github.com/CatBot-3/Kiroween-26']) if (!fl.includes(r)) throw new Error(`footer has no link to ${r}`);
+  // The Try it link for case 2 opens /medium with Auto-attendant selected.
+  await p.getByRole('link', { name: /^Try it: an AI front desk/ }).click();
+  await p.waitForURL(/\/medium\?mode=attendant$/);
+  const attendant = p.getByRole('radio', { name: /^Auto-attendant/ });
+  await attendant.waitFor({ timeout: 10000 });
+  if (!(await attendant.isChecked())) throw new Error('/medium?mode=attendant did not select Auto-attendant');
+  await p.close();
+  return `h1 and ${want.length} section headings in order; texts, links, footer and nav ok; no phone number; /medium?mode=attendant opens in Auto-attendant`;
+});
+
+await check('home-375', async () => {
+  const p = await newPage({ viewport: { width: 375, height: 740 }, hasTouch: true, isMobile: true });
+  await p.goto(`${base}/`, { waitUntil: 'load' });
+  await p.getByRole('heading', { level: 1, name: 'GhostLine' }).waitFor({ timeout: 5000 });
+  await p.waitForTimeout(500);
+  const widths = [];
+  const height = await p.evaluate(() => document.documentElement.scrollHeight);
+  for (const f of [0, 0.2, 0.4, 0.6, 0.8, 1]) {
+    await p.evaluate((y) => window.scrollTo(0, y), Math.round(f * height));
+    await p.waitForTimeout(250);
+    widths.push(await p.evaluate(() => document.documentElement.scrollWidth));
+  }
+  if (widths.some((w) => w > 375)) throw new Error(`home is ${Math.max(...widths)}px wide at a 375px viewport`);
+  const small = await p.evaluate(() =>
+    [...document.querySelectorAll('main p')]
+      .filter((e) => e.offsetParent && e.textContent.trim().length > 40)
+      .map((e) => parseFloat(getComputedStyle(e).fontSize))
+      .filter((s) => s < 18),
+  );
+  if (small.length) throw new Error(`${small.length} paragraphs below 18 px`);
+  // The menu holds the nav on a phone.
+  await p.getByRole('button', { name: 'Menu' }).tap();
+  await p.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Lab', exact: true }).waitFor({ state: 'visible', timeout: 2000 });
+  await p.keyboard.press('Escape');
+  const pages = [];
+  for (const r of ROUTES) {
+    await p.goto(base + r, { waitUntil: 'load' });
+    await p.waitForTimeout(400);
+    const w = await p.evaluate(() => document.documentElement.scrollWidth);
+    if (w > 375) throw new Error(`${r} is ${w}px wide at a 375px viewport`);
+    pages.push(r);
+  }
+  await p.close();
+  return `no sideways scroll on / at 6 scroll points or on ${pages.join(', ')}; paragraphs >= 18 px; menu opens the nav`;
+});
+
+await browser.close();
+for (const r of results) console.log(`${r.ok ? 'PASS' : 'FAIL'} ${r.name} (${r.ms} ms)${r.note ? ': ' + r.note : ''}`);
+if (errors.length) console.log('page errors:\n  ' + errors.join('\n  '));
+const missing = [...only].filter((name) => !results.some((r) => r.name === name));
+if (missing.length) console.error('Unknown checks: ' + missing.join(', '));
+process.exit(results.every((r) => r.ok) && results.length > 0 && missing.length === 0 ? 0 : 1);

@@ -43,7 +43,8 @@ page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
 
 await check('home', async () => {
   await page.goto(base + '/');
-  await page.getByRole('heading', { name: 'Answer a TTY call by voice' }).waitFor({ timeout: 5000 });
+  // site-flow: the home page's h1 is the title GhostLine (was "Answer a TTY call by voice").
+  await page.getByRole('heading', { level: 1, name: 'GhostLine' }).waitFor({ timeout: 5000 });
   await page.getByRole('navigation', { name: 'Main' }).waitFor();
 });
 
@@ -71,10 +72,11 @@ await checks({ check, page, base, browser, root, CHROME, chromium, browserArgs }
 // llm-bridge LB-11: medium-errand (needs the bridge on :8787 with the mock provider).
 await errandChecks({ check, base, CHROME, chromium });
 
-// tty-3d: the /device checks live in their own file (lane rule 5). Runs it as a child process, about 95 s.
-await check('device', () =>
+// site-flow and tty-3d: the home story and /device checks live in their own files (lane rule 5).
+// Each runs as a child process; device-check takes about 95 s.
+const childCheck = (name, script) => check(name, () =>
   new Promise((resolve, reject) => {
-    const file = fileURLToPath(new URL('./device-check.mjs', import.meta.url));
+    const file = fileURLToPath(new URL(script, import.meta.url));
     const child = spawn(process.execPath, [file, base], { env: { ...process.env, CHROME_PATH: CHROME }, stdio: ['ignore', 'pipe', 'pipe'] });
     let out = '';
     child.stdout.on('data', (d) => (out += d));
@@ -84,12 +86,14 @@ await check('device', () =>
       const lines = out.split('\n');
       const passed = lines.filter((l) => l.startsWith('PASS')).length;
       const failed = lines.filter((l) => l.startsWith('FAIL'));
-      if (code === 0 && passed > 0) resolve(`device-check.mjs: ${passed} checks pass`);
-      else reject(new Error(failed.join('; ') || out.trim().slice(-500) || `device-check.mjs exited with ${code}`));
+      if (code === 0 && passed > 0) resolve(`${script.slice(2)}: ${passed} checks pass`);
+      else reject(new Error(failed.join('; ') || out.trim().slice(-500) || `${script.slice(2)} exited with ${code}`));
     });
   }),
 );
 
+await childCheck('home-story', './home-check.mjs');
+await childCheck('device', './device-check.mjs');
 await browser.close();
 for (const r of results) console.log(`${r.ok ? 'PASS' : 'FAIL'} ${r.name} (${r.ms} ms)${r.note ? ': ' + r.note : ''}`);
 if (errors.length) console.log('page errors:\n  ' + errors.join('\n  '));

@@ -1,0 +1,88 @@
+/* Home page: the scroll story (site-flow). Colours come from the theme variables in styles.css. */
+.home {
+  --dot: color-mix(in srgb, var(--line) 55%, transparent);
+  position: relative;
+  background-image: radial-gradient(var(--dot) 1px, transparent 1.2px);
+  background-size: 28px 28px;
+  background-position: 14px 14px;
+  overflow-x: clip;
+}
+[data-theme='contrast'] .home { background-image: none; }
+
+.home-section {
+  position: relative;
+  min-height: 100vh;
+  padding: 5rem 1.25rem;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 2rem;
+}
+.home-copy { position: relative; z-index: 2; max-width: 40rem; }
+.home-copy > h2:first-child, .home-section h2 { margin-top: 0; }
+.home h2 { font-size: clamp(1.6rem, 3.4vw, 2.6rem); letter-spacing: 0.01em; }
+.home h3 { font-size: 1.15rem; margin: 0 0 0.4rem; }
+.home p { max-width: 62ch; }
+
+/* 0. Hero */
+.home-hero {
+  position: relative;
+  min-height: calc(100vh - 3.4rem);
+  min-height: calc(100svh - 3.4rem);
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  padding: 2rem 1rem 3rem;
+  text-align: center;
+}
+.hero-title {
+  position: relative;
+  z-index: 0;
+  margin: 0;
+  font-size: clamp(3rem, 16.5vw, 15rem);
+  line-height: 0.9;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  text-shadow: 0 0 18px rgba(157, 255, 176, 0.35);
+}
+[data-theme='contrast'] .hero-title { text-shadow: none; }
+.hero-lede { position: relative; z-index: 2; font-size: 1.15rem; max-width: 36rem; margin: 2rem auto 1.25rem; }
+.hero-actions { position: relative; z-index: 2; display: flex; flex-wrap: wrap; gap: 0.75rem 1.5rem; align-items: center; justify-content: center; }
+.scroll-hint { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 44px; text-underline-offset: 0.2em; }
+.scroll-hint svg { animation: hint-bob 2.4s ease-in-out infinite; }
+@keyframes hint-bob { 50% { transform: translateY(4px); } }
+
+/* 1. What is a TTY */
+.flow-steps { position: relative; z-index: 2; max-width: 40rem; margin: 0; padding-left: 1.4rem; }
+.flow-steps li { margin: 0.3rem 0; }
+
+/* 2. What this project is */
+.use-cases { position: relative; z-index: 2; list-style: none; margin: 0; padding: 0; display: grid; gap: 1rem; max-width: 40rem; width: 100%; }
+.use-case { background: var(--panel); border: 2px solid var(--line); border-radius: 10px; padding: 1rem 1.1rem; }
+.use-case h3 { display: flex; gap: 0.6rem; align-items: baseline; }
+.use-case-n {
+  flex-shrink: 0; display: inline-grid; place-items: center; width: 1.7em; height: 1.7em;
+  border: 2px solid var(--fg); border-radius: 50%; font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace; font-size: 0.9em;
+}
+.try-link { margin-top: 0.2rem; }
+
+/* 3. Try this project */
+.home-try { align-content: start; padding-top: 6rem; }
+.try-title {
+  position: relative; z-index: 2;
+  font-size: clamp(2rem, 7.5vw, 6rem) !important;
+  line-height: 1; text-transform: uppercase; text-align: center; margin: 0;
+}
+.try-paths { position: relative; z-index: 2; display: grid; gap: 1.25rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); width: 100%; max-width: 60rem; }
+.try-path { background: var(--panel); border: 2px solid var(--line); border-radius: 10px; padding: 1rem 1.1rem; }
+.try-buttons { margin-top: 0.75rem; }
+
+@media (max-width: 600px) {
+  .home-section { padding: 3.5rem 1rem; min-height: auto; }
+  .hero-lede { font-size: 1.05rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .scroll-hint svg { animation: none; }
+}

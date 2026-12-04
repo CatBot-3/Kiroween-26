@@ -6,8 +6,9 @@
 
 **Every commit.** `pnpm typecheck`, `pnpm test`, `pnpm build` and the smoke checks the task touches are green; the site is whole after each task. No new task starts after 7:30 AM Eastern; from 8:30 only verification and fixes; report by 9:30.
 
-- [ ] 1. Skeleton: the new home with every section as HTML text (hero title, sentence, Sound on toggle, scroll hint; section 1 text; 1b with sources; the three cases with purpose and "Try it" links; TRY THIS PROJECT with both paths and the two buttons); fixed nav and footer on every page; old home content removed. `smoke.mjs` `home` waits for the new heading; `home-check.mjs` with home-sections and home-375
+- [x] 1. Skeleton: the new home with every section as HTML text (hero title, sentence, Sound on toggle, scroll hint; section 1 text; 1b with sources; the three cases with purpose and "Try it" links; TRY THIS PROJECT with both paths and the two buttons); fixed nav and footer on every page; old home content removed. `smoke.mjs` `home` waits for the new heading; `home-check.mjs` with home-sections and home-375
   - _Requirements: SF-1, SF-7, SF-8.1, SF-9, SF-10.2_
+  - Done 2026-12-04: `apps/web/src/home/` (HomePage, sound toggle, home.css); nav bar fixed at the top with a Menu button below 980 px; footer with every tool and the repo; `/medium?mode=` picks the first mode (decision 27). Checks: `smoke.mjs` `home` waits for the h1 GhostLine (renamed); `home-check.mjs` home-sections, home-375, run by `smoke.mjs` as home-story.
 - [ ] 2. One canvas: stage mode in `scene.ts`; `Stage.tsx` lazy-loaded after the hero paints; `story.ts` poses hero, tty, cups, project and try with unit tests; reduced-motion cuts; stills without WebGL (`device-shots.mjs --home`); `device-lazy` amended; home-lazy, home-nowebgl and the pose part of home-reduced-motion
   - _Requirements: SF-3, SF-2.1, SF-8.2, SF-10_
 - [ ] 3. Simulator in section 3: hit area with `attachPointer`, typing only with focus, line engine and simulated call as on `/device`, status lights, paper, live region; the sound rules with one `DeviceSounds`; fallback without WebGL; home-sim and home-sound

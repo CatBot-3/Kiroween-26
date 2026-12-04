@@ -107,7 +107,11 @@ export default function MediumPage({ client }: { client?: MediumClient }) {
   const support = useMemo(detectSupport, []);
   const problems = supportProblems(support);
   const simProblems = supportProblems(support, false);
-  const [mode, setMode] = useState<MediumMode>('assistant');
+  // `?mode=attendant` (the home page's use case 2) opens with that mode selected; the default is unchanged (site-flow, decision 27).
+  const [mode, setMode] = useState<MediumMode>(() => {
+    const asked = typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('mode') : null;
+    return MODES.find((x) => x.id === asked)?.id ?? 'assistant';
+  });
   const [orgProfile, setOrgProfile] = useState(DEFAULT_PROFILE);
   const m = useMedium({ mode, orgProfile, client });
   const [simNote, setSimNote] = useState('');

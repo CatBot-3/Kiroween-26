@@ -50,7 +50,7 @@ Out of scope: new features; any change to `packages/`, `apps/bridge/`, `apps/web
 
 ### Requirement SF-5: Use cases
 
-1. Section 2 SHALL show a small window and a 1-2-3 step control under it. Each step SHALL show one use case in the window (a short looping animation of real text, or a still of the page), its purpose and a "Try it" link: (1) a TTY user calls you: answer by voice, `/live`; (2) no one can answer: an AI front desk answers, `/medium` in Auto-attendant; (3) the TTY user's own assistant runs an errand, a message to a saved contact sent only after they type Y, `/medium` in Assistant mode.
+1. Section 2 SHALL show a small window and a 1-2-3 step control under it. Each step SHALL show one use case in the window (a short looping animation of real text, or a still of the page), its purpose and a "Try it" link: (1) a TTY user calls you: answer by voice, `/live`; (2) no one can answer: an AI front desk answers, `/medium?mode=attendant`, which opens with Auto-attendant selected; (3) the TTY user's own assistant runs an errand, a message to a saved contact sent only after they type Y, `/medium?mode=assistant`.
 2. Scrolling through section 2 SHALL move through the steps. Activating a step control SHALL scroll to that step.
 3. All three cases SHALL be in the HTML in reading order. WHEN a link in a case that is not shown receives focus, THAT case SHALL be shown.
 4. WHEN `prefers-reduced-motion` is set, OR the screen is narrow, THE three cases SHALL be shown one after another, each window showing the end state of its animation.
@@ -70,7 +70,7 @@ Out of scope: new features; any change to `packages/`, `apps/bridge/`, `apps/web
 
 1. A small fixed nav SHALL be on every page. It SHALL reach the home page, `/live`, `/medium`, `/tty`, `/device`, `/decode` and `/lab`, and SHALL keep the High contrast and Text size controls.
 2. Every route SHALL keep working: `/live`, `/medium`, `/tty`, `/device`, `/device?tour` (which still hides the site chrome), `/decode`, `/lab`.
-3. THE footer on every page SHALL say that GhostLine is not a relay service, is not for emergencies (TTY users call 911 directly) and has not yet been tested with TTY users, and SHALL link to every tool and to the GitHub repository. The existing footer sentences SHALL stay as written.
+3. THE footer on every page SHALL say that GhostLine is not a relay service, is not for emergencies (TTY users call 911 directly) and has not yet been tested with TTY users, and SHALL link to every tool and to the GitHub repository. The existing footer sentences SHALL stay as written, except "Audio is processed on this device and never uploaded.", which is removed (decision 27).
 4. THE skip link, the page titles and the focus move on route changes SHALL work as before.
 
 ### Requirement SF-8: Screens and accessibility
@@ -92,4 +92,4 @@ Out of scope: new features; any change to `packages/`, `apps/bridge/`, `apps/web
 
 ## Amendments
 
-None yet.
+- 2026-12-04, at the owner's review (decision 27): llm-bridge task 17.6 (a) is not part of this spec. Use case 2 and "Let an AI answer" link to `/medium?mode=attendant`; `MediumPage` reads `mode` from the address for its first selection only, and `/medium` still opens in Assistant mode (SF-5.1). The footer sentence "Audio is processed on this device and never uploaded." is removed (SF-7.3). The "Have a TTY" sentence of SF-1.6 is a placeholder until a number works. T3-4.2 as amended is decision 26.

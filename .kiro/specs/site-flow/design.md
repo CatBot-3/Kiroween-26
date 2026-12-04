@@ -110,7 +110,7 @@ Narrow screens, or reduced motion: the three cases one after another, each windo
 
 Each window is a small browser window frame (title bar with the route) drawing lines of a conversation in turn: TTY lines type at about 6 characters a second, then the frame holds and starts again. Texts come from the real scripts: the scripted caller (`SCRIPTED_CALL`), the AI disclosure as the bridge sends it, and `ERRAND_CALL`. Each window has `role="img"` and a text alternative. Its loop runs only while it is on screen and never with reduced motion.
 
-"Try it" links: case 1 `/live`; cases 2 and 3 `/medium` (see the open question on llm-bridge 17.6 (a)).
+"Try it" links: case 1 `/live`; case 2 `/medium?mode=attendant`; case 3 `/medium?mode=assistant`. `MediumPage` takes its first mode from `?mode=` and keeps Assistant as the default (decision 27).
 
 ## Simulator (SF-6)
 
@@ -123,7 +123,7 @@ Each window is a small browser window frame (title bar with the route) drawing l
 
 - The site header becomes a small bar fixed at the top of every page: brand (home link), the "Main" nav with the six tools (labels as today), High contrast and Text size, and on the home page the Sound toggle. Below 760 px the links and settings fold into a "Menu" disclosure button.
 - `/device?tour` still hides the header and footer (`html[data-kiosk]`).
-- Footer: the current sentences as written, plus "It has not yet been tested with TTY users.", links to every tool and to `https://github.com/CatBot-3/Kiroween-26`.
+- Footer: the current sentences without "Audio is processed on this device and never uploaded." (decision 27), plus "It has not yet been tested with TTY users.", links to every tool and to `https://github.com/CatBot-3/Kiroween-26`.
 
 ## Without WebGL (SF-3.6)
 
