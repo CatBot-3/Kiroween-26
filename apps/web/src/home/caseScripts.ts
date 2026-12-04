@@ -86,10 +86,11 @@ export const CASE_SCRIPTS: CaseScript[] = [
   {
     route: '/medium?mode=attendant',
     page: 'Medium: Auto-attendant',
-    alt: 'Example from the Medium page in Auto-attendant mode: the AI first says it is an AI, not a person or a relay; the caller asks about renewing books; the demo answers that it can take a message.',
+    alt: 'Example from the Medium page in Auto-attendant mode: the AI first says it is an AI, not a person or a relay; the caller asks the clinic for a call back from the nurse; the demo answers that it can take a message.',
     lines: [
       { who: 'ai', label: 'AI answers', text: DISCLOSURE, tty: true },
-      { who: 'caller', label: 'Caller types', text: 'HI CAN I RENEW MY BOOKS BY PHONE GA', tty: true },
+      // No booking word, day or time (booking.ts readWhen), so the mock gives its take-a-message reply.
+      { who: 'caller', label: 'Caller types', text: 'HI CAN THE NURSE CALL ME BACK GA', tty: true },
       { who: 'ai', label: 'AI (offline demo)', text: DEMO_ATTENDANT, tty: true },
     ],
   },
