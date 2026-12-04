@@ -2,8 +2,10 @@
 // the three cases. On wide screens with motion, scrolling moves through the steps; with reduced
 // motion or on narrow screens the cases are a list, each window showing its last frame.
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Link } from '../app/router.tsx';
 import { CASE_SCRIPTS, USE_CASES, type CaseScript } from './caseScripts.ts';
+import { useMedia } from './env.ts';
 
 const TYPE_CPS = 28;
 const PAUSE_MS = 700;
@@ -85,18 +87,6 @@ export function CaseWindow({ script, running }: { script: CaseScript; running: b
   );
 }
 
-function useMedia(q: string): boolean {
-  const mq = typeof window !== 'undefined' && window.matchMedia ? window.matchMedia(q) : null;
-  const [on, setOn] = useState(() => mq?.matches ?? false);
-  useEffect(() => {
-    if (!mq) return;
-    const f = () => setOn(mq.matches);
-    mq.addEventListener?.('change', f);
-    return () => mq.removeEventListener?.('change', f);
-  }, [mq]);
-  return on;
-}
-
 /** True while the element is at least partly on screen. */
 function useOnScreen(ref: React.RefObject<Element | null>): boolean {
   const [on, setOn] = useState(false);
@@ -128,7 +118,12 @@ function CaseText({ i, onFocus }: { i: number; onFocus?(): void }) {
   );
 }
 
-export function UseCases({ reducedMotion }: { reducedMotion: boolean }) {
+/**
+ * `track`: in the home page's pinned mode (site-polish SP-3.2) the window, steps and cases sit in
+ * a pinned frame and the spacers that time the steps go into the scroll track beside it, one
+ * `step` window height each, the first starting when the frame pins.
+ */
+export function UseCases({ reducedMotion, track = null }: { reducedMotion: boolean; track?: { el: HTMLElement | null; step: number } | null }) {
   const narrow = useMedia('(max-width: 759px)');
   const list = reducedMotion || narrow;
   const [active, setActive] = useState(0);
@@ -136,6 +131,7 @@ export function UseCases({ reducedMotion }: { reducedMotion: boolean }) {
   const windowRef = useRef<HTMLDivElement>(null);
   const spacers = useRef<(HTMLDivElement | null)[]>([]);
   const visible = useOnScreen(windowRef);
+  const trackEl = track?.el ?? null;
 
   // The step shown follows the spacer at the middle of the window (scroll drives it, SF-5.2).
   useEffect(() => {
@@ -148,7 +144,7 @@ export function UseCases({ reducedMotion }: { reducedMotion: boolean }) {
     );
     for (const s of spacers.current) if (s) io.observe(s);
     return () => io.disconnect();
-  }, [list]);
+  }, [list, trackEl]);
 
   const goTo = (i: number) => {
     setActive(i);
@@ -168,11 +164,25 @@ export function UseCases({ reducedMotion }: { reducedMotion: boolean }) {
     );
   }
 
+  const spacerEls = USE_CASES.map((c, i) => (
+    <div
+      key={c.n}
+      className="case-spacer"
+      data-step={i}
+      aria-hidden="true"
+      style={track ? { position: 'absolute', left: 0, width: '1px', top: `calc(${i * track.step * 100}vh - 50vh)`, height: `${track.step * 100}vh` } : undefined}
+      ref={(el) => {
+        spacers.current[i] = el;
+      }}
+    />
+  ));
+
   return (
     <div className="cases" ref={rootRef}>
       <div className="cases-stage">
         <div ref={windowRef}>
-          <CaseWindow script={CASE_SCRIPTS[active]} running={visible} />
+          {/* Keyed by case, so a new case's window fades in after the old one has gone (SP-3.4). */}
+          <CaseWindow key={active} script={CASE_SCRIPTS[active]} running={visible} />
         </div>
         <div className="case-steps" role="group" aria-label="Use cases">
           {USE_CASES.map((c, i) => (
@@ -181,7 +191,7 @@ export function UseCases({ reducedMotion }: { reducedMotion: boolean }) {
             </button>
           ))}
           <span className="case-track" aria-hidden="true">
-            <span className="case-fill" style={{ width: `${(active / (USE_CASES.length - 1)) * 100}%` }} />
+            <span className="case-fill" style={{ transform: `scaleX(${active / (USE_CASES.length - 1)})` }} />
           </span>
         </div>
         <ol className="use-cases case-stack">
@@ -193,17 +203,7 @@ export function UseCases({ reducedMotion }: { reducedMotion: boolean }) {
           ))}
         </ol>
       </div>
-      {USE_CASES.map((c, i) => (
-        <div
-          key={c.n}
-          className="case-spacer"
-          data-step={i}
-          aria-hidden="true"
-          ref={(el) => {
-            spacers.current[i] = el;
-          }}
-        />
-      ))}
+      {track ? trackEl && createPortal(spacerEls, trackEl) : spacerEls}
     </div>
   );
 }

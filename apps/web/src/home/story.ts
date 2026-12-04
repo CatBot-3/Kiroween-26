@@ -32,11 +32,13 @@ export const POSES: Record<PoseName, Pose> = {
   try: { target: [0, 34, 22], radius: 136, azimuth: 0, elevation: 0.98, roll: 0, phone: 1, handset: 0 },
 };
 
+export type AnchorName = PoseName | 'flow' | 'leave-end' | 'project-end';
+
 export interface Keyframe {
   pose: PoseName;
   section: SectionName;
   /** `data-anchor` value of the element whose centre crossing the middle of the viewport reaches this pose. */
-  anchor: PoseName | 'project-end';
+  anchor: AnchorName;
   /** `data-slot` value of the box the TTY is drawn in at this pose. */
   slot: 'hero' | 'tty' | 'project' | 'try';
 }
@@ -46,17 +48,63 @@ export const KEYFRAMES: readonly Keyframe[] = [
   { pose: 'tty', section: 'tty', anchor: 'tty', slot: 'tty' },
   { pose: 'phone', section: 'tty', anchor: 'phone', slot: 'tty' },
   { pose: 'cups', section: 'tty', anchor: 'cups', slot: 'tty' },
+  // Held while the signal-flow diagram is read (site-polish SP-4.2).
+  { pose: 'cups', section: 'tty', anchor: 'flow', slot: 'tty' },
   { pose: 'leave', section: 'why', anchor: 'leave', slot: 'tty' },
+  // Held while "Why it still matters" is read; the flight to section 2 starts after it.
+  { pose: 'leave', section: 'why', anchor: 'leave-end', slot: 'tty' },
   { pose: 'project', section: 'project', anchor: 'project', slot: 'project' },
   // Held while the three cases are read; the flight to section 3 starts after them.
   { pose: 'project', section: 'project', anchor: 'project-end', slot: 'project' },
   { pose: 'try', section: 'try', anchor: 'try', slot: 'try' },
 ];
 
+/** Index of the keyframe reached at an anchor. */
+export const KF = (anchor: AnchorName): number => KEYFRAMES.findIndex((k) => k.anchor === anchor);
+
+const clamp01 = (t: number) => Math.min(1, Math.max(0, t));
+
 /** Smooth start and stop. */
 export function ease(t: number): number {
-  const x = Math.min(1, Math.max(0, t));
+  const x = clamp01(t);
   return x * x * (3 - 2 * x);
+}
+
+/** Ease in and out (cubic): slow start, slow landing, no overshoot (SP-3.3). */
+export function easeInOut(t: number): number {
+  const x = clamp01(t);
+  return x < 0.5 ? 4 * x * x * x : 1 - (-2 * x + 2) ** 3 / 2;
+}
+
+/** Rotation leads translation: it reaches each value a fraction `by` of the move earlier (SP-3.3). */
+export function lead(t: number, by = 0.12): number {
+  return easeInOut(clamp01(t) / (1 - by));
+}
+
+/**
+ * The story's beats on wide screens (SP-3.2): the text shown in a pinned frame, as ranges of the
+ * story position (keyframe index plus progress). A beat enters once the TTY has landed and leaves
+ * before the next motion starts; between two beats the TTY moves alone (SP-3.4).
+ */
+export type BeatName = 'intro' | 'flow' | 'why' | 'project';
+export const BEATS: Readonly<Record<BeatName, readonly [number, number]>> = {
+  intro: [KF('tty') - 0.03, KF('cups') + 0.3],
+  flow: [KF('cups') + 0.3, KF('flow') + 0.04],
+  why: [KF('leave') - 0.03, KF('leave-end')],
+  project: [KF('project') - 0.03, KF('project-end')],
+};
+
+export function beatAt(pos: number): BeatName | null {
+  for (const [name, [from, to]] of Object.entries(BEATS) as [BeatName, readonly [number, number]][]) {
+    if (pos >= from && pos < to) return name;
+  }
+  return null;
+}
+
+/** Progress through the signal-flow beat, 0 when it enters and 1 at the `flow` hold (SP-4.2). */
+export function flowProgress(pos: number): number {
+  const [from] = BEATS.flow;
+  return clamp01((pos - from) / (KF('flow') - from));
 }
 
 /**
@@ -81,16 +129,22 @@ export function storyAt(d: readonly number[], reducedMotion: boolean, frames: re
 
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 
-export function mixPose(a: Pose, b: Pose, t: number): Pose {
+/** `t` moves the position fields; `r` (default `t`) moves the rotation fields. */
+export function mixPose(a: Pose, b: Pose, t: number, r = t): Pose {
   return {
     target: [lerp(a.target[0], b.target[0], t), lerp(a.target[1], b.target[1], t), lerp(a.target[2], b.target[2], t)],
     radius: lerp(a.radius, b.radius, t),
-    azimuth: lerp(a.azimuth, b.azimuth, t),
-    elevation: lerp(a.elevation, b.elevation, t),
-    roll: lerp(a.roll, b.roll, t),
+    azimuth: lerp(a.azimuth, b.azimuth, r),
+    elevation: lerp(a.elevation, b.elevation, r),
+    roll: lerp(a.roll, b.roll, r),
     phone: lerp(a.phone, b.phone, t),
     handset: lerp(a.handset, b.handset, t),
   };
+}
+
+/** One step of a move: ease-in-out for position, a slight lead for rotation (SP-3.3). */
+export function movePose(a: Pose, b: Pose, t: number): Pose {
+  return mixPose(a, b, easeInOut(t), lead(t));
 }
 
 export interface Box {
@@ -105,13 +159,27 @@ export function mixBox(a: Box, b: Box, t: number): Box {
 }
 
 /**
- * A flight from one slot to another along a curve: sideways first (ease-out), then up or down
- * (smooth), so the TTY leaves centred text quickly instead of sliding through it.
+ * A flight from one slot to another along an arc (SP-3.3): the box centre follows a quadratic
+ * Bezier whose control point is the outer corner (level with the start, above the end), so the
+ * TTY moves sideways first and then down or up, never back. The whole path runs on ease-in-out
+ * and the size follows the same eased value, so it lands without overshoot.
  */
-export function flyBox(a: Box, b: Box, t: number): Box {
-  const x = 1 - (1 - Math.min(1, Math.max(0, t))) ** 2;
-  const y = ease(t);
-  return { x: lerp(a.x, b.x, x), y: lerp(a.y, b.y, y), w: lerp(a.w, b.w, x), h: lerp(a.h, b.h, y) };
+export function flyArc(a: Box, b: Box, t: number): Box {
+  const e = easeInOut(t);
+  const ax = a.x + a.w / 2;
+  const ay = a.y + a.h / 2;
+  const bx = b.x + b.w / 2;
+  const by = b.y + b.h / 2;
+  const u = 1 - e;
+  // Control point (bx, ay): x = ax + (bx - ax)(1 - u^2), y = ay + (by - ay) e^2.
+  const cx = u * u * ax + 2 * u * e * bx + e * e * bx;
+  // A flight that is mostly sideways would be a straight line: it is carried over in a low hump.
+  const dx = Math.abs(bx - ax);
+  const lift = 0.08 * dx * Math.max(0, 1 - Math.abs(by - ay) / (0.5 * dx || 1));
+  const cy = u * u * ay + 2 * u * e * ay + e * e * by - lift * 4 * e * u;
+  const w = lerp(a.w, b.w, e);
+  const h = lerp(a.h, b.h, e);
+  return { x: cx - w / 2, y: cy - h / 2, w, h };
 }
 
 export interface CameraView {

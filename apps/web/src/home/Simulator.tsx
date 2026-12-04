@@ -13,7 +13,7 @@ import { Link } from '../app/router.tsx';
 import type { Pick, TtyScene } from '../device/scene.ts';
 import type { DeviceSounds } from '../device/sfx.ts';
 import { displayTail, paperState } from '../device/paper.ts';
-import { KEY_BY_ID } from '../device/layout.ts';
+import { KEY_BY_ID, KEY_DOWN } from '../device/layout.ts';
 import { useSteady } from '../device/steady.ts';
 import { homeSound } from './sound.tsx';
 import type { VisualMux } from './visual.ts';
@@ -54,6 +54,29 @@ function StatusLights({ items }: { items: [boolean, string, string][] }) {
   );
 }
 
+/**
+ * The value as it was KEY_DOWN ago: the 3D display shows a character when its key reaches the
+ * bottom (site-polish SP-3.6). Every change is delayed by the same time, none is dropped.
+ */
+function useAtKeyBottom<T>(value: T): T {
+  const [shown, setShown] = useState(value);
+  const timers = useRef(new Set<number>());
+  useEffect(() => {
+    const id = window.setTimeout(() => {
+      timers.current.delete(id);
+      setShown(value);
+    }, KEY_DOWN * 1000);
+    timers.current.add(id);
+  }, [value]);
+  useEffect(() => {
+    const all = timers.current;
+    return () => {
+      for (const id of all) window.clearTimeout(id);
+    };
+  }, []);
+  return shown;
+}
+
 export interface SimulatorProps {
   scene: TtyScene | null;
   sounds: DeviceSounds;
@@ -84,7 +107,7 @@ export function Simulator({ scene, sounds, gl, mux }: SimulatorProps) {
   // ---------- what the device shows ----------
   const sending = api.sending;
   const unsent = sending && sending.text.length > 3 ? Math.max(0, sending.text.length - Math.floor(sending.progress * sending.text.length)) : 0;
-  const display = useMemo(() => displayTail(api.turns, unsent), [api.turns, unsent]);
+  const display = useAtKeyBottom(useMemo(() => displayTail(api.turns, unsent), [api.turns, unsent]));
   const paper = useMemo(() => paperState(api.turns, unsent).lines, [api.turns, unsent]);
   const rx = api.rxState;
   const on = powered || sim.running;

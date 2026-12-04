@@ -116,7 +116,10 @@ function useBarHeight(ref: RefObject<HTMLElement | null>): number {
   return h;
 }
 
-/** True while the bar is over the home page's hero (its bottom is still below the bar). */
+/**
+ * True while the bar is over the home page's hero with nothing under it: until the top of the
+ * hero's content reaches the bar. From then on the bar is solid, so no text slides under it.
+ */
 function useOverHero(home: boolean, barH: number): boolean {
   const [over, setOver] = useState(home);
   useEffect(() => {
@@ -124,7 +127,7 @@ function useOverHero(home: boolean, barH: number): boolean {
       setOver(false);
       return;
     }
-    const hero = document.querySelector('.home-hero');
+    const hero = document.querySelector('.hero-top');
     if (!hero || typeof IntersectionObserver === 'undefined') return;
     const io = new IntersectionObserver(([e]) => setOver(e.isIntersecting), { rootMargin: `-${Math.max(1, barH)}px 0px 0px 0px` });
     io.observe(hero);
