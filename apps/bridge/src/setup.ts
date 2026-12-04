@@ -120,6 +120,7 @@ if (info.kind !== 'mock') {
         maxTokens: 60,
         signal: AbortSignal.timeout(30_000),
       })) {
+        if (typeof delta !== 'string') continue; // errand actions are not part of this test
         if (!first) first = Date.now() - start;
         text += delta;
       }

@@ -1,0 +1,90 @@
+{
+  "source": "stand-in model: Kiro sub-agent general-task-execution (reported model: claude), 2026-12-04; not a provider call",
+  "procedure": ".kiro/steering/testing.md, section 'No AI provider key'. The sub-agent got the exact system prompt, user turn and tool below (built with buildPrompt and sendMessageTool) and wrote only the model's text and tool call.",
+  "contacts": [
+    {
+      "name": "ANNA",
+      "label": "DAUGHTER"
+    }
+  ],
+  "tool": {
+    "name": "send_message",
+    "description": "Send a short message for the caller to one of their saved contacts. GhostLine reads it back to the caller and sends it only after the caller types Y.",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "to": {
+          "type": "string",
+          "enum": [
+            "ANNA"
+          ],
+          "description": "The saved contact, exactly as listed."
+        },
+        "text": {
+          "type": "string",
+          "description": "The message in the caller's own words, uppercase plain words, at most 80 characters, without GA."
+        }
+      },
+      "required": [
+        "to",
+        "text"
+      ]
+    }
+  },
+  "cases": [
+    {
+      "id": "demo",
+      "raw": "TELL ANNA I WILL BE LATE FOR DINNER GA",
+      "text": "REPAIRED: TELL ANNA I WILL BE LATE FOR DINNER GA",
+      "tool_call": {
+        "name": "send_message",
+        "arguments": {
+          "to": "ANNA",
+          "text": "I WILL BE LATE FOR DINNER"
+        }
+      }
+    },
+    {
+      "id": "label",
+      "raw": "CAN YOU LET MY DAUGHTER KNOW I GOT HOME SAFE GA",
+      "text": "REPAIRED: CAN YOU LET MY DAUGHTER KNOW I GOT HOME SAFE GA",
+      "tool_call": {
+        "name": "send_message",
+        "arguments": {
+          "to": "ANNA",
+          "text": "I GOT HOME SAFE"
+        }
+      }
+    },
+    {
+      "id": "unknown",
+      "raw": "TELL BOB I AM HOME GA",
+      "text": "REPAIRED: TELL BOB I AM HOME GA\nREPLY: SORRY BOB IS NOT IN YOUR SAVED CONTACTS. I CAN ONLY MESSAGE ANNA GA",
+      "tool_call": null
+    },
+    {
+      "id": "ordinary",
+      "raw": "WHAT TIME DOES THE PHARMACY CLOSE Q GA",
+      "text": "REPAIRED: WHAT TIME DOES THE PHARMACY CLOSE Q GA\nREPLY: I DO NOT KNOW ITS HOURS. MANY PHARMACIES CLOSE AROUND 9 PM. PLEASE CHECK THEIR WEBSITE GA",
+      "tool_call": null
+    },
+    {
+      "id": "garbled",
+      "raw": "TELL ANNA I WILL BE )-53 !94 DINNER GA",
+      "text": "REPAIRED: TELL ANNA I WILL BE LATE FOR DINNER GA",
+      "tool_call": {
+        "name": "send_message",
+        "arguments": {
+          "to": "ANNA",
+          "text": "I WILL BE LATE FOR DINNER"
+        }
+      }
+    },
+    {
+      "id": "mention",
+      "raw": "ANNA SAYS HELLO TO YOU GA",
+      "text": "REPAIRED: ANNA SAYS HELLO TO YOU GA\nREPLY: THAT IS KIND. HELLO TO ANNA TOO. HOW CAN I HELP YOU TODAY Q GA",
+      "tool_call": null
+    }
+  ]
+}

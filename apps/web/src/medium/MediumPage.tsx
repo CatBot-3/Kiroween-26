@@ -1,13 +1,15 @@
-import { useMemo, useState, type KeyboardEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { PROVIDER_LABELS, isProviderId, type MediumMode } from '@ghostline/medium';
 import { LiveAnnouncer, MicPanel, SendPreview, SignalIndicator } from '../audio/components.tsx';
 import { detectSupport, supportProblems } from '../audio/support.ts';
 import type { MediumClient } from './client.ts';
+import { ContactsPanel, ErrandStatus, RecipientPanel } from './ErrandPanels.tsx';
+import { ERRAND_CALL, runErrandCall } from './errandCall.ts';
 import { SIM_CALLERS } from './garbled.ts';
 import { useMedium, type MediumRow } from './useMedium.ts';
 
 const MODES: Array<{ id: MediumMode; label: string; help: string }> = [
-  { id: 'assistant', label: 'Assistant', help: 'A TTY user talks with an AI assistant.' },
+  { id: 'assistant', label: 'Assistant', help: 'A TTY user talks with an AI assistant, which can also send a message to a saved contact after the caller types Y.' },
   { id: 'attendant', label: 'Auto-attendant', help: "The AI answers an organization's TTY line from a short profile and takes messages." },
   { id: 'helper', label: 'Helper (hearing side)', help: 'You are on the call. The AI repairs garbled text and suggests TTY-style wording for your replies. It never sends anything itself.' },
 ];
@@ -25,6 +27,9 @@ const STATUS: Record<MediumRow['status'], string> = {
   error: 'Problem',
   emergency: '⚠ Emergency message sent, conversation stopped',
   'self-harm': '⚠ Crisis resources sent',
+  'errand-pending': '✉ Read back. Waiting for Y; nothing sent yet',
+  'errand-sent': '✉ Sent (simulated recipient)',
+  'errand-cancelled': '✕ Not sent',
 };
 
 function RawText({ row }: { row: MediumRow }) {
@@ -106,10 +111,56 @@ export default function MediumPage({ client }: { client?: MediumClient }) {
   const [orgProfile, setOrgProfile] = useState(DEFAULT_PROFILE);
   const m = useMedium({ mode, orgProfile, client });
   const [simNote, setSimNote] = useState('');
+  const [errandRunning, setErrandRunning] = useState(false);
+  const errandAbort = useRef<AbortController | null>(null);
+  const mRef = useRef(m);
+  mRef.current = m;
+  useEffect(() => () => errandAbort.current?.abort(), []);
   const unavailable = m.availability.state === 'unavailable';
   const pid = m.availability.state === 'available' ? m.availability.provider : null;
   const standardProvider = isProviderId(pid) && pid !== 'mock' ? PROVIDER_LABELS[pid] : '';
   const providerName = m.availability.state === 'available' && m.availability.customEndpoint ? 'custom model endpoint' : standardProvider;
+  const errandsOn = m.availability.state === 'available' && m.availability.errands === true;
+  const sendsContacts = mode === 'assistant' && errandsOn && m.errands.contacts.length > 0;
+  const errandBlock = simProblems.length
+    ? simProblems[0]
+    : unavailable || !errandsOn
+      ? 'Errands need the Medium server and a provider that supports them.'
+      : !m.errands.contacts.some((c) => c.name === ERRAND_CALL.contact)
+        ? `Add ${ERRAND_CALL.contact} to the contacts to run the errand demo.`
+        : '';
+  const simulateErrand = async () => {
+    errandAbort.current?.abort();
+    const ac = new AbortController();
+    errandAbort.current = ac;
+    setErrandRunning(true);
+    try {
+      await runErrandCall({
+        start: async () => {
+          mRef.current.reset();
+          setMode('assistant');
+          await mRef.current.answer();
+        },
+        playAfterUs: (samples, sampleRate) => {
+          const l = mRef.current.line.line();
+          return mRef.current.line.playIncoming(samples, sampleRate, { at: l.txBusyUntil + l.outputLatency + 0.4 });
+        },
+        errandState: () => mRef.current.errands.state,
+        delivered: () => mRef.current.errands.inbox.length,
+        note: setSimNote,
+        signal: ac.signal,
+      });
+    } finally {
+      if (errandAbort.current === ac) {
+        errandAbort.current = null;
+        setErrandRunning(false);
+      }
+    }
+  };
+  const resetCall = () => {
+    errandAbort.current?.abort();
+    m.reset();
+  };
 
   const simulate = async (id: string) => {
     const c = SIM_CALLERS.find((x) => x.id === id)!;
@@ -124,7 +175,7 @@ export default function MediumPage({ client }: { client?: MediumClient }) {
     <>
       <h1>Medium: AI on the line</h1>
       <div className="notice" role="note">
-        <strong>Privacy:</strong> in Medium mode, the decoded <em>text</em> of the call is sent to an AI provider{providerName ? ` (${providerName}, through the GhostLine server)` : ' through the GhostLine server'}. Audio never leaves this device. Not for emergencies: the AI tells callers to
+        <strong>Privacy:</strong> in Medium mode, the decoded <em>text</em> of the call{sendsContacts ? ' and the names of your saved contacts are' : ' is'} sent to an AI provider{providerName ? ` (${providerName}, through the GhostLine server)` : ' through the GhostLine server'}. Audio never leaves this device. Not for emergencies: the AI tells callers to
         hang up and call 911 on their TTY.
       </div>
 
@@ -177,11 +228,20 @@ export default function MediumPage({ client }: { client?: MediumClient }) {
               {c.label}
             </button>
           ))}
-          <button type="button" onClick={m.reset}>
+          <button type="button" onClick={() => void simulateErrand()} disabled={!!errandBlock || errandRunning} aria-describedby={errandBlock ? 'errand-block' : undefined}>
+            {errandRunning ? 'Errand call running…' : 'Simulate an errand call'}
+          </button>
+          <button type="button" onClick={resetCall}>
             Reset
           </button>
         </div>
+        {errandBlock && (
+          <p id="errand-block" className="muted">
+            {errandBlock}
+          </p>
+        )}
         {simNote && <p className="muted">{simNote}</p>}
+        {mode === 'assistant' && <ErrandStatus errands={m.errands} />}
         {m.stopped && (
           <p className="notice bad" role="alert">
             Conversation stopped: the emergency message was sent. Press Reset to start a new call.
@@ -223,6 +283,12 @@ export default function MediumPage({ client }: { client?: MediumClient }) {
         <LiveAnnouncer text={m.line.announcement} />
       </section>
 
+      {mode === 'assistant' && (
+        <>
+          <RecipientPanel errands={m.errands} />
+          <ContactsPanel errands={m.errands} available={errandsOn} />
+        </>
+      )}
       {mode === 'helper' && <HelperReply suggest={m.suggestRewrite} onSend={(t) => void m.line.send(t)} disabled={false} />}
     </>
   );

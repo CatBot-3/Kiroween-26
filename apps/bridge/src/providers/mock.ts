@@ -1,5 +1,5 @@
-import { baselineRepair } from '@ghostline/medium';
-import type { Provider, ProviderRequest } from './types.ts';
+import { baselineRepair, findErrandIntent } from '@ghostline/medium';
+import type { Provider, ProviderItem, ProviderRequest } from './types.ts';
 
 const sleep = (ms: number, signal: AbortSignal) =>
   new Promise<void>((resolve, reject) => {
@@ -19,6 +19,8 @@ const orgName = (p?: string) => (p?.split('\n')[0] ?? '').trim().toUpperCase().s
  */
 export class MockProvider implements Provider {
   readonly name = 'mock';
+  /** LB-11.6: errands are found by rules (TELL, SEND, MESSAGE or TEXT and a saved name). */
+  readonly errands = 'rules' as const;
   private readonly ttftMs: number;
   private readonly tokenMs: number;
 
@@ -27,8 +29,18 @@ export class MockProvider implements Provider {
     this.tokenMs = opts.tokenMs ?? 25;
   }
 
-  async *stream({ request, signal }: ProviderRequest): AsyncIterable<string> {
+  async *stream({ request, signal }: ProviderRequest): AsyncIterable<ProviderItem> {
     const repaired = baselineRepair(request.turn.raw).replace(/\s+/g, ' ').trim();
+    // Errands: the REPAIRED line, then an action instead of a reply. An unknown name is passed on
+    // as is, so the bridge's proposal check answers it (the same path a model's action takes).
+    const contacts = request.mode === 'assistant' && request.task === 'reply' ? (request.contacts ?? []) : [];
+    const intent = contacts.length ? findErrandIntent(request.turn.raw, repaired, contacts) : null;
+    if (intent) {
+      await sleep(this.ttftMs, signal);
+      yield `REPAIRED: ${repaired}\n`;
+      yield { action: { to: intent.kind === 'message' ? intent.to : intent.name, text: intent.text } };
+      return;
+    }
     let reply: string;
     if (request.task === 'repair') reply = 'GA';
     else if (request.task === 'rewrite') reply = `${(request.draft ?? '').toUpperCase()} GA`;

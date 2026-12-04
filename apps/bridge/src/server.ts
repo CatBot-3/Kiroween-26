@@ -104,6 +104,8 @@ export function createBridge({ config, provider, log = defaultLog, limiter, phon
         enabled: config.enabled,
         provider: config.enabled ? provider.name : null,
         customEndpoint: config.enabled && usesCustomEndpoint(config) ? true : undefined,
+        // LB-11: the page sends contacts only when this provider can propose errands.
+        errands: config.enabled && provider.errands ? true : undefined,
       });
       return done(200);
     }
