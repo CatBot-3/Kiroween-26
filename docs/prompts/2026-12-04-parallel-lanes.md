@@ -2,6 +2,8 @@
 
 Companion to `2026-12-04-final-day.md`. That file says what to do; this one says who works where, so several agent sessions can run at once without breaking each other's builds. Where the two schedules differ, this one wins.
 
+**Since 2026-12-04, about 2:45 AM Eastern (decision 22): once errands is merged, work is linear on `main`, one session at a time. Read the last section, "From the errands merge on"; the lanes and kickoffs above it are the record of the night.**
+
 ## Why worktrees
 
 On 2026-12-03 the voice-mode and tty-3d sessions worked in the same folder. Row 40 shows the cost: its test run counted the other session's tests, and `pnpm typecheck` failed on `apps/web/src/device/layout.ts`, a file the voice-mode session never touched. Neither session could tell whether its own work was green, and the result is one working tree with two features mixed together and nothing committed.
@@ -13,8 +15,8 @@ A git worktree is a second folder attached to the same repository, with its own 
 | Lane | Folder (next to `Kiroween-26`) | Branch | Who | Ports: dev / preview / bridge |
 |---|---|---|---|---|
 | integrator | `Kiroween-26` (this folder) | `main` | Kiro, Vibe chat, model Auto, Supervised | 5173 / 4173 / 8787 |
-| 3d | `../gl-3d` | `tty-3d` | Kiro, running the spec's tasks | 5174 / 4174 / none |
-| submission | `../gl-submission` | `submission` | Kiro, Vibe chat | none |
+| 3d | `../gl-3d` | `tty-3d` | done: merged into `main` (row 46) | 5174 / 4174 / none |
+| submission | `../gl-submission` | `submission` | not used: the submission pass runs last, on `main` (decision 22) | none |
 | errands | `../gl-errands` | `errands` | Kiro, Spec mode for the amendment | 5175 / 4175 / 8788 |
 | owner | none | none | owner | the deployed site |
 
@@ -29,7 +31,7 @@ What each lane may edit:
 
 Every other file has no owner today. `packages/modem` and `packages/channel` are frozen: no lane needs them, and a change there would need the CER eval. A lane that needs an unowned file stops and asks the owner.
 
-Integrator, errands and submission are required (errands by decision 21). 3d is the only lane that may be parked, so it is the first to pause when the owner's attention or the Kiro credits run short.
+Integrator, errands and submission are required (errands by decision 21). From the errands merge on, there are no lanes; see the last section.
 
 ## Rules for every lane
 
@@ -145,24 +147,7 @@ Read AGENTS.md and docs/prompts/2026-12-04-parallel-lanes.md. You are lane 3d: f
 5. When tasks 1 to 5 are green, run the merge-ready check (`git merge main`, frozen install, typecheck, test, build, device-check) and report: merge-ready yes or no, the short sha, and two or three plain sentences on what /device shows, for the submission lane. Then go on with task 6 if there is time. Stop all work at 8:30 AM Eastern and run the check again.
 ```
 
-**submission** (Kiro, folder `gl-submission`):
-
-```text
-Read AGENTS.md and docs/prompts/2026-12-04-parallel-lanes.md. You are lane submission: folder gl-submission, branch submission. You own docs/SUBMISSION.md, README.md and docs/demo/, nothing else. First run `git merge main` so you have the current prompts and decisions.
-
-The story, from decisions 19 to 21 in docs/DECISIONS.md: GhostLine serves the TTY user at both ends of a call. Whoever they call answers by voice on /live, the main feature, which needs no server. When no one can answer, an AI can, on /medium: as an organization's front desk (Auto-attendant, decision 20), or as the TTY user's own assistant that can run an errand, sending a message to a saved contact only after the caller types Y (errands, decision 21; the recipient is simulated, no real email or SMS). The public demo uses the offline mock. The README still calls Medium an "optional experiment" in two places; decision 20 replaced that wording, so fix both. Keep README and SUBMISSION consistent with each other.
-
-Do the text parts of Part 1 of docs/prompts/2026-12-04-final-day.md.
-1. SUBMISSION.md: the tagline and opening paragraph given there; keep the decoder, minimodem-bug and evidence paragraphs (trim the repair-experiment detail if it no longer fits); update the Impact, Innovation and Design rows of the judging map; add "We have not tested GhostLine with TTY users."
-2. The Kiro-use section, rebuilt from docs/WORKLOG.md including rows 40 and later. Every claim must match a WORKLOG row (AGENTS.md hard rule). Leave a marked spot for the rows the other lanes add tomorrow.
-3. Errands is a required feature: describe it in the description and in the Innovation row, with every errands sentence inside <!-- errands --> ... <!-- /errands --> markers, so all of them can be checked against what merged at 11:30. For the 3D model write at most one sentence, inside <!-- if 3d --> ... <!-- /if 3d -->; it stays only if tty-3d merges.
-4. Video. Scene 2: a 20 to 30 s Practice call on /live (the caller's text read aloud, the reply spoken, "go ahead" sends it), right after the voicemail opener. Errand scene: 10 to 20 s after the /medium scene (Simulate an errand call: the request, the read-back, Y, the message in the Simulated recipient panel). Label simulated parts as simulated. Write the captions now in docs/demo/scene2-practice-call.md and docs/demo/scene-errand.md. The owner records scene 2 around 8 AM and the errand around 10:30. Cut each in with ffmpeg as a new file next to GhostLine-demo.mp4 (never overwrite the original), keep the total under 3 minutes, and update GhostLine-English.srt to match. If ffmpeg is missing, tell the owner.
-5. Commit on submission after each step. Append your WORKLOG row with `submission` where the number goes.
-
-At 11:30 AM Eastern: `git merge main`; check the errands and 3d markers against what merged and settle them with the owner; move Errands in the README from "What's next" to "What it does"; reconcile the README Kiro table counts with .kiro/specs/*/tasks.md; report ready with the short sha.
-
-Never present GhostLine as a relay service or as a way to reach 911. Claim only what the code and the WORKLOG show.
-```
+**submission**: not used as a lane. Its final kickoff is in the last section.
 
 **errands** (Kiro, folder `gl-errands`; required, decision 21):
 
@@ -200,14 +185,13 @@ Not merging is how a lane is parked. `/device` and the errands UI exist only on 
 
 | When | What |
 |---|---|
-| Thu 9:00 to 9:45 PM | Setup; voice-mode on `main`; owner pushes |
-| Thu night | errands writes its spec and the owner reviews it before sleeping; then errands code runs in Autopilot. 3d continues on its branch; submission drafts |
-| Fri 8:00 AM | Owner records the 20 to 30 s Practice call on the deployed `/live` in Chrome with a real microphone. That is also voice-mode task 7's real-Chrome check; record the result in the WORKLOG |
-| 8:30 AM | 3d stops and reports |
-| 9:00 AM | Go/no-go: merge tty-3d if merge-ready, else it stays on its branch |
-| 10:00 to 10:30 AM | errands merge-ready with tasks 1 to 4 (the mock path the public demo uses) and merged; owner pushes and records the 10 to 20 s errand scene on the deployed `/medium` |
-| by 11:30 AM | Second errands merge, the real-provider action (task 5), if green. The owner records its short local clip from `gl-errands` as soon as task 5 passes, labelled with the provider used |
-| 11:30 AM | Submission lane's final pass against what merged, including the README Kiro table counts; integrator merges `submission`, numbers rows, checks SUBMISSION against WORKLOG |
+| Thu 9:00 to 9:45 PM | Done: setup; voice-mode on `main` (row 42) |
+| Fri 2:30 AM | Done: tty-3d merged (rows 44 to 46) |
+| about 2:45 AM | errands merge-ready (`a5fa38a`). The integrator commits the docs, merges errands, wires `errand-check` into `smoke.mjs`, runs the full verification and tags `pre-redesign`; the owner pushes; the integrator window closes |
+| 3:00 to 9:30 AM | Redesign on `main`, one session (last section) |
+| 9:30 AM | Redesign verified and pushed, or the owner decides what stays (last section) |
+| 10:00 to 10:45 AM | Owner records on the deployed site: the Practice call on `/live` with a real microphone (also voice-mode task 7's real-Chrome check; note it in the WORKLOG), the errand on `/medium`, and `/device`; plus a short local real-provider errand clip labelled with the provider |
+| 10:45 to 11:45 AM | Submission pass on `main`, one session (last section) |
 | 12:00 to 12:30 PM | Full verification on `main`; owner pushes; check the deploy |
 | by 2:00 PM | Owner: video on YouTube, Devpost submitted (official deadline 5:00 PM) |
 
@@ -220,3 +204,47 @@ git worktree remove ../gl-errands
 ```
 
 The branches stay. Delete one only when its work is on `main` or no longer wanted.
+
+## From the errands merge on: linear on `main` (decision 22)
+
+After errands is merged no other code lane is left, so the remaining work (the redesign of the site's flow and display, then the submission pass) runs on `main` in `Kiroween-26`, one session after another, with no branches. Lanes paid for themselves while two features were built at once; for one stream of work they only add merges.
+
+Rules:
+
+1. One session in `Kiroween-26` at a time. The integrator window closes after the errands merge; the redesign session closes before the submission session opens. Two sessions in one folder is the problem the worktrees solved (row 40).
+2. `pre-redesign` is the tag on the last commit before the redesign (the errands merge, verified and pushed). If the redesign has to be abandoned, the owner runs `git reset --hard pre-redesign`; nothing else rewrites history.
+3. Every commit on `main` is green first (AGENTS.md): typecheck, test, build, and the smoke checks for what changed. The redesign's tasks are ordered so the site is whole after each one; then it can stop after any task and still ship.
+4. No push while the redesign is in progress: `main` deploys on push. The owner pushes once the redesign has passed the full verification, then again after the submission pass.
+5. The worktrees `gl-3d`, `gl-errands` and `gl-submission` stay untouched until the clean-up.
+
+**Redesign kickoff** (Kiro, folder `Kiroween-26`, after the errands merge):
+
+```text
+Read AGENTS.md, .kiro/steering/accessibility.md and the section "From the errands merge on" in docs/prompts/2026-12-04-parallel-lanes.md. You work on main in Kiroween-26 and you are the only session in this folder (decision 22). Errands is merged and pushed. First check that `git status` is clean and that the tag pre-redesign exists.
+
+The owner wants the site's flow and display rebuilt from scratch: how a visitor moves through GhostLine (home, navigation, the order of the pages and what each page leads to) and how every page looks. The features and the logic under them stay as they are.
+
+1. Ask the owner what the new flow and look should be. Then write docs/briefs/10-site-flow.md and a short spec .kiro/specs/site-flow/ (requirements in EARS, design, tasks). The flow carries the story in decisions 19 to 21 of docs/DECISIONS.md: a TTY user's call answered by voice (/live); an AI on the line when no one can (/medium: an organization's front desk, and the user's own assistant that runs errands); the device itself (/device); decoding and the evidence (/decode, /lab). Ask the owner whether llm-bridge task 17.6 (a), /medium opening in Auto-attendant as decision 20 says, belongs in this spec. Order the tasks so the site is whole and consistent after each one (for example shared layout and navigation first, then page by page), so the work can stop after any task. Commit the brief and spec, then stop for the owner's approval.
+2. Then work task by task. Before each commit run typecheck, test, build and the smoke checks for the pages you touched (AGENTS.md: tests green before every commit to main). Never push; the owner pushes.
+Keep every route and every feature, the AI disclosure and every safety text. Do not change the logic: packages/, apps/bridge/, apps/web/src/audio/ except components.tsx, apps/web/src/voice/, apps/web/src/device/ except DevicePage.tsx and device.css, and the hooks and clients in apps/web/src/medium/. Never present GhostLine as a relay service or a way to reach 911.
+Change freely apps/web/src/app/, apps/web/index.html, and the page components, copy and styles.
+Browser checks: change a selector in tools/e2e/ only when the element it finds was renamed or moved, never to weaken what the check proves, and list each change in your WORKLOG row.
+No new dependencies without the owner's approval. Do not edit README, SUBMISSION or AGENTS.md; edit DECISIONS only when the owner states a decision. Append one WORKLOG row (next number) when you stop.
+3. Finish with the full verification (frozen install, typecheck, test, build, the bridge on 8787 with the mock, the preview on 4173 with --strictPort, every smoke check including device and medium-errand) and screenshots of every page at 375 px and 1280 px for the owner. Report by 9:30 AM Eastern at the latest with the last green commit, even if tasks remain.
+```
+
+**Submission kickoff** (Kiro, folder `Kiroween-26`, after the redesign session has closed, about 10:45 AM):
+
+```text
+Read AGENTS.md and the section "From the errands merge on" in docs/prompts/2026-12-04-parallel-lanes.md. You work on main in Kiroween-26 and you are the only session in this folder (decision 22). You change only docs/SUBMISSION.md, README.md and docs/demo/. First read rows 19 to 22 of docs/DECISIONS.md and docs/WORKLOG.md from row 40 on, so you describe what main actually contains.
+
+The story: GhostLine serves the TTY user at both ends of a call. Whoever they call answers by voice on /live, the main feature, which needs no server. When no one can answer, an AI can, on /medium: as an organization's front desk (Auto-attendant, decision 20), or as the TTY user's own assistant that can run an errand, sending a message to a saved contact only after the caller types Y (errands, decision 21; the recipient is simulated, no real email or SMS). /device shows what a TTY looks like. The public demo uses the offline mock. Describe only what is on main. The README still calls Medium an "optional experiment" in two places; decision 20 replaced that wording.
+
+1. SUBMISSION.md: the tagline and opening paragraph from Part 1 of docs/prompts/2026-12-04-final-day.md; keep the decoder, minimodem-bug and evidence paragraphs (trim the repair-experiment detail if it no longer fits); update the Impact, Innovation and Design rows of the judging map, including errands (how a real model proposes one, as the WORKLOG describes, and the confirmation on the line) and the 3D device; add "We have not tested GhostLine with TTY users."
+2. The Kiro-use section, rebuilt from docs/WORKLOG.md, including how the parallel lanes were run and why the last part went linear (rows 42 and later, decision 22). Every claim must match a WORKLOG row (AGENTS.md hard rule).
+3. README: the same story; move Errands from "What's next" to "What it does"; reconcile the Kiro table counts with .kiro/specs/*/tasks.md; replace screenshots only with ones the owner provides.
+4. Video: the owner gives you the new recordings (Practice call on /live, the errand on /medium, /device, a short local real-provider errand clip). Cut them into a new file next to GhostLine-demo.mp4 with ffmpeg (never overwrite the original): Practice call as scene 2 after the voicemail opener, total under 3 minutes, simulated parts labelled. Update GhostLine-English.srt to match. If ffmpeg is missing, tell the owner.
+5. Before each commit run typecheck and test; commit after each step and append one WORKLOG row (next number). Report done with the last commit by 11:45 AM Eastern. Never push; the owner pushes.
+
+Never present GhostLine as a relay service or as a way to reach 911. Claim only what the code and the WORKLOG show.
+```
