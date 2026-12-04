@@ -12,7 +12,8 @@ import {
   type MediumEvent,
   type MediumRequest,
 } from '@ghostline/medium';
-import { PROMPT_VERSION, buildPrompt } from './prompts.ts';
+import { sendMessageTool } from './errandTool.ts';
+import { ERRANDS_PROMPT_VERSION, PROMPT_VERSION, buildPrompt } from './prompts.ts';
 import type { Provider, ProviderAction } from './providers/types.ts';
 
 /**
@@ -160,6 +161,9 @@ async function turn(req: MediumRequest, deps: PipelineDeps, emit: (e: MediumEven
   // Hold-back gate (design "Bridge"): a turn that names a saved contact keeps its reply text
   // until the stream ends, because a model may write text before its tool call.
   let hold = contacts.length > 0 && mentionsContact(contacts, raw, baseline);
+  // Tool-calling providers get the errands prompt and the send_message tool (design "Chosen at review").
+  const errandTools = contacts.length > 0 && deps.provider.errands === 'tools';
+  const pv = errandTools ? ERRANDS_PROMPT_VERSION : PROMPT_VERSION;
   const held: string[] = [];
   let tokenSent = false;
   let phase = 'head' as 'head' | 'reply' | 'stopped';
@@ -181,12 +185,12 @@ async function turn(req: MediumRequest, deps: PipelineDeps, emit: (e: MediumEven
       const s = hybrid ? checkSafety(t, modelText) : checkSafety(t);
       if (s.kind === 'emergency') {
         emit({ event: 'guardrail', data: { kind: 'emergency', text: EMERGENCY_MESSAGE } });
-        emit({ event: 'done', data: { reply: EMERGENCY_MESSAGE, stop: true, promptVersion: PROMPT_VERSION } });
+        emit({ event: 'done', data: { reply: EMERGENCY_MESSAGE, stop: true, promptVersion: pv } });
         return false;
       }
       if (s.kind === 'self-harm') {
         emit({ event: 'guardrail', data: { kind: 'self-harm', text: s.message! } });
-        emit({ event: 'done', data: { reply: s.message!, stop: false, promptVersion: PROMPT_VERSION } });
+        emit({ event: 'done', data: { reply: s.message!, stop: false, promptVersion: pv } });
         return false;
       }
     }
@@ -218,7 +222,7 @@ async function turn(req: MediumRequest, deps: PipelineDeps, emit: (e: MediumEven
     if (c?.ok) {
       m.mark('errand');
       emit({ event: 'errand', data: { to: c.to, text: c.text } });
-      emit({ event: 'done', data: { reply: readBack(c.to, c.text), stop: false, promptVersion: PROMPT_VERSION } });
+      emit({ event: 'done', data: { reply: readBack(c.to, c.text), stop: false, promptVersion: pv } });
       return true;
     }
     // Unknown name, too long, empty or unparsable: a fixed reply instead of the model's text.
@@ -230,14 +234,15 @@ async function turn(req: MediumRequest, deps: PipelineDeps, emit: (e: MediumEven
     if (first) emit({ event: 'token', data: { text: first } });
     const last = shaper.finish();
     if (last) emit({ event: 'token', data: { text: last } });
-    emit({ event: 'done', data: { reply: shaper.sent, stop: false, promptVersion: PROMPT_VERSION } });
+    emit({ event: 'done', data: { reply: shaper.sent, stop: false, promptVersion: pv } });
     return true;
   };
 
   try {
-    const { system, user } = buildPrompt(req);
+    const { system, user } = buildPrompt(req, { errands: errandTools });
     m.call();
-    for await (const delta of deps.provider.stream({ system, user, request: req, maxTokens: deps.maxTokens, signal: ac.signal })) {
+    const tools = errandTools ? [sendMessageTool(contacts)] : undefined;
+    for await (const delta of deps.provider.stream({ system, user, request: req, maxTokens: deps.maxTokens, signal: ac.signal, tools })) {
       m.delta();
       if (phase === 'stopped') break;
       if (typeof delta !== 'string') {
@@ -298,7 +303,7 @@ async function turn(req: MediumRequest, deps: PipelineDeps, emit: (e: MediumEven
     }
     if (req.task === 'repair') {
       m.mark('repair');
-      emit({ event: 'done', data: { reply: '', stop: false, promptVersion: PROMPT_VERSION } });
+      emit({ event: 'done', data: { reply: '', stop: false, promptVersion: pv } });
       return;
     }
     for (const chunk of held) emit({ event: 'token', data: { text: chunk } });
@@ -306,7 +311,7 @@ async function turn(req: MediumRequest, deps: PipelineDeps, emit: (e: MediumEven
     if (last) emit({ event: 'token', data: { text: last } });
     // The shaper sends a bare "GA" for an empty reply, so shaper.sent is never empty here.
     if (!providerReply) m.mark('no-reply');
-    emit({ event: 'done', data: { reply: shaper.sent, stop: false, promptVersion: PROMPT_VERSION } });
+    emit({ event: 'done', data: { reply: shaper.sent, stop: false, promptVersion: pv } });
   } catch (err) {
     if (outer?.aborted) {
       m.mark('aborted');
@@ -315,7 +320,7 @@ async function turn(req: MediumRequest, deps: PipelineDeps, emit: (e: MediumEven
     m.mark('error');
     if (!repairedSent) emit({ event: 'repaired', data: { text: baseline, source: 'baseline' } });
     emit({ event: 'error', data: { message: err instanceof Error && /timeout/.test(err.message) ? 'The AI took too long to answer.' : 'The AI provider failed.' } });
-    emit({ event: 'done', data: { reply: req.task === 'repair' ? '' : FALLBACK_REPLY, stop: false, promptVersion: PROMPT_VERSION } });
+    emit({ event: 'done', data: { reply: req.task === 'repair' ? '' : FALLBACK_REPLY, stop: false, promptVersion: pv } });
   } finally {
     clearTimeout(timer);
     outer?.removeEventListener('abort', onOuter);

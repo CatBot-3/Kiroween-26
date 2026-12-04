@@ -44,7 +44,8 @@
     - _Requirements: LB-11.1, LB-11.2, LB-11.3, LB-11.4, LB-11.5, LB-11.7, LB-11.8_
   - [x] 17.4 `tools/e2e/errand-check.mjs` (new file, base URL as first argument, check `medium-errand`), run against the preview on 4175 with the bridge on 8788; then the merge-ready check: `git merge main`, frozen install, typecheck, test, build, every smoke check plus `medium-errand`
     - _Requirements: LB-11.1, LB-11.2, LB-11.5, LB-2_
-  - [ ] 17.5 Real-provider action, option B as chosen at review (design "Chosen at review"): `send_message` tool in `OpenAICompatProvider` (OpenAI, DeepSeek, Gemini) and `AnthropicProvider`, not Bedrock; `prompts/v1/system-errands.md`; `Provider.errands` and health `errands`; tests with recorded stream shapes; one live run only if the owner supplies a key
+  - [x] 17.5 Real-provider action, option B as chosen at review (design "Chosen at review"): `send_message` tool in `OpenAICompatProvider` (OpenAI, DeepSeek, Gemini) and `AnthropicProvider`, not Bedrock; `prompts/v1/system-errands.md`; `Provider.errands` and health `errands`; tests with recorded stream shapes; one live run only if the owner supplies a key
+    - Done without a live run: no key was supplied. Model replies in the tests come from a stand-in model (Kiro sub-agent, `apps/bridge/src/providers/standin-errands.fixture.json`); task 14 stays open
     - _Requirements: LB-11.6, LB-11.7, LB-10.2_
   - [ ] 17.6 Not errands; the owner accepts or drops it at review. (a) LB-7.1 and LB-7.6 (amendment of 2026-12-03, no task yet): `/medium` opens in Auto-attendant with a fictional clinic booking profile and a simulated booking caller, and shows the LB-7.6 sentence. (b) The race in WORKLOG row 42: the existing Simulate buttons wait until the disclosure is queued. The existing `medium` check passes in either default mode, because it checks the repaired text and the reply shape only
     - _Requirements: LB-7.1, LB-7.6, LB-7.3_

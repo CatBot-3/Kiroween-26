@@ -1,4 +1,5 @@
 import type { MediumRequest } from '@ghostline/medium';
+import type { ToolSpec } from '../errandTool.ts';
 
 export interface ProviderRequest {
   system: string;
@@ -7,6 +8,8 @@ export interface ProviderRequest {
   request: MediumRequest;
   maxTokens: number;
   signal: AbortSignal;
+  /** Tools to offer (errands, LB-11). Only adapters with `errands: 'tools'` send them. */
+  tools?: ToolSpec[];
 }
 
 /**
