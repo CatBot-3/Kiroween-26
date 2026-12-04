@@ -4,6 +4,7 @@
 //   node tools/e2e/smoke.mjs [baseUrl] [checks...]
 // Runs all checks by default. Optional check names select a subset.
 import { chromium } from 'playwright-core';
+import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import checks from './checks.mjs';
 
@@ -65,6 +66,25 @@ await check('decode', async () => {
 });
 
 await checks({ check, page, base, browser, root, CHROME, chromium, browserArgs });
+
+// tty-3d: the /device checks live in their own file (lane rule 5). Runs it as a child process, about 95 s.
+await check('device', () =>
+  new Promise((resolve, reject) => {
+    const file = fileURLToPath(new URL('./device-check.mjs', import.meta.url));
+    const child = spawn(process.execPath, [file, base], { env: { ...process.env, CHROME_PATH: CHROME }, stdio: ['ignore', 'pipe', 'pipe'] });
+    let out = '';
+    child.stdout.on('data', (d) => (out += d));
+    child.stderr.on('data', (d) => (out += d));
+    child.on('error', reject);
+    child.on('exit', (code) => {
+      const lines = out.split('\n');
+      const passed = lines.filter((l) => l.startsWith('PASS')).length;
+      const failed = lines.filter((l) => l.startsWith('FAIL'));
+      if (code === 0 && passed > 0) resolve(`device-check.mjs: ${passed} checks pass`);
+      else reject(new Error(failed.join('; ') || out.trim().slice(-500) || `device-check.mjs exited with ${code}`));
+    });
+  }),
+);
 
 await browser.close();
 for (const r of results) console.log(`${r.ok ? 'PASS' : 'FAIL'} ${r.name} (${r.ms} ms)${r.note ? ': ' + r.note : ''}`);

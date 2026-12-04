@@ -4,6 +4,7 @@ import { ConversationView, LiveAnnouncer } from '../audio/components.tsx';
 import { detectSupport, supportProblems } from '../audio/support.ts';
 import { useTtyLine, type TtyLineApi } from '../audio/useTtyLine.ts';
 import { useSimulatedCall } from './useSimulatedCall.ts';
+import { Link } from '../app/router.tsx';
 
 const LETTER_ROWS = ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'];
 const FIGURE_ROWS = ['1234567890', `-$',!:(")`, '#?&./;'];
@@ -115,6 +116,9 @@ export default function TtyPage() {
       <p>
         A TTY in your browser. Press <strong>Simulate incoming call</strong> to watch a TTY call with no microphone, or
         turn the TTY on and hold this device near another one running GhostLine <em>Live</em>.
+      </p>
+      <p className="muted">
+        Never seen a real TTY? <Link href="/device">See one in 3D</Link>.
       </p>
 
       <div className="row">
