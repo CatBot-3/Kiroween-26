@@ -93,8 +93,8 @@ export function incomingReply(name: string, text: string): string {
 
 const END_TOKENS = new Set(['GA', 'SK']);
 
-/** TTY text, control characters as spaces, single spaces, trimmed. */
-function ttyWords(text: string): string[] {
+/** TTY text, control characters as spaces, single spaces, trimmed. Also used by booking.ts. */
+export function ttyWords(text: string): string[] {
   return normalizeForTty(text)
     .text.replace(/[\x00-\x1f]/g, ' ')
     .trim()
@@ -102,8 +102,8 @@ function ttyWords(text: string): string[] {
     .filter(Boolean);
 }
 
-/** Drop trailing GA, SK and GA OR SK (as words; punctuation after them is ignored). */
-function stripEnd(words: string[]): string[] {
+/** Drop trailing GA, SK and GA OR SK (as words; punctuation after them is ignored). Also used by booking.ts. */
+export function stripEnd(words: string[]): string[] {
   const w = [...words];
   for (;;) {
     const last = w[w.length - 1]?.replace(/[.,!?;:]+$/, '');
