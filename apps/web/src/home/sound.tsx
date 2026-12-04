@@ -8,10 +8,14 @@ export type SoundChoice = 'default' | 'on' | 'off';
 
 let choice: SoundChoice = 'default';
 const listeners = new Set<() => void>();
+const unlockers = new Set<() => void>();
 
 function set(next: SoundChoice): void {
   if (next === choice) return;
   choice = next;
+  // Turning sound on happens inside a click or key press: audio started now is allowed later
+  // too, also in Safari, which only starts audio created during a user gesture.
+  if (next === 'on') for (const u of unlockers) u();
   for (const l of listeners) l();
 }
 
@@ -33,6 +37,11 @@ export const homeSound = {
   subscribe(l: () => void): () => void {
     listeners.add(l);
     return () => listeners.delete(l);
+  },
+  /** Called, inside the visitor's gesture, whenever sound turns on. */
+  onUnlock(u: () => void): () => void {
+    unlockers.add(u);
+    return () => unlockers.delete(u);
   },
   /** Tests only. */
   reset(): void {

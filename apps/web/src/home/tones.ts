@@ -31,6 +31,14 @@ export class TonePlayer {
     return { now: () => (performance.now() - perfStart) / 1000 };
   }
 
+  /** Create and resume the audio context now (call inside a click), so later plays may start. */
+  unlock(): void {
+    const Ctor = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!Ctor) return;
+    const ctx = this.ctx ?? (this.ctx = new Ctor());
+    if (ctx.state === 'suspended') void ctx.resume();
+  }
+
   stop(): void {
     try {
       this.src?.stop();

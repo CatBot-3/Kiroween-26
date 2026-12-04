@@ -196,6 +196,8 @@ export function HomePage() {
   reducedRef.current = reducedMotion;
   const onStory = useMemo(
     () => (k: number) => {
+      // Re-armed when the handset leaves the cups again (scrolling back up).
+      if (k < CUPS) typed.current = false;
       // Only while section 1 is on screen: a jump past it (a link to #try) types nothing.
       if (typed.current || k < CUPS || k > LEAVE) return;
       typed.current = true;
@@ -208,6 +210,15 @@ export function HomePage() {
   useEffect(() => {
     sounds.enabled = soundOn;
   }, [sounds, soundOn]);
+  // Inside the Sound on click: a silent key sound creates the device sounds' audio context.
+  useEffect(
+    () =>
+      homeSound.onUnlock(() => {
+        sounds.enabled = true;
+        sounds.play('keyUp', { gain: 0 });
+      }),
+    [sounds],
+  );
   useEffect(() => () => sounds.close(), [sounds]);
 
   // The 3D stage loads after the hero has painted (SF-3.2, tty-3d T3-4.2 as amended).

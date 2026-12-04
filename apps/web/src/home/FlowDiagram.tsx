@@ -83,6 +83,7 @@ export const FlowDiagram = forwardRef<FlowPlayer, FlowDiagramProps>(function Flo
   sceneRef.current = scene;
 
   useEffect(() => () => tones.close(), [tones]);
+  useEffect(() => homeSound.onUnlock(() => tones.unlock()), [tones]);
 
   const stop = useCallback(() => {
     run.current?.cancel();
