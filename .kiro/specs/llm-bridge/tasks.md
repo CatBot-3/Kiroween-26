@@ -54,7 +54,7 @@
     - _Requirements: LB-12.1, LB-12.2, LB-12.3, LB-12.4, LB-12.5, LB-12.6, LB-12.7, LB-1, LB-10.1_
   - [x] 18.2 `apps/bridge`: a provider stream item may carry a booking; mock rules in Auto-attendant mode with a calendar; the pipeline turns a booking into `booking` + `done` after the guardrails; health `booking`; tests: event order, no booking in other modes or without a calendar, taken slot, guardrail first, calendar validation, no name, reason or slot in logs, the same request twice gives the same events
     - _Requirements: LB-12.4, LB-12.5, LB-12.7, LB-12.8, LB-12.9_
-  - [ ] 18.3 `apps/web/src/medium`: `useBooking`, `processTurn` wiring, **Clinic calendar (simulated)** panel with **Reset calendar** (`booking.css` next to it), booking status line, banner wording, clinic profile (reading (a) of the LB-12 amendment, if the owner accepts it), **Simulate a booking call**; tests with a fake client and line
+  - [x] 18.3 `apps/web/src/medium`: `useBooking`, `processTurn` wiring, **Clinic calendar (simulated)** panel with **Reset calendar** (`booking.css` next to it), booking status line, banner wording, clinic profile (reading (a) of the LB-12 amendment, if the owner accepts it), **Simulate a booking call**; tests with a fake client and line
     - _Requirements: LB-12.1, LB-12.2, LB-12.3, LB-12.5, LB-12.6, LB-12.9, LB-12.10, LB-7.6_
   - [ ] 18.4 `tools/e2e/booking-check.mjs` (new file, base URL as first argument, check `medium-booking`), run against the preview on 4177 with the bridge on 8791; then the merge-ready check: `git merge main`, frozen install, typecheck, test, build, every smoke check against `http://localhost:4177` plus `medium-booking` and `medium-errand`
     - _Requirements: LB-12.1, LB-12.2, LB-12.3, LB-12.10, LB-2_

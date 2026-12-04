@@ -2,6 +2,8 @@ import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { PROVIDER_LABELS, isProviderId, type MediumMode } from '@ghostline/medium';
 import { LiveAnnouncer, MicPanel, SendPreview, SignalIndicator } from '../audio/components.tsx';
 import { detectSupport, supportProblems } from '../audio/support.ts';
+import { BookingStatus, CalendarPanel } from './BookingPanels.tsx';
+import { runBookingCall } from './bookingCall.ts';
 import type { MediumClient } from './client.ts';
 import { ContactsPanel, ErrandStatus, RecipientPanel } from './ErrandPanels.tsx';
 import { ERRAND_CALL, runErrandCall } from './errandCall.ts';
@@ -10,14 +12,19 @@ import { useMedium, type MediumRow } from './useMedium.ts';
 
 const MODES: Array<{ id: MediumMode; label: string; help: string }> = [
   { id: 'assistant', label: 'Assistant', help: 'A TTY user talks with an AI assistant, which can also send a message to a saved contact after the caller types Y.' },
-  { id: 'attendant', label: 'Auto-attendant', help: "The AI answers an organization's TTY line from a short profile and takes messages." },
+  {
+    id: 'attendant',
+    label: 'Auto-attendant',
+    help: "The AI answers an organization's TTY line from a short profile, takes messages, and can book an appointment in a simulated calendar after the caller types Y.",
+  },
   { id: 'helper', label: 'Helper (hearing side)', help: 'You are on the call. The AI repairs garbled text and suggests TTY-style wording for your replies. It never sends anything itself.' },
 ];
 
-const DEFAULT_PROFILE = `Riverside Community Library
-Open Monday to Friday 9 AM to 6 PM, Saturday 10 AM to 2 PM, closed Sunday.
-Book renewals: up to 2 times, by phone or online.
-Late fee: 25 cents a day.`;
+// Decision 20 and LB-12 reading (a): the fictional clinic front desk.
+const DEFAULT_PROFILE = `Riverside Community Clinic
+(A fictional clinic for this demo.)
+Open Monday to Friday 9 AM to 4 PM, closed weekends.
+Appointments are 30 minutes.`;
 
 const STATUS: Record<MediumRow['status'], string> = {
   thinking: 'AI is reading…',
@@ -30,6 +37,9 @@ const STATUS: Record<MediumRow['status'], string> = {
   'errand-pending': '✉ Read back. Waiting for Y; nothing sent yet',
   'errand-sent': '✉ Sent (simulated recipient)',
   'errand-cancelled': '✕ Not sent',
+  'booking-pending': '📅 Read back. Waiting for Y; nothing booked yet',
+  'booking-booked': '📅 Booked (simulated calendar)',
+  'booking-cancelled': '✕ Not booked',
 };
 
 function RawText({ row }: { row: MediumRow }) {
@@ -117,15 +127,30 @@ export default function MediumPage({ client }: { client?: MediumClient }) {
   const [simNote, setSimNote] = useState('');
   const [errandRunning, setErrandRunning] = useState(false);
   const errandAbort = useRef<AbortController | null>(null);
+  const [bookingRunning, setBookingRunning] = useState(false);
+  const bookingAbort = useRef<AbortController | null>(null);
   const mRef = useRef(m);
   mRef.current = m;
-  useEffect(() => () => errandAbort.current?.abort(), []);
+  useEffect(
+    () => () => {
+      errandAbort.current?.abort();
+      bookingAbort.current?.abort();
+    },
+    [],
+  );
   const unavailable = m.availability.state === 'unavailable';
   const pid = m.availability.state === 'available' ? m.availability.provider : null;
   const standardProvider = isProviderId(pid) && pid !== 'mock' ? PROVIDER_LABELS[pid] : '';
   const providerName = m.availability.state === 'available' && m.availability.customEndpoint ? 'custom model endpoint' : standardProvider;
   const errandsOn = m.availability.state === 'available' && m.availability.errands === true;
   const sendsContacts = mode === 'assistant' && errandsOn && m.errands.contacts.length > 0;
+  const bookingOn = m.availability.state === 'available' && m.availability.booking === true;
+  const sendsCalendar = mode === 'attendant' && bookingOn;
+  const bookingBlock = simProblems.length
+    ? simProblems[0]
+    : unavailable || !bookingOn
+      ? 'Booking needs the Medium server and a provider that supports it.'
+      : '';
   const errandBlock = simProblems.length
     ? simProblems[0]
     : unavailable || !errandsOn
@@ -161,8 +186,43 @@ export default function MediumPage({ client }: { client?: MediumClient }) {
       }
     }
   };
+  const simulateBooking = async () => {
+    errandAbort.current?.abort();
+    bookingAbort.current?.abort();
+    const ac = new AbortController();
+    bookingAbort.current = ac;
+    setBookingRunning(true);
+    try {
+      await runBookingCall({
+        start: async () => {
+          mRef.current.reset();
+          setMode('attendant');
+          await mRef.current.answer();
+        },
+        playAfterUs: (samples, sampleRate) => {
+          const l = mRef.current.line.line();
+          return mRef.current.line.playIncoming(samples, sampleRate, { at: l.txBusyUntil + l.outputLatency + 0.4 });
+        },
+        firstReply: () => {
+          const r = mRef.current.rows[0];
+          return r && r.status === 'done' && r.firstToneSeconds !== undefined ? r.reply : null;
+        },
+        bookingState: () => mRef.current.booking.state,
+        open: () => mRef.current.booking.open,
+        days: () => mRef.current.booking.calendar.days,
+        note: setSimNote,
+        signal: ac.signal,
+      });
+    } finally {
+      if (bookingAbort.current === ac) {
+        bookingAbort.current = null;
+        setBookingRunning(false);
+      }
+    }
+  };
   const resetCall = () => {
     errandAbort.current?.abort();
+    bookingAbort.current?.abort();
     m.reset();
   };
 
@@ -179,7 +239,7 @@ export default function MediumPage({ client }: { client?: MediumClient }) {
     <>
       <h1>Medium: AI on the line</h1>
       <div className="notice" role="note">
-        <strong>Privacy:</strong> in Medium mode, the decoded <em>text</em> of the call{sendsContacts ? ' and the names of your saved contacts are' : ' is'} sent to an AI provider{providerName ? ` (${providerName}, through the GhostLine server)` : ' through the GhostLine server'}. Audio never leaves this device. Not for emergencies: the AI tells callers to
+        <strong>Privacy:</strong> in Medium mode, the decoded <em>text</em> of the call{sendsContacts ? ' and the names of your saved contacts are' : sendsCalendar ? ' and the open appointment times are' : ' is'} sent to an AI provider{providerName ? ` (${providerName}, through the GhostLine server)` : ' through the GhostLine server'}. Audio never leaves this device. Not for emergencies: the AI tells callers to
         hang up and call 911 on their TTY.
       </div>
 
@@ -235,6 +295,14 @@ export default function MediumPage({ client }: { client?: MediumClient }) {
           <button type="button" onClick={() => void simulateErrand()} disabled={!!errandBlock || errandRunning} aria-describedby={errandBlock ? 'errand-block' : undefined}>
             {errandRunning ? 'Errand call running…' : 'Simulate an errand call'}
           </button>
+          <button
+            type="button"
+            onClick={() => void simulateBooking()}
+            disabled={!!bookingBlock || bookingRunning}
+            aria-describedby={bookingBlock ? 'booking-block' : undefined}
+          >
+            {bookingRunning ? 'Booking call running…' : 'Simulate a booking call'}
+          </button>
           <button type="button" onClick={resetCall}>
             Reset
           </button>
@@ -244,8 +312,14 @@ export default function MediumPage({ client }: { client?: MediumClient }) {
             {errandBlock}
           </p>
         )}
+        {bookingBlock && (
+          <p id="booking-block" className="muted">
+            {bookingBlock}
+          </p>
+        )}
         {simNote && <p className="muted">{simNote}</p>}
         {mode === 'assistant' && <ErrandStatus errands={m.errands} />}
+        {mode === 'attendant' && <BookingStatus booking={m.booking} />}
         {m.stopped && (
           <p className="notice bad" role="alert">
             Conversation stopped: the emergency message was sent. Press Reset to start a new call.
@@ -293,6 +367,7 @@ export default function MediumPage({ client }: { client?: MediumClient }) {
           <ContactsPanel errands={m.errands} available={errandsOn} />
         </>
       )}
+      {mode === 'attendant' && <CalendarPanel booking={m.booking} available={bookingOn} />}
       {mode === 'helper' && <HelperReply suggest={m.suggestRewrite} onSend={(t) => void m.line.send(t)} disabled={false} />}
     </>
   );
