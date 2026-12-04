@@ -1,4 +1,4 @@
-import { baselineRepair, findErrandIntent } from '@ghostline/medium';
+import { DEMO_PREFIX, baselineRepair, bookingReplyText, findBookingIntent, findErrandIntent } from '@ghostline/medium';
 import type { Provider, ProviderItem, ProviderRequest } from './types.ts';
 
 const sleep = (ms: number, signal: AbortSignal) =>
@@ -21,6 +21,8 @@ export class MockProvider implements Provider {
   readonly name = 'mock';
   /** LB-11.6: errands are found by rules (TELL, SEND, MESSAGE or TEXT and a saved name). */
   readonly errands = 'rules' as const;
+  /** LB-12.8: bookings are found by rules (BOOK, APPOINTMENT, SEE THE DOCTOR, a time) against the open slots sent. */
+  readonly booking = 'rules' as const;
   private readonly ttftMs: number;
   private readonly tokenMs: number;
 
@@ -41,8 +43,20 @@ export class MockProvider implements Provider {
       yield { action: { to: intent.kind === 'message' ? intent.to : intent.name, text: intent.text } };
       return;
     }
+    // Booking (LB-12): Auto-attendant with a calendar. A full request becomes a booking item; an
+    // offer of open times or a question for the missing name or reason is a templated reply.
+    const booking = request.mode === 'attendant' && request.task === 'reply' && request.calendar
+      ? findBookingIntent(request.turn.raw, repaired, request.history, request.calendar)
+      : null;
+    if (booking?.kind === 'propose') {
+      await sleep(this.ttftMs, signal);
+      yield `REPAIRED: ${repaired}\n`;
+      yield { booking: { slot: booking.slot, name: booking.name, reason: booking.reason } };
+      return;
+    }
     let reply: string;
-    if (request.task === 'repair') reply = 'GA';
+    if (booking) reply = DEMO_PREFIX + bookingReplyText(booking);
+    else if (request.task === 'repair') reply = 'GA';
     else if (request.task === 'rewrite') reply = `${(request.draft ?? '').toUpperCase()} GA`;
     else if (request.mode === 'attendant') {
       reply = `(DEMO, NO AI MODEL) THANKS. I CAN TAKE A MESSAGE FOR ${orgName(request.orgProfile)}. WHAT IS YOUR NAME GA`;

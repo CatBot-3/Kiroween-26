@@ -7,6 +7,8 @@ export interface Health {
   customEndpoint?: boolean;
   /** The provider can propose errands (LB-11); the page sends contacts only then. */
   errands?: boolean;
+  /** The provider can propose bookings (LB-12); the page sends the calendar only then. */
+  booking?: boolean;
 }
 
 export interface MediumClient {

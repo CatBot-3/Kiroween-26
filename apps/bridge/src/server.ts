@@ -106,6 +106,8 @@ export function createBridge({ config, provider, log = defaultLog, limiter, phon
         customEndpoint: config.enabled && usesCustomEndpoint(config) ? true : undefined,
         // LB-11: the page sends contacts only when this provider can propose errands.
         errands: config.enabled && provider.errands ? true : undefined,
+        // LB-12: the page sends the calendar only when this provider can propose bookings.
+        booking: config.enabled && provider.booking ? true : undefined,
       });
       return done(200);
     }

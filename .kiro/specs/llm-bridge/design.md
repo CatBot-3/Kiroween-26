@@ -304,3 +304,150 @@ Kiro recommended A for tonight. Neither option has been run against a real model
 - `apps/bridge`: an errand turn gives `repaired`, `errand`, `done` and no tokens; no errand in Attendant or Helper mode or without contacts; unknown name gives the listing reply; `TELL ANNA I HAVE CHEST PAIN` gives the guardrail and no errand; contacts validation errors; logs contain no name or message text; the same request twice gives the same events (no state carried).
 - `apps/web`: `processTurn` with a fake client and line: the read-back is transmitted and tokens are not; `Y` delivers once and makes no request; `N` transmits `NOT SENT GA` and delivers nothing; an emergency turn while pending transmits only the emergency message; the timeout via ticks; Reset while pending shows NOT SENT.
 - Browser, `tools/e2e/errand-check.mjs` (check `medium-errand`): `/medium` against the bridge with the mock provider. Simulate an errand call, then wait for the read-back row, the message in the Simulated recipient panel, and exactly one delivery after a further 5 s. Send a reply as ANNA and see `MESSAGE FROM ANNA: ... GA` sent. Every existing check must still pass.
+
+## Booking (LB-12, extends decision 20)
+
+Added by amendment on 2026-12-04 (booking lane). In Auto-attendant mode the AI front desk of the fictional clinic can book an appointment in a simulated calendar. It follows errands step by step: the bridge only proposes, the browser reads the booking back, and the slot is booked only if the caller's very next turn is `Y`. The calendar lives in the tab; the page sends the open slots with each Auto-attendant turn, and the bridge keeps nothing. A real organization would connect its own system behind the same tool.
+
+### Files
+
+```text
+packages/medium/src/booking.ts            calendar, labels, open slots, proposal check, fixed texts, mock rules, bookingStep (pure; usable by the phone bridge later)
+packages/medium/src/booking.test.ts       examples
+packages/medium/src/booking.prop.test.ts  properties P-B1 to P-B6
+packages/medium/src/errands.ts            exports its text helpers for booking.ts; no behaviour change
+packages/medium/src/protocol.ts           MediumRequest.calendar (Auto-attendant only); MediumEvent 'booking'
+apps/bridge/src/providers/types.ts        a stream item may also be { booking }; Provider.booking
+apps/bridge/src/providers/mock.ts         booking rules in Auto-attendant mode with a calendar
+apps/bridge/src/pipeline.ts               booking item -> checkBooking -> 'booking' + 'done'
+apps/bridge/src/server.ts                 health gains booking
+apps/bridge/src/bookingTool.ts            task 18.5 only: the book_appointment tool
+apps/bridge/prompts/v1/system-booking.md  task 18.5 only: booking instructions for a language model
+apps/web/src/medium/useBooking.ts         React state around bookingStep: calendar, bookings, timer, hang-up, reset
+apps/web/src/medium/processTurn.ts        pending booking handled before any request; 'booking' event -> read-back
+apps/web/src/medium/BookingPanels.tsx     Clinic calendar (simulated) panel and booking status line
+apps/web/src/medium/booking.css           styles for that panel only (the shared styles are not edited)
+apps/web/src/medium/bookingCall.ts        "Simulate a booking call" script
+apps/web/src/medium/MediumPage.tsx        clinic profile (reading (a)), panel, button, banner
+tools/e2e/booking-check.mjs               browser check medium-booking (base URL as first argument)
+```
+
+### Calendar
+
+- `makeCalendar(today: Date, seed = CALENDAR_SEED)` returns `{ today, days, slots }`. `today` is the date's weekday (`SUN` to `SAT`); `days` are the next three weekdays after it (Friday, Saturday and Sunday all give `MON TUE WED`). There are no same-day slots, so a slot is never in the past.
+- Slots start every 30 minutes from 9 AM to 3:30 PM: 14 a day, 42 in all. A slot is `{ label, day, dayIndex, minutes, taken }`. `taken` comes from a small seeded generator indexed by day position and time, so one seed gives one taken pattern whatever the date. With `CALENDAR_SEED = 2026` about 40% are taken and the first morning keeps at least three open slots (example test).
+- Labels: weekday, space, 12-hour time with no leading zero, `:30` only on half hours, then `AM` or `PM`: `MON 9AM`, `MON 9:30AM`, `MON 12PM`, `MON 3:30PM`. The longest has 11 characters. `SLOT_LABEL` is the pattern the bridge validates against.
+- `openSlots(cal, bookings)`: slots not taken by the seed and not booked in this tab, in time order.
+- `findSlots(open, { day?, part? }, max = 3)`: open slots on that day and in that part (`MORNING` before 12 PM, `AFTERNOON` from 12 PM), at most three.
+- The page builds the calendar once, from the browser's local date when `/medium` loads. **Reset calendar** clears this tab's bookings; the seeded slots stay as they were.
+
+### Fixed texts
+
+| Name | Text | When |
+| --- | --- | --- |
+| `bookingReadBack(p)` | `BOOK <SLOT> FOR <NAME>: <REASON>. TYPE Y TO BOOK OR N GA` (no `.` added if the reason ends in `.`, `?` or `!`) | Proposal accepted (LB-12.2) |
+| `bookedReply(p)` | `BOOKED <SLOT> FOR <NAME> GA` | Confirmed and booked |
+| `NOT_BOOKED` | `NOT BOOKED GA` | Declined, any other turn, or timeout (LB-12.3) |
+| `slotNotOpenReply(open)` | `THAT TIME IS NOT OPEN. OPEN TIMES: <up to 3 slots> GA`, or `SORRY THERE ARE NO OPEN TIMES ON THE NEXT 3 WEEKDAYS GA` | Proposed slot not open (LB-12.4) |
+| `NAME_PROBLEM` | `PLEASE TYPE YOUR NAME IN LETTERS, UP TO 30 CHARACTERS GA` | Name empty, too long or with other characters |
+| `REASON_TOO_LONG` | `PLEASE GIVE THE REASON IN A FEW WORDS, UP TO 40 CHARACTERS GA` | Reason over `BOOKING_REASON_MAX` |
+| `BOOKING_NOT_SET_UP` | `SORRY I COULD NOT SET UP THAT BOOKING. PLEASE ASK AGAIN GA` | Empty reason, or arguments that do not parse |
+| `noLongerOpenReply(slot)` | `SORRY <SLOT> IS NO LONGER OPEN. NOT BOOKED GA` | At confirmation the slot is no longer open (a guard; the state machine should never reach it) |
+
+Limits keep every text within LB-1 without cutting: names of 1 to `BOOKING_NAME_MAX = 30` characters (A-Z, space, apostrophe, hyphen, period; starting with a letter; no `GA` or `SK` word), reasons of 1 to `BOOKING_REASON_MAX = 40` after `normalizeForTty`, labels of at most 11. The longest read-back is 5 + 11 + 5 + 30 + 2 + 40 + 1 + 23 = 117 characters. A name or reason is never truncated: the caller is asked again.
+
+### Rules parser (mock provider, LB-12.8)
+
+`findBookingIntent(raw, repaired, history, open, cal)` reads the turn on both readings (raw first, because the repairer can change `MON`, times and names) and returns one of:
+
+- `{ kind: 'propose', slot, name, reason }`: a slot, a name and a reason are known. The slot is passed on even when it is not open, so the bridge's proposal check answers it (the same path a model's action takes).
+- `{ kind: 'ask', slot, missing }`: a slot is known; the name or the reason is missing.
+- `{ kind: 'offer', slots, closedWeekend }`: booking intent with no single slot; up to three open slots that match the day and part, or the first three open slots if none match.
+- `null`: not a booking turn; the mock answers as before.
+
+Booking intent: the turn has `BOOK`, `BOOKING`, `APPOINTMENT`, `SEE THE DOCTOR`, `SEE A DOCTOR`, `FREE`, `AVAILABLE` or a time, or the AI's last turn in `history` was a booking offer or ask. A time is `10AM`, `10 AM`, `10:30`, `10:30AM` or a bare hour from 1 to 12 next to `AT`; hours 9 to 11 without AM or PM read as morning and 12 to 3 as afternoon (the clinic's hours). A day is a weekday name or its first three letters; `TOMORROW` is the first calendar day, and when a weekend lies between today and that day, `closedWeekend` is set. A slot is the open or taken slot with that day and time; a time without a day matches every day, and gives a slot only when exactly one open slot has it (otherwise an offer of those). Name: the words after `MY NAME IS`, `NAME IS`, `THIS IS`, `I AM` or `IM`, up to three words, stopping at `AND`, `FOR`, `IT`, `PLEASE`, punctuation or an end token, taken from the raw text as typed; after `THIS IS`, `I AM` and `IM` a first word from the common-word list is not a name (`I AM SICK`). Reason: the words after `FOR A`, `FOR AN`, `FOR MY`, `ABOUT` or `REASON IS`, up to the end of the clause, at most six words. Slot, name and reason are looked for in the turn first, then in the caller's earlier turns in `history` (newest first).
+
+Mock replies (with the mock's `(DEMO, NO AI MODEL)` prefix; each fits 140 characters, example test):
+- offer: `OPEN TIMES: MON 9AM, MON 10AM OR MON 11:30AM. TYPE A TIME, YOUR NAME AND THE REASON GA`, with `CLOSED WEEKENDS.` first when `closedWeekend`, or `NONE OPEN THEN.` first when nothing matched the day or part asked for (then the first three open slots are offered).
+- ask: `TO BOOK MON 10AM I NEED YOUR NAME AND THE REASON FOR THE VISIT GA` (or only the missing one).
+- propose: the `REPAIRED` line, then a `{ booking }` item instead of a reply.
+
+### Confirmation and state machine (pure, `bookingStep`)
+
+`isConfirmation` from errands, applied to the baseline repair of the turn (a confirmation turn never goes to the bridge). `6` is not `Y`, and `YES PLEASE` cancels, as for errands.
+
+```ts
+interface BookingState {
+  pending: { id: number; slot: string; name: string; reason: string; deadline: number | null } | null;
+  bookings: Booking[];  // made in this tab: { id, slot, name, reason }
+  turn: number; proposedTurn: number; nextId: number;
+}
+type BookingInput =
+  | { type: 'turn'; turn: number; raw: string; repaired: string }
+  | { type: 'proposal'; turn: number; slot: unknown; name: unknown; reason: unknown }
+  | { type: 'readBackEnded'; id: number; at: number }
+  | { type: 'tick'; now: number; receiving: boolean }
+  | { type: 'hangup' }
+  | { type: 'resetCalendar' };
+type BookingEffect =
+  | { type: 'transmit'; text: string }
+  | { type: 'book'; booking: Booking }
+  | { type: 'cancelled'; id: number; slot: string; name: string; reason: 'declined' | 'timeout' | 'hangup' | 'guardrail' | 'not-open' };
+function bookingStep(s: BookingState, input: BookingInput, cal: Calendar): { state: BookingState; effects: BookingEffect[]; handled: boolean };
+```
+
+The table of `errandStep` applies with `deliver` replaced by `book`, `SENT_REPLY` by `bookedReply`, `NOT_SENT` by `NOT_BOOKED` and the contact check by `checkBooking(slot, name, reason, openSlots(cal, s.bookings))`. Two rows are added: a confirmation turn whose slot is no longer open gives `cancelled: not-open` and `noLongerOpenReply` instead of `book`; `resetCalendar` empties `bookings` and keeps `pending`. `book` is produced in exactly one place, the pending-to-idle step on a confirmation turn, and appends to `bookings` in the same step, so a slot can be booked only while it is open and only once.
+
+### Bridge
+
+- `MediumRequest.calendar?: { today: 'SUN' | ... | 'SAT'; open: string[] }`. `validateRequest` allows it only when `mode === 'attendant'`; `open` has at most 42 unique labels matching `SLOT_LABEL`. Anything else is a 400 that names the field. The phone bridge sends no calendar, so a phone call never books.
+- `MediumEvent` gains `{ event: 'booking'; data: { slot: string; name: string; reason: string } }`. On a booking turn the order is `repaired`, `booking`, `done` (`reply` is the read-back); no `token` events.
+- Provider stream items become `string | { action } | { booking: BookingAction }`, with `BookingAction = { slot: unknown; name: unknown; reason: unknown } | { invalid: true }`. `Provider.booking?: 'rules' | 'tools'`: the mock has `'rules'`; the two adapters get `'tools'` in task 18.5; Bedrock has none.
+- Pipeline, when a booking item arrives in Auto-attendant mode on a reply task with a calendar and `provider.booking` set: if `repaired` has not been emitted, emit the baseline repair and run its guardrail first. Then `checkBooking` against the request's open slots. If it is ok, emit `booking` and `done`, then stop reading the provider. Otherwise send the matching fixed text through the reply shaper as a normal reply. A booking item after any reply token, in another mode, or without a calendar is ignored.
+- `GET /api/health` gains `booking: boolean`, true when the provider has `booking`. The page sends the calendar only when it is true.
+- LB-12.9: no module-level booking state; the open slots are read from the request and dropped with it. The request log line is unchanged. A test captures the logger for a booking turn and asserts that neither the name, the reason nor a slot label appears. The timing record's `path` label becomes `booking`.
+
+### Browser
+
+- `useBooking` builds the calendar once and holds the `BookingState` and the last outcome, in memory. It runs effects (`transmit` through the same ordered send chain as replies), ticks once a second while a booking is pending (as `useErrands`), sends `hangup` on Reset and on unmount, and `resetCalendar` from the panel.
+- `processTurn` in Auto-attendant mode with booking available: `booking.step({ type: 'turn' })` runs first (guardrails, then the pending booking), exactly as errands do in Assistant mode; a handled turn shows the raw and repaired text and the reply (`BOOKED ...` or `NOT BOOKED GA`) and makes no request. Otherwise the request carries `calendar`. On a `booking` event, `booking.step({ type: 'proposal' })` transmits what it returns, later tokens of that turn are ignored, and the row status becomes `booking-pending`.
+- Row statuses (icon plus words): `booking-pending` "📅 Read back. Waiting for Y; nothing booked yet", `booking-booked` "📅 Booked (simulated calendar)", `booking-cancelled` "✕ Not booked".
+- **Booking status** line (`role="status"`, polite): "Waiting for the caller to type Y to book MON 10AM for SAM LEE. Nothing has been booked. It is cancelled 60 s after the read-back.", then "Booked MON 10AM for SAM LEE (simulated calendar)." or "Not booked: the caller did not type Y / no answer within 60 s / the call ended / a safety message was sent instead / the time was no longer open".
+- **Clinic calendar (simulated)** panel, in Auto-attendant mode: the note "Simulated: GhostLine is not connected to a real calendar or booking system. A real organization decides how its line works and would connect its own system behind the same tool." (LB-7.6), a table per day (`<table>` with a caption; one row per time; the state as words: Open, Taken, Booked for SAM LEE: COUGH), the list of bookings made in this tab, and **Reset calendar**. Its styles are in `booking.css`, next to the component, using the page's existing colour tokens.
+- Privacy banner in Auto-attendant mode with booking available: "...the decoded text of the call and the open appointment times are sent to an AI provider..." (LB-12.9).
+- Default Auto-attendant profile (reading (a)): "Riverside Community Clinic / (A fictional clinic for this demo.) / Open Monday to Friday 9 AM to 4 PM, closed weekends. / Appointments are 30 minutes." `/medium` still opens in Assistant mode (decision 27 (a)).
+- **Simulate a booking call** (`bookingCall.ts`). It is disabled, with a visible reason, if the bridge is unavailable or health has no `booking`. The script:
+  1. Reset if a call is in progress, then switch to Auto-attendant mode.
+  2. Answer as AI, and wait until the disclosure is queued.
+  3. Play the caller `I NEED TO SEE THE DOCTOR TOMORROW MORNING GA` (our encoder, phone channel at 24 dB SNR) after `txBusyUntil + outputLatency + 0.4 s`.
+  4. Wait up to 40 s for that turn's reply to be queued. The slot is the first open slot label in the reply text, or else the first of `findSlots(open, { day: first day, part: 'morning' })`. Play `<SLOT> PLEASE. MY NAME IS SAM LEE AND IT IS FOR A COUGH GA`.
+  5. Wait up to 40 s for a pending booking, then play `Y GA` after the read-back ends. If no read-back comes, stop with "The booking demo stopped: the AI did not read a booking back."
+  6. The note under the buttons names each step. Estimated length about 75 s, to be measured in task 18.4.
+
+### Real model (task 18.5, native tool calling as decision 23 chose for errands)
+
+- Tool `book_appointment`, offered only in Auto-attendant mode with a calendar that has at least one open slot, because an empty `enum` is not valid JSON Schema (`apps/bridge/src/bookingTool.ts`); with no open slot the booking prompt still lists `(none)`. Description: "Book an appointment for the caller in the clinic calendar. GhostLine reads the booking back and books it only after the caller types Y. Use only an open slot from the list. name: the caller's name as they typed it, at most 30 characters. reason: a few plain words, at most 40 characters." Parameters `{ slot: string, enum of the open slots; name: string; reason: string }`, all required; the same schema subset as `send_message` (no `maxLength`, no `additionalProperties`). `checkBooking` checks every field anyway.
+- Adapters: tool-call collection is keyed by tool name, so `send_message` still yields `{ action }` and `book_appointment` yields `{ booking }`, with the same fragment handling (OpenAI-compatible: per `index`, 0 when missing, at `finish_reason` or the end of the stream; Anthropic: `tool_use` blocks, `input_json_delta`, parsed at `content_block_stop`). Arguments that do not parse yield `{ booking: { invalid: true } }`, which gives `BOOKING_NOT_SET_UP`.
+- `prompts/v1/system-booking.md` is appended after the attendant prompt only for `'tools'` providers with a calendar, with `{{today}}`, `{{days}}` and `{{open}}`. It tells the model: list at most three open slots in one reply when asked what is free; ask for the name and the reason, one item per turn, if missing; when the slot, name and reason are known, write the `REPAIRED` line, call `book_appointment`, and write no `REPLY` line; never say an appointment is booked. The other prompt files stay byte for byte the same, so the repair eval is unaffected; `done.promptVersion` becomes `v1+booking` on those turns.
+- Hold-back gate (reading (g)): in Auto-attendant mode with a calendar and a `'tools'` provider, the reply text is held until the stream ends when the turn or any caller turn in `history` has booking intent words or a time (`mentionsBooking`), so a model that writes text before its tool call does not reach the caller first. Other attendant turns stream as before.
+- Tests: recorded stream shapes per wire format (text reply; REPAIRED then a booking tool call; fragments; unparsable arguments; chunks without `index`; a `send_message` call in Auto-attendant mode is ignored); request bodies carry `book_appointment` only in Auto-attendant mode with a calendar. Model replies come from a stand-in model (decision 24), saved as `apps/bridge/src/providers/standin-booking.fixture.json` with its source header; they are not provider runs, and task 14 stays open.
+
+### Not covered
+
+- Caller identity and real availability: the calendar is simulated, and anyone can book any open slot in their own tab.
+- Moving or cancelling an appointment on the line; the panel's Reset is the only undo.
+- Model paraphrase: the read-back shows exactly what will be booked, and the caller confirms that.
+
+### Testing (booking)
+
+- `booking.prop.test.ts` (fast-check, fixed seed): random input sequences (turns biased to `Y GA`, `YES GA`, `N GA`, `6 GA`, ordinary words and guardrail phrases; proposals for current, old and repeated turns, open, taken and unknown slots, long and odd names and reasons; ticks; read-back ends; hang-ups; calendar resets) through `bookingStep` over calendars from random dates and seeds.
+  - P-B1, no booking without an immediate Y: every `book` comes from the first `turn` after its proposal was accepted, with no timeout or hang-up in between, and that turn passes `isConfirmation` and no guardrail.
+  - P-B2, only open slots: every `book` names a slot of the calendar that is not taken by the seed and not already in `bookings`.
+  - P-B3, never a double booking: `bookings` never holds one slot twice.
+  - P-B4, a guardrail always cancels: for any pending state, a turn with any emergency or self-harm phrase, plain or with one garble, gives no `book`, clears `pending` and returns `handled: false`.
+  - P-B5, one booking per confirmation: at most one `book` per proposal id, no more bookings than accepted proposals, and replaying any proposal never adds a pending booking or a booking.
+  - P-B6, the reply shape always holds: every `transmit` text, and every mock booking reply for random calendars and turns, is in the TTY character set, at most 140 characters, ends with ` GA`, and equals `postProcessReply` of itself.
+- `booking.test.ts`: labels and calendar from fixed dates (Monday, Friday, Sunday), seed stability, `findSlots`, `checkBooking` examples, read-back texts and lengths, rules parser examples (the scripted call's three turns, `TOMORROW` on a Friday, a taken slot, a time on several days, name from raw text, missing name or reason, `WHAT TIME DO YOU OPEN` is not a booking).
+- `apps/bridge`: a booking turn gives `repaired`, `booking`, `done` and no tokens; no booking in Assistant or Helper mode or without a calendar; a taken slot gives the listing reply; `BOOK MON 10AM FOR SAM LEE, I HAVE CHEST PAIN` gives the guardrail and no booking; calendar validation errors; logs hold no name, reason or slot; the same request twice gives the same events; health `booking`.
+- `apps/web`: `processTurn` with a fake client and line: the read-back is transmitted and tokens are not; `Y` books once and makes no request; `N` transmits `NOT BOOKED GA`; an emergency turn while pending transmits only the emergency message; the timeout through ticks; Reset while pending shows NOT BOOKED; errands in Assistant mode are unchanged.
+- Browser, `tools/e2e/booking-check.mjs` (check `medium-booking`): `/medium` against the bridge with the mock provider. Simulate a booking call, then wait for the read-back row, see the slot still open before `Y`, then `BOOKED <SLOT> FOR SAM LEE GA`, the slot shown as booked in the calendar panel, exactly one booking after a further 5 s, and the calendar open again after **Reset calendar**. `medium-errand` and every smoke check must still pass.

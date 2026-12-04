@@ -3,13 +3,14 @@ import { DISCLOSURE, ReplyShaper, buildRepairInput, postProcessReply, type Mediu
 import { useTtyLine, type TtyLineApi } from '../audio/useTtyLine.ts';
 import { httpClient, type Health, type MediumClient } from './client.ts';
 import { processTurn, type MediumRow } from './processTurn.ts';
+import { useBooking, type BookingApi } from './useBooking.ts';
 import { useErrands, type ErrandsApi } from './useErrands.ts';
 
 export type { MediumRow } from './processTurn.ts';
 
 export type Availability =
   | { state: 'checking' }
-  | { state: 'available'; provider: string | null; customEndpoint?: boolean; errands?: boolean }
+  | { state: 'available'; provider: string | null; customEndpoint?: boolean; errands?: boolean; booking?: boolean }
   | { state: 'unavailable'; reason: string };
 
 export interface MediumApi {
@@ -20,6 +21,8 @@ export interface MediumApi {
   stopped: boolean;
   /** Errands in Assistant mode (LB-11). */
   errands: ErrandsApi;
+  /** Booking in Auto-attendant mode (LB-12). */
+  booking: BookingApi;
   answer(): Promise<void>;
   reset(): void;
   suggestRewrite(draft: string): Promise<string>;
@@ -36,7 +39,7 @@ export function useMedium(opts: { mode: MediumMode; orgProfile: string; client?:
   const [availability, setAvailability] = useState<Availability>({ state: 'checking' });
   const [answered, setAnswered] = useState(false);
   const [stopped, setStopped] = useState(false);
-  const st = useRef({ answered: false, stopped: false, available: false, errands: false });
+  const st = useRef({ answered: false, stopped: false, available: false, errands: false, booking: false });
   const nextId = useRef(1);
   const lineRef = useRef<TtyLineApi | null>(null);
   // Sends run strictly in order, so streamed chunks queue in arrival order.
@@ -60,6 +63,16 @@ export function useMedium(opts: { mode: MediumMode; orgProfile: string; client?:
   });
   const errandsRef = useRef(errands);
   errandsRef.current = errands;
+  const booking = useBooking({
+    transmit: async (text) => {
+      pushHistory('ai', text);
+      return send(text);
+    },
+    receiving: () => charsRef.current.length > 0,
+    now: () => (lineRef.current ? lineRef.current.line().ctx.currentTime : null),
+  });
+  const bookingRef = useRef(booking);
+  bookingRef.current = booking;
   const line = useTtyLine({
     silenceSeconds: 4,
     settleSeconds: 0.5,
@@ -83,6 +96,7 @@ export function useMedium(opts: { mode: MediumMode; orgProfile: string; client?:
         send,
         turnId: id,
         errands: optsRef.current.mode === 'assistant' && st.current.errands ? errandsRef.current.port() : undefined,
+        booking: optsRef.current.mode === 'attendant' && st.current.booking ? bookingRef.current.port() : undefined,
         update: (patch) => setRows((rs) => rs.map((r) => (r.id === id ? { ...r, ...patch } : r))),
         pushHistory,
         now: () => lineRef.current!.line().ctx.currentTime,
@@ -106,9 +120,10 @@ export function useMedium(opts: { mode: MediumMode; orgProfile: string; client?:
         if (!live) return;
         st.current.available = h.enabled;
         st.current.errands = h.enabled && h.errands === true;
+        st.current.booking = h.enabled && h.booking === true;
         setAvailability(
           h.enabled
-            ? { state: 'available', provider: h.provider, customEndpoint: h.customEndpoint, errands: h.errands === true }
+            ? { state: 'available', provider: h.provider, customEndpoint: h.customEndpoint, errands: h.errands === true, booking: h.booking === true }
             : { state: 'unavailable', reason: 'Medium mode is turned off on the server.' },
         );
       })
@@ -133,6 +148,8 @@ export function useMedium(opts: { mode: MediumMode; orgProfile: string; client?:
   const reset = useCallback(() => {
     // LB-11.2: hanging up cancels a pending errand; the page shows NOT SENT.
     errandsRef.current.hangup();
+    // LB-12.3: and a pending booking; the page shows NOT BOOKED.
+    bookingRef.current.hangup();
     lineRef.current?.hangUp();
     charsRef.current = [];
     historyRef.current = [];
@@ -160,5 +177,5 @@ export function useMedium(opts: { mode: MediumMode; orgProfile: string; client?:
     [client, rows],
   );
 
-  return { line, rows, availability, answered, stopped, errands, answer, reset, suggestRewrite };
+  return { line, rows, availability, answered, stopped, errands, booking, answer, reset, suggestRewrite };
 }

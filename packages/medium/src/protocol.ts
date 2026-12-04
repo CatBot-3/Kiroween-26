@@ -1,3 +1,4 @@
+import { MAX_SLOTS, SLOT_LABEL, WEEKDAYS, type Weekday } from './booking.ts';
 import { contactProblem, contactsProblem, normalizeContactName, MAX_CONTACTS, type Contact } from './errands.ts';
 /** Contract between apps/web and apps/bridge (llm-bridge design, "SSE contract"). */
 
@@ -13,6 +14,8 @@ export interface MediumRequest {
   orgProfile?: string;
   /** Assistant mode only: the TTY user's saved contacts, for errands (LB-11). Never stored or logged. */
   contacts?: Contact[];
+  /** Auto-attendant only: today's weekday and the open slots of the simulated calendar (LB-12). Never stored or logged. */
+  calendar?: { today: Weekday; open: string[] };
 }
 
 export type MediumEvent =
@@ -20,6 +23,8 @@ export type MediumEvent =
   | { event: 'guardrail'; data: { kind: 'emergency' | 'self-harm'; text: string } }
   /** A proposed errand (LB-11). Only the browser's confirmation flow can send it. */
   | { event: 'errand'; data: { to: string; text: string } }
+  /** A proposed booking (LB-12). Only the browser's confirmation flow can book it. */
+  | { event: 'booking'; data: { slot: string; name: string; reason: string } }
   | { event: 'token'; data: { text: string } }
   | { event: 'done'; data: { reply: string; stop: boolean; promptVersion?: string } }
   | { event: 'error'; data: { message: string } };
@@ -33,6 +38,7 @@ export const LIMITS = {
   orgProfileChars: 1500,
   candidates: 100,
   contacts: MAX_CONTACTS,
+  slots: MAX_SLOTS,
 } as const;
 
 const MODES = new Set(['assistant', 'attendant', 'helper']);
@@ -88,6 +94,18 @@ export function validateRequest(body: unknown): { ok: true; value: MediumRequest
     const problem = contactsProblem(contacts);
     if (problem) return fail(`contacts: ${problem}`);
   }
+  let calendar: MediumRequest['calendar'];
+  if (b.calendar !== undefined) {
+    if (b.mode !== 'attendant') return fail('calendar is only allowed in attendant mode');
+    const c = b.calendar as Record<string, unknown> | null;
+    if (!c || typeof c !== 'object' || Array.isArray(c)) return fail('calendar must be an object with today and open');
+    if (!WEEKDAYS.includes(c.today as Weekday)) return fail('calendar.today must be a weekday such as MON');
+    if (!Array.isArray(c.open) || c.open.length > LIMITS.slots || !c.open.every((l) => typeof l === 'string' && SLOT_LABEL.test(l))) {
+      return fail(`calendar.open must be an array of at most ${LIMITS.slots} slot labels such as TUE 10AM`);
+    }
+    if (new Set(c.open).size !== c.open.length) return fail('calendar.open has a slot more than once');
+    calendar = { today: c.today as Weekday, open: [...(c.open as string[])] };
+  }
   return {
     ok: true,
     value: {
@@ -98,6 +116,7 @@ export function validateRequest(body: unknown): { ok: true; value: MediumRequest
       draft: b.draft as string | undefined,
       orgProfile: b.orgProfile as string | undefined,
       ...(contacts ? { contacts } : {}),
+      ...(calendar ? { calendar } : {}),
     },
   };
 }

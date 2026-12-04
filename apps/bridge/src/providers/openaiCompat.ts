@@ -1,5 +1,6 @@
+import { BOOK_APPOINTMENT_TOOL } from '../bookingTool.ts';
 import { SEND_MESSAGE_TOOL } from '../errandTool.ts';
-import type { Provider, ProviderAction, ProviderItem, ProviderRequest } from './types.ts';
+import type { BookingAction, Provider, ProviderAction, ProviderItem, ProviderRequest } from './types.ts';
 import { ProviderError, errorDetail, readSse } from './sse.ts';
 
 export interface OpenAICompatOptions {
@@ -33,10 +34,29 @@ export function argsToAction(args: unknown): ProviderAction {
   return { to: o.to, text: o.text };
 }
 
+/** Tool arguments as a booking: parsed JSON with `slot`, `name` and `reason`, or invalid (LB-12.8). */
+export function argsToBooking(args: unknown): BookingAction {
+  const a = argsToAction(args);
+  if ('invalid' in a) return a;
+  let v: unknown = args;
+  if (typeof args === 'string') v = JSON.parse(args.trim() || '{}');
+  const o = v as Record<string, unknown>;
+  return { slot: o.slot, name: o.name, reason: o.reason };
+}
+
+/** One finished tool call as a stream item, or null for a tool GhostLine does not offer. */
+export function toolItem(name: string, args: unknown): ProviderItem | null {
+  if (name === SEND_MESSAGE_TOOL) return { action: argsToAction(args) };
+  if (name === BOOK_APPOINTMENT_TOOL) return { booking: argsToBooking(args) };
+  return null;
+}
+
 export class OpenAICompatProvider implements Provider {
   readonly name: string;
   /** Errands through native tool calling (LB-11.6, option B). */
   readonly errands = 'tools' as const;
+  /** Bookings through native tool calling (LB-12.8, task 18.5). */
+  readonly booking = 'tools' as const;
   readonly model: string;
   private readonly o: OpenAICompatOptions;
 
@@ -75,8 +95,12 @@ export class OpenAICompatProvider implements Provider {
     const flush = (): ProviderItem | null => {
       if (flushed) return null;
       flushed = true;
-      const call = [...calls.values()].find((c) => c.name === SEND_MESSAGE_TOOL);
-      return call ? { action: argsToAction(call.args) } : null;
+      // The first call to a tool GhostLine offers (send_message or book_appointment).
+      for (const [, c] of [...calls.entries()].sort((a, b) => a[0] - b[0])) {
+        const item = toolItem(c.name, c.args);
+        if (item) return item;
+      }
+      return null;
     };
     for await (const { data } of readSse(res.body)) {
       if (data === '[DONE]') break;

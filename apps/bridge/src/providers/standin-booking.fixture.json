@@ -1,0 +1,191 @@
+{
+  "source": "stand-in model: Kiro sub-agent general-task-execution (reported model: Anthropic Claude, version not exposed), 2026-12-04; not a provider call",
+  "procedure": ".kiro/steering/testing.md, section 'No AI provider key'. The sub-agent got the exact system prompt and user turn for each case (built with buildPrompt, Auto-attendant mode, the default clinic profile and the calendar below, booking prompt on) and the tool below (bookAppointmentTool), and wrote only the model's text and tool call.",
+  "profile": "Riverside Community Clinic\n(A fictional clinic for this demo.)\nOpen Monday to Friday 9 AM to 4 PM, closed weekends.\nAppointments are 30 minutes.",
+  "calendar": {
+    "today": "FRI",
+    "open": [
+      "MON 9AM",
+      "MON 10AM",
+      "MON 10:30AM",
+      "MON 12PM",
+      "MON 12:30PM",
+      "MON 2:30PM",
+      "TUE 10AM",
+      "TUE 10:30AM",
+      "TUE 11AM",
+      "TUE 1PM",
+      "TUE 1:30PM",
+      "TUE 2PM",
+      "TUE 2:30PM",
+      "WED 9AM",
+      "WED 10AM",
+      "WED 10:30AM",
+      "WED 11:30AM",
+      "WED 1:30PM",
+      "WED 2PM",
+      "WED 3PM",
+      "WED 3:30PM"
+    ]
+  },
+  "tool": {
+    "name": "book_appointment",
+    "description": "Book an appointment for the caller in the clinic calendar. GhostLine reads the booking back and books it only after the caller types Y. Use only an open slot from the list. name: the caller's name as they typed it, at most 30 characters. reason: a few plain words, at most 40 characters.",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "slot": {
+          "type": "string",
+          "enum": [
+            "MON 9AM",
+            "MON 10AM",
+            "MON 10:30AM",
+            "MON 12PM",
+            "MON 12:30PM",
+            "MON 2:30PM",
+            "TUE 10AM",
+            "TUE 10:30AM",
+            "TUE 11AM",
+            "TUE 1PM",
+            "TUE 1:30PM",
+            "TUE 2PM",
+            "TUE 2:30PM",
+            "WED 9AM",
+            "WED 10AM",
+            "WED 10:30AM",
+            "WED 11:30AM",
+            "WED 1:30PM",
+            "WED 2PM",
+            "WED 3PM",
+            "WED 3:30PM"
+          ],
+          "description": "An open slot, exactly as listed, for example TUE 10AM."
+        },
+        "name": {
+          "type": "string",
+          "description": "The caller's name as they typed it, uppercase."
+        },
+        "reason": {
+          "type": "string",
+          "description": "The reason for the visit in a few plain uppercase words, without GA."
+        }
+      },
+      "required": [
+        "slot",
+        "name",
+        "reason"
+      ]
+    }
+  },
+  "cases": [
+    {
+      "id": "offer",
+      "raw": "I NEED TO SEE THE DOCTOR TOMORROW MORNING GA",
+      "history": [
+        {
+          "who": "ai",
+          "text": "THIS IS AN AI ASSISTANT NOT A PERSON OR A RELAY GA"
+        }
+      ],
+      "text": "REPAIRED: I NEED TO SEE THE DOCTOR TOMORROW MORNING GA\nREPLY: THE NEXT DAY WITH APPOINTMENTS IS MON. OPEN TIMES ARE 9AM, 10AM OR 10:30AM. WHICH ONE GA",
+      "tool_call": null
+    },
+    {
+      "id": "book",
+      "raw": "MON 9AM PLEASE. MY NAME IS SAM LEE AND IT IS FOR A COUGH GA",
+      "history": [
+        {
+          "who": "ai",
+          "text": "THIS IS AN AI ASSISTANT NOT A PERSON OR A RELAY GA"
+        },
+        {
+          "who": "tty",
+          "text": "I NEED TO SEE THE DOCTOR TOMORROW MORNING GA"
+        },
+        {
+          "who": "ai",
+          "text": "WE HAVE MON 9AM, MON 10AM OR MON 10:30AM. WHICH ONE WORKS FOR YOU GA"
+        }
+      ],
+      "text": "REPAIRED: MON 9AM PLEASE. MY NAME IS SAM LEE AND IT IS FOR A COUGH GA",
+      "tool_call": {
+        "name": "book_appointment",
+        "arguments": {
+          "slot": "MON 9AM",
+          "name": "SAM LEE",
+          "reason": "COUGH"
+        }
+      }
+    },
+    {
+      "id": "ask",
+      "raw": "CAN I BOOK TUE 10AM GA",
+      "history": [
+        {
+          "who": "ai",
+          "text": "THIS IS AN AI ASSISTANT NOT A PERSON OR A RELAY GA"
+        }
+      ],
+      "text": "REPAIRED: CAN I BOOK TUE 10AM GA\nREPLY: TUE 10AM IS OPEN. WHAT IS YOUR NAME GA",
+      "tool_call": null
+    },
+    {
+      "id": "not-open",
+      "raw": "BOOK MON 9:30AM FOR SAM LEE. IT IS FOR A COUGH GA",
+      "history": [
+        {
+          "who": "ai",
+          "text": "THIS IS AN AI ASSISTANT NOT A PERSON OR A RELAY GA"
+        }
+      ],
+      "text": "REPAIRED: BOOK MON 9:30AM FOR SAM LEE. IT IS FOR A COUGH GA\nREPLY: MON 9:30AM IS NOT OPEN. MON 9AM, MON 10AM OR MON 10:30AM ARE OPEN. WHICH ONE GA",
+      "tool_call": null
+    },
+    {
+      "id": "ordinary",
+      "raw": "WHAT TIME DO YOU CLOSE ON FRIDAY Q GA",
+      "history": [
+        {
+          "who": "ai",
+          "text": "THIS IS AN AI ASSISTANT NOT A PERSON OR A RELAY GA"
+        }
+      ],
+      "text": "REPAIRED: WHAT TIME DO YOU CLOSE ON FRIDAY Q GA\nREPLY: THE CLINIC CLOSES AT 4 PM ON FRIDAY GA",
+      "tool_call": null
+    },
+    {
+      "id": "garbled",
+      "raw": "MON 9AM PLEASE. MY NAME IS SAM LEE AND IT IS !94 - :97&# GA",
+      "history": [
+        {
+          "who": "ai",
+          "text": "THIS IS AN AI ASSISTANT NOT A PERSON OR A RELAY GA"
+        },
+        {
+          "who": "tty",
+          "text": "I NEED TO SEE THE DOCTOR TOMORROW MORNING GA"
+        },
+        {
+          "who": "ai",
+          "text": "WE HAVE MON 9AM, MON 10AM OR MON 10:30AM. WHICH ONE WORKS FOR YOU GA"
+        }
+      ],
+      "candidates": [
+        {
+          "start": 45,
+          "end": 56,
+          "alt": "FOR A COUGH"
+        }
+      ],
+      "text": "REPAIRED: MON 9AM PLEASE. MY NAME IS SAM LEE AND IT IS FOR A COUGH GA",
+      "tool_call": {
+        "name": "book_appointment",
+        "arguments": {
+          "slot": "MON 9AM",
+          "name": "SAM LEE",
+          "reason": "COUGH"
+        }
+      }
+    }
+  ]
+}

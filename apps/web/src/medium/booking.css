@@ -1,0 +1,29 @@
+/* Clinic calendar (simulated), llm-bridge LB-12. Only this panel; colours come from the page's tokens. */
+.clinic-calendar .calendar-scroll {
+  overflow-x: auto;
+  margin: var(--space-2) 0;
+}
+.clinic-calendar .calendar-scroll:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+.clinic-calendar .calendar-table {
+  width: 100%;
+  margin: 0;
+}
+.clinic-calendar .calendar-table caption {
+  text-align: left;
+  color: var(--muted);
+  padding-bottom: var(--space-1);
+}
+.clinic-calendar .calendar-table th,
+.clinic-calendar .calendar-table td {
+  text-align: left;
+  white-space: nowrap;
+}
+.clinic-calendar .slot-booked {
+  font-weight: 700;
+}
+.clinic-calendar .slot-held {
+  font-style: italic;
+}
