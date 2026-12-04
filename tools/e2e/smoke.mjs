@@ -7,6 +7,7 @@ import { chromium } from 'playwright-core';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import checks from './checks.mjs';
+import errandChecks from './errand-check.mjs';
 
 const base = process.argv[2] ?? 'http://localhost:4173';
 const only = new Set(process.argv.slice(3));
@@ -66,6 +67,9 @@ await check('decode', async () => {
 });
 
 await checks({ check, page, base, browser, root, CHROME, chromium, browserArgs });
+
+// llm-bridge LB-11: medium-errand (needs the bridge on :8787 with the mock provider).
+await errandChecks({ check, base, CHROME, chromium });
 
 // tty-3d: the /device checks live in their own file (lane rule 5). Runs it as a child process, about 95 s.
 await check('device', () =>
