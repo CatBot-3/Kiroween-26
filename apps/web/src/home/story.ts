@@ -24,7 +24,7 @@ export interface Pose {
 
 export const POSES: Record<PoseName, Pose> = {
   hero: { target: [0, 38, 0], radius: 150, azimuth: 0.5, elevation: 0.62, roll: -0.13, phone: 1, handset: 0 },
-  tty: { target: [0, 40, 0], radius: 192, azimuth: 0.38, elevation: 0.6, roll: 0, phone: 1, handset: 0 },
+  tty: { target: [0, 40, 0], radius: 206, azimuth: 0.38, elevation: 0.6, roll: 0, phone: 1, handset: 0 },
   phone: { target: [-158, 40, -5], radius: 350, azimuth: 0.3, elevation: 0.64, roll: 0, phone: 0, handset: 0 },
   cups: { target: [-155, 48, -15], radius: 345, azimuth: 0.24, elevation: 0.7, roll: 0, phone: 0, handset: 1 },
   leave: { target: [-155, 45, -10], radius: 350, azimuth: 0.3, elevation: 0.66, roll: 0, phone: 0, handset: 0 },
@@ -102,6 +102,16 @@ export interface Box {
 
 export function mixBox(a: Box, b: Box, t: number): Box {
   return { x: lerp(a.x, b.x, t), y: lerp(a.y, b.y, t), w: lerp(a.w, b.w, t), h: lerp(a.h, b.h, t) };
+}
+
+/**
+ * A flight from one slot to another along a curve: sideways first (ease-out), then up or down
+ * (smooth), so the TTY leaves centred text quickly instead of sliding through it.
+ */
+export function flyBox(a: Box, b: Box, t: number): Box {
+  const x = 1 - (1 - Math.min(1, Math.max(0, t))) ** 2;
+  const y = ease(t);
+  return { x: lerp(a.x, b.x, x), y: lerp(a.y, b.y, y), w: lerp(a.w, b.w, x), h: lerp(a.h, b.h, y) };
 }
 
 export interface CameraView {

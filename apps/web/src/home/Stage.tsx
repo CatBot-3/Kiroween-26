@@ -4,7 +4,7 @@
 import { useEffect, useRef } from 'react';
 import { TtyScene } from '../device/scene.ts';
 import type { DeviceSounds } from '../device/sfx.ts';
-import { cameraFor, ease, KEYFRAMES, mixBox, mixPose, POSES, storyAt, type Box, type PoseName } from './story.ts';
+import { cameraFor, ease, flyBox, KEYFRAMES, mixPose, POSES, storyAt, type Box, type PoseName } from './story.ts';
 
 export interface StageProps {
   sounds: DeviceSounds;
@@ -72,7 +72,7 @@ export default function Stage({ sounds, reducedMotion, shot, debug, onReady, onS
       // changes to the next halfway, while both are off screen, instead of flying across the text.
       const e = narrow && a.slot !== b.slot ? (t < 0.5 ? 0 : 1) : ease(t);
       const pose = mixPose(POSES[a.pose], POSES[b.pose], e);
-      const box = mixBox(boxOf(document.querySelector(`[data-slot="${a.slot}"]`), full), boxOf(document.querySelector(`[data-slot="${b.slot}"]`), full), e);
+      const box = flyBox(boxOf(document.querySelector(`[data-slot="${a.slot}"]`), full), boxOf(document.querySelector(`[data-slot="${b.slot}"]`), full), e);
       scene.setStage({ ...cameraFor(pose, box, W, H), phone: pose.phone, handset: pose.handset });
       // The handset leaving and reaching a resting place sounds as on /device (only with Sound on:
       // the player is disabled until then, SF-2.4).

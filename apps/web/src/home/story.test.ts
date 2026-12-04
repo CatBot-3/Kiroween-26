@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cameraFor, ease, KEYFRAMES, mixPose, POSES, storyAt } from './story.ts';
+import { cameraFor, ease, flyBox, KEYFRAMES, mixPose, POSES, storyAt } from './story.ts';
 
 describe('storyAt (site-flow SF-3.4, SF-3.5)', () => {
   const d = (...xs: number[]) => xs;
@@ -58,6 +58,17 @@ describe('poses', () => {
     }
     expect(ease(0)).toBe(0);
     expect(ease(1)).toBe(1);
+  });
+});
+
+describe('flyBox', () => {
+  it('starts and ends on its boxes and moves sideways before it moves down', () => {
+    const a = { x: 400, y: 0, w: 480, h: 400 };
+    const b = { x: 0, y: 400, w: 640, h: 700 };
+    expect(flyBox(a, b, 0)).toEqual(a);
+    expect(flyBox(a, b, 1)).toEqual(b);
+    const m = flyBox(a, b, 0.3);
+    expect((a.x - m.x) / (a.x - b.x)).toBeGreaterThan((m.y - a.y) / (b.y - a.y));
   });
 });
 
