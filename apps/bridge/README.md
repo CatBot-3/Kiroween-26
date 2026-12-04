@@ -40,6 +40,8 @@ API keys never go to the browser. The web page only learns which provider is act
 
 The request formats were checked against each provider's docs on 2026-12-02 and are covered by tests with recorded stream shapes. None of them has been run against the live service from this repo yet. After configuring one, run `pnpm eval:repair` (LB-3) and check the first-tone time on `/medium` (LB-2).
 
+Without a provider key, tests that need model output (for example the errands tool call) use replies from a stand-in model: a coding agent's sub-agent is given exactly the prompts and tool definition the bridge sends, and its replies are saved as labelled fixtures that the tests wrap in each provider's wire format. These are not provider runs and do not count as LB-2 or LB-3 measurements. Procedure: `.kiro/steering/testing.md`, section "No AI provider key".
+
 ## Phone bridge (brief 07, stretch)
 
 Untested against a real phone line. To try it:

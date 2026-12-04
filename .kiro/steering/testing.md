@@ -23,3 +23,8 @@ fileMatchPattern: ["**/*.test.ts", "tools/eval/**", "fixtures/**", "lab/**"]
 - CER = (substitutions + deletions + insertions) / reference length, computed by edit distance.
 - `pnpm eval:cer` sweeps SNR -12 to 30 dB in 3 dB steps, 10 seeds per point (`--quick`: 1 seed at 0, 15 and 30 dB). CI fails if CER at 15 dB rises more than 0.5 percentage points over `lab/cer-baseline.json`.
 - When a change is meant to improve robustness, update the baseline in the same commit and say so in `docs/WORKLOG.md`.
+## No AI provider key: a sub-agent stands in for the model (owner, 2026-12-04)
+- `pnpm test` never calls a model. It uses the mock provider and recorded outputs.
+- When a test needs what a language model would write (a new prompt, a tool call) and no provider key is configured, a sub-agent acts as the model. Kiro uses a Kiro sub-agent; other agents use their own sub-agent or a fresh session. Give it exactly what the bridge sends (the system prompt and user turn from `buildPrompt`, plus any tool definition) and ask for the model's reply only: its text, and any tool call with its arguments. Include cases that should not trigger the behaviour.
+- Save the replies as fixtures next to the test, with a header naming the source: `stand-in model: <agent> sub-agent (<model>), <date>; not a provider call`. Test code wraps them in each provider's wire format, using shapes from the provider docs; the sub-agent does not invent wire formats.
+- Stand-in results are not provider measurements. They do not count for LB-2 (latency) or LB-3 (repair rate), and llm-bridge task 14 stays open until a run with a real key. In `docs/WORKLOG.md` write "stand-in model (<agent> sub-agent)", never a provider's name.
