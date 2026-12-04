@@ -42,7 +42,7 @@ async function post(base: string, b: unknown) {
 describe('errands with the mock provider (HTTP)', () => {
   it('health says errands are available', async () => {
     const base = await start();
-    expect(await (await fetch(base + '/api/health')).json()).toEqual({ enabled: true, provider: 'mock', errands: true });
+    expect(await (await fetch(base + '/api/health')).json()).toEqual({ enabled: true, provider: 'mock', errands: true, booking: true });
   });
   it('LB-11.6: the demo request gives repaired, errand and done, and no tokens', async () => {
     const r = await post(await start(), body(DEMO));

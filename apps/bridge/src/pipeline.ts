@@ -1,7 +1,10 @@
 import {
+  BOOKING_NOT_SET_UP,
   EMERGENCY_MESSAGE,
   ReplyShaper,
   baselineRepair,
+  bookingReadBack,
+  checkBooking,
   checkProposal,
   checkSafety,
   hybridRepair,
@@ -14,14 +17,14 @@ import {
 } from '@ghostline/medium';
 import { sendMessageTool } from './errandTool.ts';
 import { ERRANDS_PROMPT_VERSION, PROMPT_VERSION, buildPrompt } from './prompts.ts';
-import type { Provider, ProviderAction } from './providers/types.ts';
+import type { BookingAction, Provider, ProviderAction } from './providers/types.ts';
 
 /**
  * Where one turn's time went inside the bridge, in milliseconds on a monotonic clock.
  * A step that did not happen is null. Numbers and labels only: no text, prompt, key or URL.
  */
 export interface TurnTimings {
-  path: 'guardrail' | 'reply' | 'repair' | 'repaired-guardrail' | 'no-reply' | 'errand' | 'error' | 'aborted';
+  path: 'guardrail' | 'reply' | 'repair' | 'repaired-guardrail' | 'no-reply' | 'errand' | 'booking' | 'error' | 'aborted';
   /** Turn start to the provider call (guardrails and prompt building). */
   prepare: number;
   /** Provider call to the first delta: connection, prompt processing, first token. */
@@ -158,6 +161,8 @@ async function turn(req: MediumRequest, deps: PipelineDeps, emit: (e: MediumEven
   let buf = '';
   // Errands (LB-11): Assistant mode, a reply turn, saved contacts and a provider that can propose.
   const contacts = req.mode === 'assistant' && req.task === 'reply' && deps.provider.errands ? (req.contacts ?? []) : [];
+  // Booking (LB-12): Auto-attendant mode, a reply turn, a calendar and a provider that can propose.
+  const calendar = req.mode === 'attendant' && req.task === 'reply' && deps.provider.booking ? req.calendar : undefined;
   // Hold-back gate (design "Bridge"): a turn that names a saved contact keeps its reply text
   // until the stream ends, because a model may write text before its tool call.
   let hold = contacts.length > 0 && mentionsContact(contacts, raw, baseline);
@@ -226,15 +231,43 @@ async function turn(req: MediumRequest, deps: PipelineDeps, emit: (e: MediumEven
       return true;
     }
     // Unknown name, too long, empty or unparsable: a fixed reply instead of the model's text.
+    fixedReply(c ? c.reply : NOT_SET_UP);
+    return true;
+  };
+  /** A fixed text as the whole reply of this turn (held model text is dropped). */
+  const fixedReply = (text: string) => {
     held.length = 0;
     shaper = new ReplyShaper();
     hold = false;
     providerReply = true;
-    const first = shaper.push(c ? c.reply : NOT_SET_UP);
+    const first = shaper.push(text);
     if (first) emit({ event: 'token', data: { text: first } });
     const last = shaper.finish();
     if (last) emit({ event: 'token', data: { text: last } });
     emit({ event: 'done', data: { reply: shaper.sent, stop: false, promptVersion: pv } });
+  };
+  /** The REPAIRED line before an action item, from the head buffer if it is there. False if a guardrail fired. */
+  const repairedBeforeAction = (): boolean => {
+    if (repairedSent) return true;
+    const head = phase === 'head' ? buf.match(REPAIRED) : null;
+    return sendRepaired(head ? head[1].replace(/\bREPLY\s*:.*$/i, '') : '');
+  };
+  /**
+   * A booking (LB-12.8). Returns true when it ended the turn. Ignored outside Auto-attendant mode
+   * with a calendar, and once reply text has reached the caller. Only the browser can book.
+   */
+  const onBooking = (b: BookingAction): boolean => {
+    if (!calendar || tokenSent) return false;
+    if (!repairedBeforeAction()) return true;
+    const c = 'invalid' in b ? null : checkBooking(b.slot, b.name, b.reason, calendar.open);
+    if (c?.ok) {
+      m.mark('booking');
+      emit({ event: 'booking', data: { slot: c.slot, name: c.name, reason: c.reason } });
+      emit({ event: 'done', data: { reply: bookingReadBack(c.slot, c.name, c.reason), stop: false, promptVersion: pv } });
+      return true;
+    }
+    // Not open, a bad name or reason, or unparsable: a fixed reply (LB-12.4).
+    fixedReply(c ? c.reply : BOOKING_NOT_SET_UP);
     return true;
   };
 
@@ -246,7 +279,7 @@ async function turn(req: MediumRequest, deps: PipelineDeps, emit: (e: MediumEven
       m.delta();
       if (phase === 'stopped') break;
       if (typeof delta !== 'string') {
-        if (onAction(delta.action)) {
+        if ('action' in delta ? onAction(delta.action) : onBooking(delta.booking)) {
           phase = 'stopped';
           ac.abort();
           break;
