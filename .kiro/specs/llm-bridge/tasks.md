@@ -40,7 +40,7 @@
     - _Requirements: LB-11.1, LB-11.2, LB-11.3, LB-11.4, LB-11.7, LB-1, LB-10.1_
   - [x] 17.2 `apps/bridge`: a provider stream item may carry an action; mock rules in Assistant mode with contacts; the pipeline turns an action into `errand` + `done` after the guardrails; tests: event order, no errand in other modes or without contacts, unknown name, guardrail first, contacts validation, no names or message text in logs, the same request twice gives the same events
     - _Requirements: LB-11.3, LB-11.4, LB-11.6, LB-11.8_
-  - [ ] 17.3 `apps/web/src/medium`: `useErrands`, `processTurn` wiring, Contacts panel with ANNA (DAUGHTER), errand status line, Simulated recipient panel with reply, banner wording, **Simulate an errand call**; tests with a fake client and line
+  - [x] 17.3 `apps/web/src/medium`: `useErrands`, `processTurn` wiring, Contacts panel with ANNA (DAUGHTER), errand status line, Simulated recipient panel with reply, banner wording, **Simulate an errand call**; tests with a fake client and line
     - _Requirements: LB-11.1, LB-11.2, LB-11.3, LB-11.4, LB-11.5, LB-11.7, LB-11.8_
   - [ ] 17.4 `tools/e2e/errand-check.mjs` (new file, base URL as first argument, check `medium-errand`), run against the preview on 4175 with the bridge on 8788; then the merge-ready check: `git merge main`, frozen install, typecheck, test, build, every smoke check plus `medium-errand`
     - _Requirements: LB-11.1, LB-11.2, LB-11.5, LB-2_
