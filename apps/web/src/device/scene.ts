@@ -1,0 +1,547 @@
+// Renderer, camera, lights and animation for the 3D TTY (tty-3d T3-2, T3-6). The page drives it
+// through setVisual() and the action methods; the scene never touches the line engine.
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { buildModel, type PartId, type TtyModel } from './model.ts';
+import { KEY, KEY_BOTTOM, POSES, keyForChar, transferPose, type HandsetPose } from './layout.ts';
+import type { PaperLine } from './paper.ts';
+import type { DeviceSounds } from './sfx.ts';
+
+export interface Shot {
+  pos: [number, number, number];
+  target: [number, number, number];
+}
+
+export type ViewName = 'hero' | 'front' | 'back' | 'left' | 'right' | 'top' | 'underside';
+
+export const VIEWS: Record<ViewName, Shot> = {
+  hero: { pos: [60, 400, 560], target: [-150, 30, 0] },
+  front: { pos: [0, 210, 560], target: [0, 45, 0] },
+  back: { pos: [0, 230, -560], target: [0, 45, 0] },
+  left: { pos: [-860, 260, 120], target: [-160, 40, 0] },
+  right: { pos: [600, 220, 60], target: [-40, 40, 0] },
+  top: { pos: [-150, 1150, 0.1], target: [-150, 0, 0] },
+  underside: { pos: [-150, -820, 160], target: [-150, 0, 0] },
+};
+
+export const PART_SHOTS: Record<PartId, Shot> = {
+  cups: { pos: [170, 250, 110], target: [0, 70, -67] },
+  handset: { pos: [-160, 260, 160], target: [-20, 80, -67] },
+  display: { pos: [20, 150, 250], target: [5, 44, 0] },
+  printer: { pos: [80, 200, 170], target: [0, 85, -35] },
+  lights: { pos: [-60, 125, 210], target: [-85, 44, 0] },
+  rocker: { pos: [160, 125, 210], target: [100, 44, 0] },
+  keyboard: { pos: [0, 310, 330], target: [0, 30, 65] },
+  gaSk: { pos: [110, 160, 280], target: [40, 30, 104] },
+  back: { pos: [-40, 110, -380], target: [-50, 30, -120] },
+  underside: { pos: [-20, -430, 130], target: [-20, 0, 20] },
+  phone: { pos: [-200, 330, 430], target: [-300, 40, 0] },
+};
+
+export interface Visual {
+  powered: boolean;
+  display: string;
+  paper: readonly PaperLine[];
+  ring: boolean;
+  signal: boolean;
+  /** Tones going out (left cup) and coming in (right cup). */
+  tx: boolean;
+  rx: boolean;
+}
+
+export type Pick = { kind: 'key'; id: string } | { kind: 'rocker' } | { kind: 'handset' } | { kind: 'part'; id: PartId };
+
+interface KeyAnim {
+  t0: number;
+  hold: number;
+  upSound: boolean;
+}
+
+const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
+
+export function webglAvailable(): boolean {
+  if (typeof window === 'undefined' || typeof window.WebGLRenderingContext === 'undefined') return false;
+  try {
+    const c = document.createElement('canvas');
+    return !!(c.getContext('webgl2') ?? c.getContext('webgl'));
+  } catch {
+    return false;
+  }
+}
+
+export class TtyScene {
+  readonly model: TtyModel;
+  readonly camera: THREE.PerspectiveCamera;
+  readonly renderer: THREE.WebGLRenderer;
+  readonly controls: OrbitControls;
+  private readonly scene = new THREE.Scene();
+  private readonly host: HTMLElement;
+  private readonly sounds: DeviceSounds | null;
+  private readonly onPick?: (p: Pick) => void;
+  private readonly onFrame?: () => void;
+  private reducedMotion: boolean;
+  private raf = 0;
+  private dirty = true;
+  private visual: Visual = { powered: false, display: '', paper: [], ring: false, signal: false, tx: false, rx: false };
+  private shownLines = 0;
+  private feed: { t0: number } | null = null;
+  private keyAnims = new Map<string, KeyAnim>();
+  private shiftLatched = false;
+  private fly: { from: Shot; to: Shot; t0: number; dur: number; done?: () => void } | null = null;
+  private handsetMove: { from: number; to: number; t0: number; dur: number; done: () => void } | null = null;
+  private handsetT = 1;
+  private autoRotate = false;
+  private readonly ro: ResizeObserver;
+  private readonly raycaster = new THREE.Raycaster();
+  private down: { x: number; y: number; t: number } | null = null;
+  private readonly pmrem: THREE.PMREMGenerator;
+
+  constructor(host: HTMLElement, opts: { reducedMotion: boolean; sounds?: DeviceSounds | null; onPick?(p: Pick): void; onFrame?(): void; preserveDrawingBuffer?: boolean }) {
+    this.host = host;
+    this.sounds = opts.sounds ?? null;
+    this.onPick = opts.onPick;
+    this.onFrame = opts.onFrame;
+    this.reducedMotion = opts.reducedMotion;
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: opts.preserveDrawingBuffer ?? false });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.05;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.domElement.setAttribute('aria-hidden', 'true');
+    renderer.domElement.style.display = 'block';
+    renderer.domElement.style.width = '100%';
+    renderer.domElement.style.height = '100%';
+    renderer.domElement.style.touchAction = 'none';
+    host.appendChild(renderer.domElement);
+    this.renderer = renderer;
+
+    this.model = buildModel({
+      makeCanvas: (w, h) => {
+        const c = document.createElement('canvas');
+        c.width = w;
+        c.height = h;
+        return c;
+      },
+    });
+    this.model.setAnisotropy(Math.min(8, renderer.capabilities.getMaxAnisotropy()));
+    this.scene.add(this.model.root);
+
+    this.scene.background = new THREE.Color('#0c120e');
+    this.pmrem = new THREE.PMREMGenerator(renderer);
+    const env = this.pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    this.scene.environment = env;
+    this.scene.environmentIntensity = 0.55;
+
+    this.scene.add(new THREE.HemisphereLight('#e6eeff', '#3b2e24', 0.55));
+    const key = new THREE.DirectionalLight('#fff4e6', 2.3);
+    key.position.set(-320, 760, 480);
+    key.target.position.set(-120, 0, 0);
+    key.castShadow = true;
+    key.shadow.mapSize.set(2048, 2048);
+    const sc = key.shadow.camera;
+    sc.left = -560;
+    sc.right = 560;
+    sc.top = 520;
+    sc.bottom = -520;
+    sc.near = 200;
+    sc.far = 2200;
+    key.shadow.bias = -0.0004;
+    key.shadow.normalBias = 0.8;
+    key.shadow.radius = 3;
+    this.scene.add(key, key.target);
+    const fill = new THREE.DirectionalLight('#cfe0ff', 0.55);
+    fill.position.set(600, 320, 380);
+    this.scene.add(fill);
+    const rim = new THREE.DirectionalLight('#ffffff', 0.7);
+    rim.position.set(-100, 420, -700);
+    this.scene.add(rim);
+
+    this.camera = new THREE.PerspectiveCamera(30, 1, 10, 9000);
+    this.controls = new OrbitControls(this.camera, renderer.domElement);
+    this.controls.enableDamping = !this.reducedMotion;
+    this.controls.dampingFactor = 0.08;
+    this.controls.minDistance = 140;
+    this.controls.maxDistance = 2600;
+    this.controls.zoomSpeed = 0.8;
+    this.controls.addEventListener('change', () => (this.dirty = true));
+    this.controls.addEventListener('start', () => {
+      this.fly = null;
+    });
+    this.applyShot(VIEWS.hero);
+
+    renderer.domElement.addEventListener('pointerdown', this.onPointerDown);
+    renderer.domElement.addEventListener('pointerup', this.onPointerUp);
+    renderer.domElement.addEventListener('pointermove', this.onPointerMove);
+    this.ro = new ResizeObserver(() => this.resize());
+    this.ro.observe(host);
+    this.resize();
+    this.setHandsetT(0);
+    this.raf = requestAnimationFrame(this.loop);
+  }
+
+  // ---------- state ----------
+
+  setReducedMotion(on: boolean): void {
+    this.reducedMotion = on;
+    this.controls.enableDamping = !on;
+    this.dirty = true;
+  }
+
+  setVisual(v: Partial<Visual>): void {
+    const prev = this.visual;
+    this.visual = { ...prev, ...v };
+    const s = this.visual;
+    this.model.setDisplay(s.display, s.powered);
+    this.model.setRocker(s.powered);
+    this.model.lamps.power.emissiveIntensity = s.powered ? 2.4 : 0;
+    this.model.lamps.signal.emissiveIntensity = s.powered && s.signal ? 3 : 0;
+    this.model.lamps.ring.emissiveIntensity = s.ring ? 4.5 : 0;
+    if (v.paper) {
+      if (v.paper.length < this.shownLines) {
+        // Fewer lines than printed: the call was cleared (hang up), start a fresh paper.
+        this.shownLines = v.paper.length;
+        this.feed = null;
+        this.model.setPaper(v.paper, 1);
+      } else if (v.paper.length - this.shownLines > 6) {
+        // Many new lines at once (page reopened): catch up without a printing run.
+        this.shownLines = v.paper.length;
+        this.model.setPaper(v.paper, 1);
+      }
+    }
+    this.dirty = true;
+  }
+
+  /** Play the press of a key (and Shift if needed). `hold` is how long it stays down (s). */
+  pressKey(id: string, opts: { shift?: boolean; sound?: boolean; hold?: number } = {}): void {
+    if (!this.model.keys.has(id)) return;
+    const now = performance.now() / 1000;
+    const hold = opts.hold ?? 0.07;
+    const sound = opts.sound ?? true;
+    this.keyAnims.set(id, { t0: now, hold, upSound: sound });
+    if (opts.shift) this.keyAnims.set('LSHIFT', { t0: now - 0.03, hold: hold + 0.05, upSound: false });
+    if (sound) this.sounds?.play('keyDown');
+    this.dirty = true;
+  }
+
+  /** Press whatever key types `ch`. Returns false if the character has no key. */
+  pressChar(ch: string, opts: { sound?: boolean; hold?: number } = {}): boolean {
+    const k = keyForChar(ch);
+    if (!k) return false;
+    this.pressKey(k.id, { ...opts, shift: k.shift });
+    return true;
+  }
+
+  setShiftLatched(on: boolean): void {
+    this.shiftLatched = on;
+    this.dirty = true;
+  }
+
+  // ---------- camera ----------
+
+  private applyShot(s: Shot): void {
+    this.camera.position.set(...s.pos);
+    this.controls.target.set(...s.target);
+    this.camera.lookAt(this.controls.target);
+    this.controls.update();
+    this.dirty = true;
+  }
+
+  currentShot(): Shot {
+    const p = this.camera.position;
+    const t = this.controls.target;
+    return { pos: [p.x, p.y, p.z], target: [t.x, t.y, t.z] };
+  }
+
+  /** Move the camera to a shot; jumps when reduced motion is on. Resolves when it arrives. */
+  flyTo(to: Shot, seconds = 1.2, opts: { force?: boolean } = {}): Promise<void> {
+    if ((this.reducedMotion && !opts.force) || seconds <= 0) {
+      this.fly = null;
+      this.applyShot(to);
+      return Promise.resolve();
+    }
+    return new Promise((resolve) => {
+      this.fly?.done?.();
+      this.fly = { from: this.currentShot(), to, t0: performance.now() / 1000, dur: seconds, done: resolve };
+      this.dirty = true;
+    });
+  }
+
+  view(name: ViewName, seconds?: number): Promise<void> {
+    return this.flyTo(VIEWS[name], seconds);
+  }
+
+  focusPart(id: PartId, seconds?: number): Promise<void> {
+    return this.flyTo(PART_SHOTS[id], seconds);
+  }
+
+  /** Turn the view around the target (radians) or move closer (factor < 1). */
+  orbit(dAzimuth: number, dPolar: number): void {
+    const off = this.camera.position.clone().sub(this.controls.target);
+    const sph = new THREE.Spherical().setFromVector3(off);
+    sph.theta += dAzimuth;
+    sph.phi = Math.min(Math.PI - 0.05, Math.max(0.05, sph.phi + dPolar));
+    off.setFromSpherical(sph);
+    this.camera.position.copy(this.controls.target).add(off);
+    this.fly = null;
+    this.controls.update();
+    this.dirty = true;
+  }
+
+  zoom(factor: number): void {
+    const off = this.camera.position.clone().sub(this.controls.target);
+    const len = Math.min(this.controls.maxDistance, Math.max(this.controls.minDistance, off.length() * factor));
+    off.setLength(len);
+    this.camera.position.copy(this.controls.target).add(off);
+    this.fly = null;
+    this.controls.update();
+    this.dirty = true;
+  }
+
+  setAutoRotate(on: boolean): void {
+    this.autoRotate = on && !this.reducedMotion;
+  }
+
+  // ---------- handset ----------
+
+  get handsetAt(): HandsetPose | 'moving' {
+    if (this.handsetMove) return 'moving';
+    return this.handsetT >= 1 ? 'cups' : 'phone';
+  }
+
+  /** Carry the handset to the cups or back to the phone (1.8 s; instant with reduced motion). */
+  moveHandset(to: HandsetPose, seconds = 1.8): Promise<void> {
+    const target = to === 'cups' ? 1 : 0;
+    if (this.handsetT === target && !this.handsetMove) return Promise.resolve();
+    this.sounds?.play('handsetUp');
+    this.model.setPlungersUp(true);
+    if (this.reducedMotion || seconds <= 0) {
+      this.handsetMove?.done();
+      this.handsetMove = null;
+      this.setHandsetT(target);
+      this.sounds?.play('handsetDown', { delay: 0.05 });
+      return Promise.resolve();
+    }
+    return new Promise((resolve) => {
+      this.handsetMove?.done();
+      this.handsetMove = { from: this.handsetT, to: target, t0: performance.now() / 1000, dur: seconds, done: resolve };
+      this.dirty = true;
+    });
+  }
+
+  private setHandsetT(t: number): void {
+    this.handsetT = t;
+    const pose = t >= 1 ? POSES.cups : t <= 0 ? POSES.phone : transferPose(t);
+    this.model.setHandsetPose(pose);
+    this.model.setPlungersUp(t > 0);
+    // The handset's label rides with it.
+    this.model.anchors.handset.set(pose.x, pose.y + 56, pose.z);
+    this.dirty = true;
+  }
+
+  // ---------- picking ----------
+
+  private pickAt(clientX: number, clientY: number): Pick | null {
+    const r = this.renderer.domElement.getBoundingClientRect();
+    const ndc = new THREE.Vector2(((clientX - r.left) / r.width) * 2 - 1, -((clientY - r.top) / r.height) * 2 + 1);
+    this.raycaster.setFromCamera(ndc, this.camera);
+    const hit = this.raycaster.intersectObjects(this.model.pickables, false)[0];
+    if (!hit) return null;
+    const o = hit.object;
+    if (o.userData.keyId) return { kind: 'key', id: o.userData.keyId as string };
+    if (o.userData.part === 'rocker') return { kind: 'rocker' };
+    if (o.userData.part === 'handset') return { kind: 'handset' };
+    if (o.userData.part) return { kind: 'part', id: o.userData.part as PartId };
+    return null;
+  }
+
+  private readonly onPointerDown = (e: PointerEvent) => {
+    this.down = { x: e.clientX, y: e.clientY, t: performance.now() };
+  };
+
+  private readonly onPointerUp = (e: PointerEvent) => {
+    const d = this.down;
+    this.down = null;
+    if (!d || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 5 || performance.now() - d.t > 700) return;
+    const p = this.pickAt(e.clientX, e.clientY);
+    if (p) this.onPick?.(p);
+  };
+
+  private hoverPending = false;
+  private readonly onPointerMove = (e: PointerEvent) => {
+    if (this.down || this.hoverPending) return;
+    this.hoverPending = true;
+    requestAnimationFrame(() => {
+      this.hoverPending = false;
+      const p = this.pickAt(e.clientX, e.clientY);
+      const active = p && (p.kind === 'key' || p.kind === 'rocker' || p.kind === 'handset');
+      this.renderer.domElement.style.cursor = active ? 'pointer' : 'grab';
+    });
+  };
+
+  /** Screen position of a world point, in CSS pixels relative to the host. */
+  project(v: THREE.Vector3): { x: number; y: number; visible: boolean } {
+    const p = v.clone().project(this.camera);
+    const r = this.renderer.domElement.getBoundingClientRect();
+    return { x: ((p.x + 1) / 2) * r.width, y: ((1 - p.y) / 2) * r.height, visible: p.z < 1 && Math.abs(p.x) < 1.05 && Math.abs(p.y) < 1.05 };
+  }
+
+  // ---------- frame loop ----------
+
+  private resize(): void {
+    const w = Math.max(1, this.host.clientWidth);
+    const h = Math.max(1, this.host.clientHeight);
+    this.renderer.setSize(w, h, false);
+    this.camera.aspect = w / h;
+    this.camera.updateProjectionMatrix();
+    this.dirty = true;
+  }
+
+  private readonly loop = () => {
+    this.raf = requestAnimationFrame(this.loop);
+    const now = performance.now() / 1000;
+    let animating = false;
+
+    if (this.fly) {
+      const f = this.fly;
+      const k = Math.min(1, (now - f.t0) / f.dur);
+      const e = ease(k);
+      const lerp = (a: number[], b: number[]) => a.map((x, i) => x + (b[i] - x) * e) as [number, number, number];
+      this.camera.position.set(...lerp(f.from.pos, f.to.pos));
+      this.controls.target.set(...lerp(f.from.target, f.to.target));
+      this.camera.lookAt(this.controls.target);
+      if (k >= 1) {
+        this.fly = null;
+        f.done?.();
+      }
+      animating = true;
+    } else if (this.autoRotate) {
+      this.orbit(0.0016, 0);
+      animating = true;
+    }
+    if (this.controls.update()) animating = true;
+
+    if (this.handsetMove) {
+      const m = this.handsetMove;
+      const k = Math.min(1, (now - m.t0) / m.dur);
+      this.setHandsetT(m.from + (m.to - m.from) * k);
+      if (k >= 1) {
+        this.handsetMove = null;
+        this.sounds?.play('handsetDown');
+        m.done();
+      }
+      animating = true;
+    }
+
+    // Keys: quick press, hold, release.
+    for (const { mesh, def } of this.model.keys.values()) {
+      const a = this.keyAnims.get(def.id);
+      let amount = 0;
+      if (a) {
+        const t = now - a.t0;
+        const down = 0.022;
+        const up = 0.05;
+        if (t < down) amount = t / down;
+        else if (t < down + a.hold) amount = 1;
+        else if (t < down + a.hold + up) {
+          if (a.upSound) {
+            this.sounds?.play('keyUp');
+            a.upSound = false;
+          }
+          amount = 1 - (t - down - a.hold) / up;
+        } else this.keyAnims.delete(def.id);
+        animating = true;
+      }
+      if ((def.id === 'LSHIFT' || def.id === 'RSHIFT') && this.shiftLatched) amount = Math.max(amount, 1);
+      const y = KEY_BOTTOM - KEY.travel * Math.max(0, Math.min(1, amount));
+      if (mesh.position.y !== y) {
+        mesh.position.y = y;
+        this.dirty = true;
+      }
+    }
+
+    // Printer: feed one line at a time.
+    const lines = this.visual.paper;
+    if (!this.feed && this.shownLines < lines.length) {
+      this.feed = { t0: now };
+      this.sounds?.play('printerLine');
+    }
+    if (this.feed) {
+      const k = Math.min(1, (now - this.feed.t0) / 0.26);
+      this.model.setPaper(lines.slice(0, this.shownLines + 1), this.reducedMotion ? 1 : k);
+      if (k >= 1) {
+        this.shownLines++;
+        this.feed = null;
+      }
+      animating = true;
+    }
+
+    // Sound-wave rings over the cups.
+    const waves = this.model.waves;
+    for (const [list, on] of [
+      [waves.tx, this.visual.tx],
+      [waves.rx, this.visual.rx],
+    ] as const) {
+      list.forEach((m, i) => {
+        const mat = m.material as THREE.MeshBasicMaterial;
+        if (!on) {
+          if (m.visible) {
+            m.visible = false;
+            this.dirty = true;
+          }
+          return;
+        }
+        m.visible = true;
+        if (this.reducedMotion) {
+          m.visible = i === 0;
+          m.scale.setScalar(1.12);
+          mat.opacity = 0.6;
+        } else {
+          const ph = (now * 0.9 + i / list.length) % 1;
+          m.scale.setScalar(1 + ph * 0.75);
+          mat.opacity = (1 - ph) * 0.6;
+          animating = true;
+        }
+        this.dirty = true;
+      });
+    }
+
+    // Look from below: hide the desk so the underside can be inspected.
+    const under = this.camera.position.y < 0;
+    if (this.model.desk.visible === under) {
+      this.model.desk.visible = !under;
+      this.dirty = true;
+    }
+
+    if (animating) this.dirty = true;
+    if (this.dirty) {
+      this.dirty = false;
+      this.renderer.render(this.scene, this.camera);
+      this.onFrame?.();
+    }
+  };
+
+  /** Render now (used by screenshots). */
+  renderNow(): void {
+    this.renderer.render(this.scene, this.camera);
+  }
+
+  dispose(): void {
+    cancelAnimationFrame(this.raf);
+    this.ro.disconnect();
+    this.fly?.done?.();
+    this.handsetMove?.done();
+    const el = this.renderer.domElement;
+    el.removeEventListener('pointerdown', this.onPointerDown);
+    el.removeEventListener('pointerup', this.onPointerUp);
+    el.removeEventListener('pointermove', this.onPointerMove);
+    this.controls.dispose();
+    this.model.dispose();
+    this.scene.environment?.dispose();
+    this.pmrem.dispose();
+    this.renderer.dispose();
+    el.remove();
+  }
+}

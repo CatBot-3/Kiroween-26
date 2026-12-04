@@ -8,6 +8,7 @@ const LivePage = lazy(() => import('../live/LivePage.tsx'));
 const TtyPage = lazy(() => import('../tty/TtyPage.tsx'));
 const MediumPage = lazy(() => import('../medium/MediumPage.tsx'));
 const LabPage = lazy(() => import('../lab/LabPage.tsx'));
+const DevicePage = lazy(() => import('../device/DevicePage.tsx'));
 
 interface Route {
   path: string;
@@ -20,6 +21,7 @@ export const ROUTES: Route[] = [
   { path: '/decode', label: 'Decode', title: 'Decode a recording', Page: DecodePage },
   { path: '/live', label: 'Live', title: 'Answer a TTY call', Page: LivePage },
   { path: '/tty', label: 'TTY', title: 'Virtual TTY', Page: TtyPage },
+  { path: '/device', label: 'TTY in 3D', title: 'What a TTY looks like', Page: DevicePage },
   { path: '/medium', label: 'Medium (AI)', title: 'Medium: AI on the line', Page: MediumPage },
   { path: '/lab', label: 'Lab', title: 'Lab: measured robustness', Page: LabPage },
 ];

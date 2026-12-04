@@ -1,0 +1,54 @@
+# Requirements: tty-3d
+
+Source brief: `docs/briefs/09-tty-3d.md`. IDs T3-1 to T3-5 come from the brief; T3-6 onward cover in-scope items without an ID. Reuses `useTtyLine` (live-audio), `useSimulatedCall` (virtual-tty) and the shared components.
+
+## Introduction
+
+`/device` shows a 3D model of a 1990s US desk TTY with a printer and acoustic cups, next to a desk telephone. Visitors can turn it around, look at every side, and use it: type, flip the power rocker and watch a simulated call arrive on its display and printer. A tour mode plays the same call with camera shots and captions for the demo video.
+
+Out of scope: photoreal textures, other TTY models, run-time physics.
+
+## Requirements
+
+### Requirement T3-1: Physically faithful model
+
+1. THE model SHALL use the reference dimensions (254 x 241 x 76 mm body, 50 keys in 5 rows, 20-character display, 58 mm paper, cups at the back with the handset cord on the left) within 5 mm.
+2. Automated checks SHALL show that no part floats or passes through another: the devices stand on the desk, each keycap clears the key plate by its travel, the handset's ear and mouth caps rest on the cup ledges, the handset clears the printer and paper, and the coiled cord stays outside both devices and above the desk in every pose.
+
+### Requirement T3-2: Accessible 3D view
+
+1. Every audio event shown by the model (tones in, tones out, ring, receive muted) SHALL also have a text status outside the canvas.
+2. Every control (view buttons, part buttons, power, simulate call, sounds toggle) SHALL be a labelled HTML control usable from the keyboard. While the 3D view has focus, typed characters are sent and arrow keys turn the view.
+3. WHEN `prefers-reduced-motion` is set, camera moves SHALL jump instead of animating, and lights SHALL stay steady instead of flashing. No effect flashes more than 3 times per second.
+
+### Requirement T3-3: Device sounds
+
+1. THE page SHALL synthesize key press and release clicks, the rocker switch, the printer, the phone ring and the handset going into and out of the cups. No recorded or third-party sound files.
+2. No device sound SHALL decode as a TTY character with the GhostLine decoder.
+3. WHILE the microphone is live, the printer and ring sounds SHALL be muted, so they cannot disturb reception.
+4. A labelled toggle SHALL turn device sounds off. TTY tones are not affected by it.
+
+### Requirement T3-4: Graceful fallback and cost
+
+1. WHEN WebGL is unavailable, THE page SHALL show a text description of each part and keep the simulated call usable.
+2. three.js SHALL load only when `/device` is opened.
+
+### Requirement T3-5: Visual review
+
+1. A script SHALL render the model from the front, back, left, right, top, underside and a three-quarter view, and the screenshots SHALL be reviewed before release.
+
+### Requirement T3-6: Live device
+
+1. THE display SHALL show the last 20 characters of the call in a 5x7 dot-matrix style.
+2. THE printer SHALL print the call 24 characters per line, the caller in capitals and the local user in lowercase.
+3. Keys SHALL move when a character is sent, from a click, the physical keyboard or the simulated reply.
+4. THE ring flasher SHALL light while the phone rings; the signal light SHALL light while tones are received; the power light SHALL light while the device is on.
+5. WHEN a simulated call starts, the phone SHALL ring, then the handset SHALL move from the telephone to the cups; WHEN the call ends it SHALL go back.
+
+### Requirement T3-7: Tour for the demo video
+
+1. `/device?tour` SHALL fill the window with the model, hide the site chrome, and play the simulated call with camera shots and captions synced to the call's progress.
+
+## Amendments
+
+None yet.
