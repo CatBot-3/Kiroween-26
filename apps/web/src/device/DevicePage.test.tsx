@@ -17,6 +17,15 @@ describe('DevicePage without WebGL (tty-3d T3-4.1, T3-2)', () => {
     expect(screen.getByRole('group', { name: 'Status lights' }).textContent).toMatch(/Power off/);
   });
 
+  it('offers no manual replies without a keyboard to type on, and points to the virtual TTY', () => {
+    render(<DevicePage />);
+    expect(screen.queryByRole('checkbox', { name: /type the replies/ })).toBeNull();
+    expect(screen.getByText(/needs WebGL/).querySelector('a')?.getAttribute('href')).toBe('/tty');
+    // Controls that only act on the 3D view are not shown.
+    expect(screen.queryByRole('group', { name: 'Views' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /handset/ })).toBeNull();
+  });
+
   it('power and sounds are toggle buttons with their state exposed', () => {
     render(<DevicePage />);
     fireEvent.click(screen.getByRole('button', { name: 'Turn on' }));

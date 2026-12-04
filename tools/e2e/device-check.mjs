@@ -1,5 +1,6 @@
 // Browser checks for the 3D TTY at /device (tty-3d): clicking 3D parts, typing, the simulated
-// call, tour mode and the 375 px layout. Needs a running dev server or preview build.
+// call, tour mode, reduced motion, a 375 px touch screen, the handset from the keyboard, three.js
+// loading only on /device, and the page without WebGL. Needs a running dev server or preview build.
 //   node tools/e2e/device-check.mjs [baseUrl] [check names...]
 // Uses the locally installed Chrome or Edge through playwright-core (CHROME_PATH overrides).
 import { chromium } from 'playwright-core';
@@ -159,14 +160,104 @@ await check('device-reduced-motion', async () => {
 });
 
 await check('device-375', async () => {
-  const p = await newPage({ width: 375, height: 740 });
-  await p.goto(`${base}/device`, { waitUntil: 'load' });
-  await p.waitForSelector('.device3d canvas');
+  const p = await browser.newPage({ viewport: { width: 375, height: 740 }, hasTouch: true, isMobile: true });
+  p.on('pageerror', (e) => errors.push(String(e)));
+  p.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+  await p.goto(`${base}/device?debug`, { waitUntil: 'load' });
+  await p.waitForFunction(() => !!window.__tty3d, null, { timeout: 20000 });
   await p.waitForTimeout(500);
-  const w = await p.evaluate(() => document.documentElement.scrollWidth);
+  const r = await p.evaluate(() => {
+    const s = window.__tty3d;
+    const V = s.camera.position.constructor;
+    const rect = s.renderer.domElement.getBoundingClientRect();
+    // Corners of the TTY (254 x 241 mm, 76 mm high) and of the telephone to its left.
+    const corners = [[127, 0, 120.5], [127, 76, -120.5], [-127, 0, 120.5], [-127, 76, -120.5], [-430, 0, 95], [-430, 54, -115]];
+    const outside = corners.filter(([x, y, z]) => {
+      const q = s.project(new V(x, y, z));
+      return q.x < 0 || q.x > rect.width || q.y < 0 || q.y > rect.height;
+    });
+    const labels = [...document.querySelectorAll('.device3d-label')].filter((l) => l.style.display !== 'none').length;
+    return { scrollWidth: document.documentElement.scrollWidth, outside, labels };
+  });
+  if (r.scrollWidth > 375) throw new Error(`scrollWidth ${r.scrollWidth} > 375`);
+  if (r.outside.length) throw new Error(`hero view crops the devices at ${JSON.stringify(r.outside)}`);
+  if (r.labels) throw new Error(`${r.labels} part labels shown by default on a phone`);
+  // A tap on a 3D key types it.
+  await p.getByRole('button', { name: 'Turn on' }).tap();
+  // On a phone the 3D view starts below the fold.
+  await p.locator('.device3d').scrollIntoViewIfNeeded();
+  await p.waitForTimeout(300);
+  const pt = await p.evaluate(() => {
+    const s = window.__tty3d;
+    const V = s.camera.position.constructor;
+    const v = s.model.keys.get('H').mesh.getWorldPosition(new V());
+    const rect = s.renderer.domElement.getBoundingClientRect();
+    const q = s.project(v);
+    return { x: rect.left + q.x, y: rect.top + q.y };
+  });
+  await p.touchscreen.tap(pt.x, pt.y);
+  await p.waitForFunction(() => /h/.test(document.querySelector('ol[aria-label=Paper]')?.textContent ?? ''), null, { timeout: 5000 });
   await p.close();
-  if (w > 375) throw new Error(`scrollWidth ${w} > 375`);
-  return 'no horizontal scroll at 375 px';
+  return 'no horizontal scroll at 375 px; TTY and telephone fully in view; labels off by default; tapping a 3D key types it';
+});
+
+await check('device-handset-keyboard', async () => {
+  const p = await newPage();
+  await p.goto(`${base}/device?debug`, { waitUntil: 'load' });
+  await p.waitForFunction(() => !!window.__tty3d, null, { timeout: 20000 });
+  const b = p.getByRole('button', { name: 'Put the handset in the cups' });
+  await b.focus();
+  await p.keyboard.press('Enter');
+  await p.waitForFunction(() => window.__tty3d.handsetAt === 'cups', null, { timeout: 5000 });
+  await p.getByRole('button', { name: 'Put the handset on the phone' }).focus();
+  await p.keyboard.press('Space');
+  await p.waitForFunction(() => window.__tty3d.handsetAt === 'phone', null, { timeout: 5000 });
+  await p.close();
+  return 'handset moved to the cups and back from the keyboard';
+});
+
+await check('device-lazy', async () => {
+  // three.js sets window.__THREE__ when it loads. /medium is left out: it calls the bridge.
+  const p = await newPage();
+  await p.goto(`${base}/`, { waitUntil: 'load' });
+  const nav = p.getByRole('navigation', { name: 'Main' });
+  const visited = ['/'];
+  for (const name of ['Decode', 'Live', 'TTY', 'Lab']) {
+    await nav.getByRole('link', { name, exact: true }).click();
+    await p.waitForTimeout(800);
+    visited.push(new URL(p.url()).pathname);
+    if (await p.evaluate(() => '__THREE__' in window)) throw new Error(`three.js loaded on ${p.url()}`);
+  }
+  await nav.getByRole('link', { name: 'TTY', exact: true }).click();
+  await p.getByRole('link', { name: 'See one in 3D' }).click();
+  await p.waitForSelector('.device3d canvas', { timeout: 20000 });
+  const rev = await p.evaluate(() => window.__THREE__);
+  await p.close();
+  if (!rev) throw new Error('three.js not reported on /device');
+  return `three.js r${rev} not loaded on ${visited.join(', ')}; loaded after the /tty link to /device`;
+});
+
+await check('device-nowebgl', async () => {
+  const b = await chromium.launch({ executablePath: CHROME, headless: true, args: ['--autoplay-policy=no-user-gesture-required', '--disable-3d-apis', '--disable-webgl'] });
+  try {
+    const p = await b.newPage();
+    p.on('pageerror', (e) => errors.push(String(e)));
+    p.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+    await p.goto(`${base}/device`, { waitUntil: 'load' });
+    await p.getByText('needs WebGL').waitFor({ timeout: 15000 });
+    if (await p.locator('.device3d canvas').count()) throw new Error('a 3D canvas was created without WebGL');
+    await p.getByText('Thermal paper, 58 mm wide').waitFor({ timeout: 2000 });
+    if (await p.getByRole('checkbox', { name: /type the replies/ }).count()) throw new Error('manual replies offered with no keyboard');
+    await p.getByRole('button', { name: 'Simulate incoming call' }).click();
+    await p.getByText('Ringing on').waitFor({ timeout: 3000 });
+    for (const w of ['APPOINTMENT ON FRIDAY GA', 'hi sam this is the clinic']) {
+      await p.waitForFunction((w) => (document.querySelector('ol[aria-label=Paper]')?.textContent ?? '').includes(w), w, { timeout: 60000 });
+    }
+    await p.getByRole('button', { name: 'Stop simulated call' }).click();
+    return 'text guide shown, no canvas, simulated call rang and printed the caller and the reply';
+  } finally {
+    await b.close();
+  }
 });
 
 await browser.close();

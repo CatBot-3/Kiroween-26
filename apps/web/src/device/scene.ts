@@ -39,6 +39,21 @@ export const PART_SHOTS: Record<PartId, Shot> = {
   phone: { pos: [-200, 330, 430], target: [-300, 40, 0] },
 };
 
+/** Canvas shape the shots were framed for: the full-width desktop view, about 17:10. */
+export const SHOT_ASPECT = 1.7;
+
+/**
+ * A shot moved back along its line of sight so a narrower canvas (a tablet or a phone) sees as much
+ * across as the canvas the shot was framed for. The vertical field of view is fixed, so the width
+ * seen grows with distance.
+ */
+export function fitShot(s: Shot, aspect: number): Shot {
+  const k = Math.min(2.5, Math.max(1, SHOT_ASPECT / (aspect > 0 ? aspect : SHOT_ASPECT)));
+  if (k === 1) return s;
+  const [tx, ty, tz] = s.target;
+  return { pos: [tx + (s.pos[0] - tx) * k, ty + (s.pos[1] - ty) * k, tz + (s.pos[2] - tz) * k], target: s.target };
+}
+
 export interface Visual {
   powered: boolean;
   display: string;
@@ -164,12 +179,13 @@ export class TtyScene {
     this.controls.enableDamping = !this.reducedMotion;
     this.controls.dampingFactor = 0.08;
     this.controls.minDistance = 140;
-    this.controls.maxDistance = 2600;
+    this.controls.maxDistance = 3600;
     this.controls.zoomSpeed = 0.8;
     this.controls.addEventListener('change', () => (this.dirty = true));
     // Dragging takes over from a camera move; the move's promise still resolves.
     this.controls.addEventListener('start', () => this.cancelFly());
-    this.applyShot(VIEWS.hero);
+    this.resize();
+    this.applyShot(fitShot(VIEWS.hero, this.camera.aspect));
 
     renderer.domElement.addEventListener('pointerdown', this.onPointerDown);
     renderer.domElement.addEventListener('pointerup', this.onPointerUp);
@@ -262,7 +278,8 @@ export class TtyScene {
   }
 
   /** Move the camera to a shot; jumps when reduced motion is on. Resolves when it arrives. */
-  flyTo(to: Shot, seconds = 1.2, opts: { force?: boolean } = {}): Promise<void> {
+  flyTo(shot: Shot, seconds = 1.2, opts: { force?: boolean } = {}): Promise<void> {
+    const to = fitShot(shot, this.camera.aspect);
     if ((this.reducedMotion && !opts.force) || seconds <= 0) {
       this.cancelFly();
       this.applyShot(to);

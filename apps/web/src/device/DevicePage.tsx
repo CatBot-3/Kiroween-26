@@ -96,10 +96,13 @@ export default function DevicePage() {
 
   const api = useTtyLine();
   const [manual, setManual] = useState(false);
-  const sim = useSimulatedCall(api, { manual, yourTurn: 'Your turn: type a reply on the TTY and end it with GA.' });
+  // Without WebGL there is no keyboard to type on, so the script always answers for you (T3-4.1).
+  const sim = useSimulatedCall(api, { manual: manual && gl, yourTurn: 'Your turn: type a reply on the TTY and end it with GA.' });
   const sounds = useMemo(() => new DeviceSounds(), []);
   const [soundsOn, setSoundsOn] = useState(true);
-  const [labels, setLabels] = useState(true);
+  // Nine labels crowd a phone-sized view, so they start hidden on narrow screens.
+  const [labels, setLabels] = useState(() => (typeof window !== 'undefined' && window.matchMedia ? window.matchMedia('(min-width: 640px)').matches : true));
+  const [handsetAt, setHandsetAt] = useState<'phone' | 'cups'>('phone');
   const [focus, setFocus] = useState<PartId | null>(null);
   const [powered, setPowered] = useState(false);
   const [phase, setPhase] = useState<Phase>('idle');
@@ -221,9 +224,10 @@ export default function DevicePage() {
   );
 
   const moveHandset = useCallback(
-    async (to: 'phone' | 'cups') => {
+    async (to: 'phone' | 'cups', seconds?: number) => {
       if (!scene) return;
-      await scene.moveHandset(to);
+      setHandsetAt(to);
+      await scene.moveHandset(to, seconds);
     },
     [scene],
   );
@@ -238,7 +242,7 @@ export default function DevicePage() {
         sounds.play('switchOn');
         setPowered(true);
       }
-      if (scene && scene.handsetAt !== 'phone') await scene.moveHandset('phone', 0);
+      if (scene && scene.handsetAt !== 'phone') await moveHandset('phone', 0);
       setPhase('ringing');
       setStatus('The phone is ringing. The ring flasher lights up.');
       sounds.play('ring');
@@ -415,10 +419,12 @@ export default function DevicePage() {
         <button type="button" aria-pressed={soundsOn} onClick={() => setSoundsOn(!soundsOn)}>
           Device sounds
         </button>
-        <label>
-          <input type="checkbox" checked={manual} onChange={(e) => setManual(e.target.checked)} disabled={callActive} /> I&apos;ll type the
-          replies
-        </label>
+        {gl && (
+          <label>
+            <input type="checkbox" checked={manual} onChange={(e) => setManual(e.target.checked)} disabled={callActive} /> I&apos;ll type the
+            replies
+          </label>
+        )}
       </div>
       <p role="status" aria-live="polite" className="muted">
         {statusText}
@@ -454,18 +460,24 @@ export default function DevicePage() {
                 Labels
               </button>
             </div>
+            <div className="row">
+              <button type="button" onClick={() => void moveHandset(handsetAt === 'cups' ? 'phone' : 'cups')} disabled={phase !== 'idle'}>
+                {handsetAt === 'cups' ? 'Put the handset on the phone' : 'Put the handset in the cups'}
+              </button>
+            </div>
           </div>
+          <p id="device-help" className="muted">
+            Click the keys, the ON/OFF switch or the handset. While the model has focus, typed letters are sent as TTY tones,
+            arrow keys turn the view, Page Up and Page Down zoom and Home resets it. Shift on the model stays down for one key,
+            as on the real device.
+          </p>
         </div>
       ) : (
         <p className="notice">
           The 3D view needs WebGL, which this browser does not provide. The parts of the TTY are described below, and the
-          simulated call still prints on the paper.
+          simulated call still prints on the paper. To type the replies yourself, use the <Link href="/tty">virtual TTY</Link>.
         </p>
       )}
-      <p id="device-help" className="muted">
-        Click the keys, the ON/OFF switch or the handset. While the model has focus, typed letters are sent as TTY tones;
-        Shift on the model stays down for one key, as on the real device.
-      </p>
       {notice && <p className="warn">{notice}</p>}
       {api.error && (
         <p className="notice bad" role="alert">

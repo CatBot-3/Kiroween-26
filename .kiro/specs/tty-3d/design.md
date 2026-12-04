@@ -10,7 +10,8 @@ apps/web/src/device/
   font5x7.ts       dot-matrix glyphs for the display and printer
   model.ts         three.js meshes built from layout.ts; textures injected so Node tests build it without a canvas
   cord.ts          coiled handset cord: centre curve between the phone jack and the handset, helix around it
-  scene.ts         renderer, lights, camera views, picking, animation, tour shots
+  scene.ts         renderer, lights, camera views (fitted to the canvas shape), picking, animation
+  steady.ts        minimum on and off times for lights that follow the line state
   Device3D.tsx     React wrapper: canvas, keyboard handling, view buttons, hotspot labels
   DevicePage.tsx   route /device: model, controls, status, parts guide, paper, tour mode
   device.css       styles for the page and tour mode
@@ -38,18 +39,23 @@ Units are millimetres. The desk is `y = 0`; the TTY is centred on the origin wit
 
 The page derives a `DeviceView` from `useTtyLine` and passes it to the scene:
 
-- display: tail of the merged call stream (as `TtyDisplay`), cut to 20 characters. While a reply burst is sending, only the part already sent is shown, so the display, the keys and the tones stay in step.
+- display: tail of the merged call stream (as `TtyDisplay`), cut to 20 characters; all 20 cells show text, with a cursor only while there is room (`displayCells`). While a reply burst is sending, only the part already sent is shown, so the display, the keys and the tones stay in step.
 - paper: `paperLines(turns)`; when a new line appears the paper feeds one line and the printer sound plays.
 - keys: each newly sent character presses its key (and Shift for upper-row figures); the scene maps characters to keys with `keyForChar`.
-- lights: power = device on; signal = `rxState === 'tone'`; ring flasher = ringing.
+- lights: power = device on; signal = `rxState === 'tone'`; ring flasher = ringing. The signal, sending and receive-muted lights, in 3D and in the text status, stay on at least 350 ms and off at least 150 ms (`steady.ts`), so none flashes more than twice a second (T3-2.3).
 - sound waves: rings at the left cup while sending, at the right cup while receiving (a static glow with reduced motion).
 
 ## Interaction (T3-2)
 
 - Pointer: click a key to type it, the rocker to toggle power, the handset to lift or place it. Drag orbits; a drag of more than 5 px is never a click.
-- Keyboard: the canvas wrapper is a focusable `group` with a label explaining the keys. Printable keys and Enter type; arrows orbit; `+`/`-` zoom; `0` resets the view. Shift on screen latches for one key (the reference device's sticky keys).
-- HTML controls: view buttons (Three-quarter, Front, Back, Left, Right, Top, Underside), part buttons that move the camera and show a label, power, Simulate incoming call, Device sounds toggle, microphone listening.
+- Keyboard: the canvas wrapper is a focusable `group` with a label explaining the keys. Printable keys and Enter type; arrows orbit; Page Up and Page Down zoom; Home resets the view. (`+`, `-` and `0` are TTY characters, so they type.) Shift on screen latches for one key (the reference device's sticky keys).
+- HTML controls: view buttons (Three-quarter, Front, Back, Left, Right, Top, Underside), Labels, part buttons that move the camera and show a label, power, Simulate incoming call, Device sounds toggle, "Put the handset in the cups / on the phone" (the keyboard equivalent of clicking the handset), microphone listening.
+- Small screens: shots are framed for the full-width desktop canvas (about 17:10). `fitShot` moves the camera back along its line of sight on narrower canvases, so the opening view shows the whole TTY and telephone on a phone. Part labels start hidden below 640 px. Taps on the canvas pick like clicks.
 - Text status outside the canvas: power, tones in, sending, receive muted, ringing. The paper is also shown as `ConversationView` and incoming words go to `LiveAnnouncer`.
+
+## Without WebGL (T3-4.1)
+
+The 3D view, the view and part buttons and the handset control are replaced by a notice. The parts guide, power, the simulated call, microphone listening and the paper stay. There is no keyboard to type on, so the script always replies for you and "I'll type the replies" is hidden; the notice points to `/tty` for typing.
 
 ## Power and the simulated call
 
@@ -79,4 +85,6 @@ All sounds are rendered once per sample rate into `AudioBuffer`s from pure funct
 - `sfx.test.ts`: finite, peak at most 1, expected durations, deterministic, no decoded characters.
 - `layout.test.ts` and `model.test.ts`: T3-1.
 - `DevicePage.test.tsx` (jsdom, no WebGL): fallback text, labelled controls, simulated call button.
-- Browser: `tools/e2e/device-shots.mjs` screenshots for review; the existing smoke checks still pass.
+- `steady.test.tsx`: a line state toggling 10 times a second gives at most 3 flashes in any second. `scene.test.ts`: `fitShot` keeps the width seen on narrow canvases.
+- Browser, `tools/e2e/device-check.mjs <base>`: device-interact (3D keys, rocker, typing, sounds), device-call (ring flasher, handset to the cups, six turns printed, signal light and cup rings, handset back), device-tour, device-reduced-motion (views jump, handset jumps, receive ring steady), device-375 (touch phone: no sideways scroll, whole TTY and telephone in view, labels off, a tapped key types), device-handset-keyboard, device-lazy (three.js absent on `/`, `/decode`, `/live`, `/tty`, `/lab`; present after the `/tty` link), device-nowebgl (Chrome with WebGL disabled: text guide, no canvas, the simulated call prints).
+- `tools/e2e/device-shots.mjs` screenshots for review; the existing smoke checks still pass.

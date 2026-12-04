@@ -15,15 +15,9 @@
 - [x] 4. `scene.ts`: renderer, lights, views, picking, live state, animations, reduced motion
   - _Requirements: T3-2.3, T3-6_
   - Done 2026-12-04: `steady.ts` holds line-state lights at least 350 ms on and 150 ms off (at most 2 flashes a second) for the 3D lamps, the cup rings and the text status lights; `displayCells` fills all 20 cells; an interrupted camera move resolves. device-call now checks the ring flasher, signal light, both cup rings and the handset in the cups during the call; device-reduced-motion checks that the receive ring is steady.
-- [ ] 5. `Device3D.tsx` and `DevicePage.tsx`: controls, status, parts guide, paper, fallback; `/device` route and link from `/tty`
+- [x] 5. `Device3D.tsx` and `DevicePage.tsx`: controls, status, parts guide, paper, fallback; `/device` route and link from `/tty`
   - _Requirements: T3-2, T3-4, T3-6.5_
-  - Code exists; the `/device` route is in `App.tsx`; `DevicePage.test.tsx` and device-call pass. Missing:
-    - No link from `/tty` to `/device`.
-    - T3-2.2: the handset can only be moved with the pointer; there is no HTML control for it.
-    - T3-4.1: without WebGL there is nowhere to type, so "I'll type the replies" leaves the simulated call waiting forever. No browser check runs the page without WebGL.
-    - T3-4.2: nothing checks that three.js stays out of the other routes.
-    - Small screens: device-375 checks only for horizontal scroll; all nine part labels are shown by default and crowd a phone-sized view.
-    - `design.md` says `+`/`-` zoom and `0` resets, but those are TTY characters; the code uses Page Up, Page Down and Home. The design needs correcting.
+  - Done 2026-12-04: link "See one in 3D" on `/tty`; "Put the handset in the cups / on the phone" button; without WebGL the script always replies, "I'll type the replies" is hidden and the notice links to `/tty`; `fitShot` keeps the TTY and telephone in view on narrow canvases and labels start hidden below 640 px (T3-2.4, see Amendments); `design.md` corrected (Page Up, Page Down and Home; fallback; small screens). New browser checks: device-handset-keyboard, device-lazy (T3-4.2), device-nowebgl (T3-4.1); device-375 now uses a touch phone.
 - [ ] 6. Tour mode and `tools/e2e/device-shots.mjs`; screenshots from every side reviewed
   - _Requirements: T3-5, T3-7_
   - `?tour` (kiosk layout, captions from call progress) and `device-shots.mjs` exist; device-tour passes. Missing:

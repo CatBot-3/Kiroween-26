@@ -20,6 +20,7 @@ Out of scope: photoreal textures, other TTY models, run-time physics.
 1. Every audio event shown by the model (tones in, tones out, ring, receive muted) SHALL also have a text status outside the canvas.
 2. Every control (view buttons, part buttons, power, simulate call, sounds toggle) SHALL be a labelled HTML control usable from the keyboard. While the 3D view has focus, typed characters are sent and arrow keys turn the view.
 3. WHEN `prefers-reduced-motion` is set, camera moves SHALL jump instead of animating, and lights SHALL stay steady instead of flashing. No effect flashes more than 3 times per second.
+4. ON a screen 375 px wide, THE page SHALL not scroll sideways, the opening view SHALL show the whole TTY and telephone, and the 3D keys SHALL work by touch. (Added 2026-12-04, see Amendments.)
 
 ### Requirement T3-3: Device sounds
 
@@ -51,4 +52,6 @@ Out of scope: photoreal textures, other TTY models, run-time physics.
 
 ## Amendments
 
-None yet.
+### 2026-12-04: T3-2.4 small screens
+
+The owner's kickoff for lane 3d asked for `/device` to be shippable on small screens, but no requirement said what that means. T3-2.4 records what is built and checked (device-375 in `tools/e2e/device-check.mjs`). It adds no feature: the tech steering already makes phones best-effort. The proposed decision row is in the lane's WORKLOG notes.
