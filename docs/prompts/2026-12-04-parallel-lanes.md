@@ -15,7 +15,7 @@ A git worktree is a second folder attached to the same repository, with its own 
 | integrator | `Kiroween-26` (this folder) | `main` | Kiro, Vibe chat, model Auto, Supervised | 5173 / 4173 / 8787 |
 | 3d | `../gl-3d` | `tty-3d` | Kiro, running the spec's tasks | 5174 / 4174 / none |
 | submission | `../gl-submission` | `submission` | Kiro, Vibe chat | none |
-| errands (optional) | `../gl-errands` | `errands` | Kiro, Spec mode for the amendment | 5175 / 4175 / 8788 |
+| errands | `../gl-errands` | `errands` | Kiro, Spec mode for the amendment | 5175 / 4175 / 8788 |
 | owner | none | none | owner | the deployed site |
 
 What each lane may edit:
@@ -28,6 +28,8 @@ What each lane may edit:
 | errands | `.kiro/specs/llm-bridge/` (Kiro only), `packages/medium/`, `apps/bridge/`, `apps/web/src/medium/`, a new `tools/e2e/errand-check.mjs` |
 
 Every other file has no owner today. `packages/modem` and `packages/channel` are frozen: no lane needs them, and a change there would need the CER eval. A lane that needs an unowned file stops and asks the owner.
+
+Integrator, errands and submission are required (errands by decision 21). 3d is the only lane that may be parked, so it is the first to pause when the owner's attention or the Kiro credits run short.
 
 ## Rules for every lane
 
@@ -52,7 +54,7 @@ Every other file has no owner today. `packages/modem` and `packages/channel` are
    ```
 
 7. Merge-ready means: you ran `git merge main` on your branch; then a frozen install, `pnpm typecheck`, `pnpm test`, `pnpm build` and your lane's browser checks are green in your folder; your WORKLOG row is in and committed. Then tell the owner "ready: <branch> <short sha>".
-8. Kiro credits: every lane runs in Kiro, and every window spends credits on its own, so four windows overnight can empty the balance. A premium model costs a multiple of Auto per task (Kiro's models page lists the rates). The integrator's work is mechanical (git, installs, test runs), so it uses Auto. Check the balance before opening each window. If it runs low, finish the spec work in Kiro (tty-3d tasks, the LB-11 amendment) and move implementation to Codex, which must say so in its WORKLOG row (AGENTS.md hard rules).
+8. Kiro credits: every lane runs in Kiro, and every window spends credits on its own, so four windows overnight can empty the balance. A premium model costs a multiple of Auto per task (Kiro's models page lists the rates). The integrator's work is mechanical (git, installs, test runs), so it uses Auto. Check the balance before opening each window. If it runs low, pause 3d first; then finish the spec work in Kiro (tty-3d tasks, the LB-11 amendment) and move implementation to Codex, which must say so in its WORKLOG row (AGENTS.md hard rules).
 9. Mode: the integrator stays in Supervised mode because it is the only lane that commits to `main`. The other lanes may run in Autopilot overnight; the worst they can do is spoil their own branch.
 
 ## Setup (integrator, Thursday evening, about 40 minutes)
@@ -96,7 +98,7 @@ Then the owner pushes `main`. It deploys (`deploy_on_push` in `.do/app.yaml`), w
 ```
 git worktree add ../gl-3d -b tty-3d
 git worktree add ../gl-submission -b submission
-git worktree add ../gl-errands -b errands      # only if Part 2 is on
+git worktree add ../gl-errands -b errands
 cd ../gl-3d && git stash pop && pnpm install --frozen-lockfile
 cd ../gl-errands && pnpm install --frozen-lockfile
 ```
@@ -146,32 +148,40 @@ Read AGENTS.md and docs/prompts/2026-12-04-parallel-lanes.md. You are lane 3d: f
 **submission** (Kiro, folder `gl-submission`):
 
 ```text
-Read AGENTS.md and docs/prompts/2026-12-04-parallel-lanes.md. You are lane submission: folder gl-submission, branch submission. You own docs/SUBMISSION.md, README.md and docs/demo/, nothing else.
+Read AGENTS.md and docs/prompts/2026-12-04-parallel-lanes.md. You are lane submission: folder gl-submission, branch submission. You own docs/SUBMISSION.md, README.md and docs/demo/, nothing else. First run `git merge main` so you have the current prompts and decisions.
 
-The story changed on 2026-12-03 (decision 19, WORKLOG row 40): GhostLine serves the TTY user at both ends of a call. Whoever they call answers by voice on /live, the main feature, which needs no server. When no one can answer, an AI can (Medium, optional; the public demo uses the offline mock). The README intro already says this (row 41); keep everything consistent with it.
+The story, from decisions 19 to 21 in docs/DECISIONS.md: GhostLine serves the TTY user at both ends of a call. Whoever they call answers by voice on /live, the main feature, which needs no server. When no one can answer, an AI can, on /medium: as an organization's front desk (Auto-attendant, decision 20), or as the TTY user's own assistant that can run an errand, sending a message to a saved contact only after the caller types Y (errands, decision 21; the recipient is simulated, no real email or SMS). The public demo uses the offline mock. The README still calls Medium an "optional experiment" in two places; decision 20 replaced that wording, so fix both. Keep README and SUBMISSION consistent with each other.
 
 Do the text parts of Part 1 of docs/prompts/2026-12-04-final-day.md.
 1. SUBMISSION.md: the tagline and opening paragraph given there; keep the decoder, minimodem-bug and evidence paragraphs (trim the repair-experiment detail if it no longer fits); update the Impact, Innovation and Design rows of the judging map; add "We have not tested GhostLine with TTY users."
 2. The Kiro-use section, rebuilt from docs/WORKLOG.md including rows 40 and later. Every claim must match a WORKLOG row (AGENTS.md hard rule). Leave a marked spot for the rows the other lanes add tomorrow.
-3. At most one sentence each for the 3D model and for errands, wrapped in <!-- if 3d --> ... <!-- /if 3d --> and <!-- if errands --> ... <!-- /if errands -->. They are kept or deleted at 11:30 depending on what merged.
-4. The new scene 2: a 20 to 30 s Practice call on /live (the caller's text read aloud, the reply spoken, "go ahead" sends it), right after the voicemail opener, labelled simulated where it is. Write its captions now in docs/demo/scene2-practice-call.md. Around 8 AM the owner gives you the recording: cut it in with ffmpeg as a new file next to GhostLine-demo.mp4 (never overwrite the original), keep the total under 3 minutes, and update GhostLine-English.srt to match. If ffmpeg is missing, tell the owner.
+3. Errands is a required feature: describe it in the description and in the Innovation row, with every errands sentence inside <!-- errands --> ... <!-- /errands --> markers, so all of them can be checked against what merged at 11:30. For the 3D model write at most one sentence, inside <!-- if 3d --> ... <!-- /if 3d -->; it stays only if tty-3d merges.
+4. Video. Scene 2: a 20 to 30 s Practice call on /live (the caller's text read aloud, the reply spoken, "go ahead" sends it), right after the voicemail opener. Errand scene: 10 to 20 s after the /medium scene (Simulate an errand call: the request, the read-back, Y, the message in the Simulated recipient panel). Label simulated parts as simulated. Write the captions now in docs/demo/scene2-practice-call.md and docs/demo/scene-errand.md. The owner records scene 2 around 8 AM and the errand around 10:30. Cut each in with ffmpeg as a new file next to GhostLine-demo.mp4 (never overwrite the original), keep the total under 3 minutes, and update GhostLine-English.srt to match. If ffmpeg is missing, tell the owner.
 5. Commit on submission after each step. Append your WORKLOG row with `submission` where the number goes.
 
-At 11:30 AM Eastern: `git merge main`, settle the if-comments with the owner, reconcile the README Kiro table counts with .kiro/specs/*/tasks.md, and report ready with the short sha.
+At 11:30 AM Eastern: `git merge main`; check the errands and 3d markers against what merged and settle them with the owner; move Errands in the README from "What's next" to "What it does"; reconcile the README Kiro table counts with .kiro/specs/*/tasks.md; report ready with the short sha.
 
 Never present GhostLine as a relay service or as a way to reach 911. Claim only what the code and the WORKLOG show.
 ```
 
-**errands** (Kiro, folder `gl-errands`; optional):
+**errands** (Kiro, folder `gl-errands`; required, decision 21):
 
 ```text
-Read AGENTS.md, docs/prompts/2026-12-04-parallel-lanes.md and Part 2 of docs/prompts/2026-12-04-final-day.md. You are lane errands: folder gl-errands, branch errands. This lane is optional; it merges only if it is merge-ready by 10:30 AM Eastern.
+Read AGENTS.md, docs/prompts/2026-12-04-parallel-lanes.md and Part 2 of docs/prompts/2026-12-04-final-day.md. You are lane errands: folder gl-errands, branch errands. Errands is required for the submission (decision 21). First run `git merge main` so you have the current prompts and decisions.
 
-Step 1, the spec (Kiro only). Amend .kiro/specs/llm-bridge/ with LB-11 Errands: requirements in EARS keeping the IDs LB-11.1 to LB-11.8, the design, tasks 17.x, and an entry in the Amendments section. In the design, compare two ways for a real model to propose an errand: each provider's native tool calling (say which providers you would cover tonight) or one JSON action in the reply text for all six providers. Give the cost and risk of each; I choose at review. Do not edit docs/DECISIONS.md; write the proposed decision row in the notes of your WORKLOG row (`errands` where the number goes), and the integrator adds it. Commit, then stop and wait for my approval. Write no code before I approve.
+Targets (Eastern): the spec approved tonight; merge-ready by 10:00 AM so it is merged by 10:30 and recorded for the video; 12:00 PM at the very latest.
 
-Step 2, after approval. Implement as Part 2 says, with these changes from the lanes doc. The browser check goes in a new file, tools/e2e/errand-check.mjs, which takes the base URL as its first argument; do not edit checks.mjs. Do not edit README or SUBMISSION; put suggested sentences in your WORKLOG notes. Run your own bridge and preview with `PORT=8788 pnpm bridge` and `BRIDGE_ORIGIN=http://localhost:8788 pnpm --filter @ghostline/web preview --port 4175 --strictPort`; never use 5173, 4173 or 8787. Do not touch packages/modem, packages/channel or lab/, and add no dependencies. Commit after each green task.
+Step 1, the spec (Kiro only). Amend .kiro/specs/llm-bridge/ with LB-11 Errands: requirements in EARS keeping the IDs LB-11.1 to LB-11.8, the design, tasks 17.x, and an entry in the Amendments section. Errands belongs to Assistant mode; /medium still opens in Auto-attendant (decision 20). In the design, compare two ways for a real model to propose an errand: each provider's native tool calling (say which providers you would cover tonight) or one JSON action in the reply text for all six providers. Give the cost and risk of each; I choose at review. Do not edit docs/DECISIONS.md; put any decision the review produces in the notes of your WORKLOG row (`errands` where the number goes), and the integrator records it. Commit, then stop and wait for my approval. Write no code before I approve.
 
-At 10:00 AM Eastern, or earlier if done: `git merge main`, frozen install, typecheck, test, build, every smoke check against http://localhost:4175 plus errand-check, then report merge-ready yes or no with the short sha.
+Step 2, after approval. Order the tasks so the path the public demo uses works first, and commit after each green one:
+1. the parser and confirmation state machine in packages/medium, pure functions, with the property tests Part 2 lists;
+2. the mock-provider rules in apps/bridge;
+3. the web UI in apps/web/src/medium: contacts with ANNA (DAUGHTER), the Simulated recipient panel, the Simulate an errand call button;
+4. tools/e2e/errand-check.mjs, a new file that takes the base URL as its first argument (do not edit checks.mjs);
+5. the real-provider action, as chosen at review.
+Do not edit README or SUBMISSION; put suggested sentences in your WORKLOG notes. Run your own bridge and preview with `PORT=8788 pnpm bridge` and `BRIDGE_ORIGIN=http://localhost:8788 pnpm --filter @ghostline/web preview --port 4175 --strictPort`; never use 5173, 4173 or 8787. Do not touch packages/modem, packages/channel or lab/, and add no dependencies.
+
+When tasks 1 to 4 are green, run the merge-ready check (`git merge main`, frozen install, typecheck, test, build, every smoke check against http://localhost:4175 plus errand-check) and report merge-ready yes or no with the short sha; then go on with task 5. At 10:00 AM Eastern at the latest, run the check again and report. Task 5 is merged separately, by 11:30 AM, if it is green.
 ```
 
 ## Merging (integrator)
@@ -179,7 +189,7 @@ At 10:00 AM Eastern, or earlier if done: `git merge main`, frozen install, typec
 For each ready branch, in the order of the schedule:
 
 1. `git merge --no-ff <branch>`. If `apps/web/package.json` changed, run `pnpm install --frozen-lockfile`.
-2. Number the new WORKLOG rows: lane names become the next numbers, in merge order.
+2. Number the new WORKLOG rows: lane names become the next numbers, in merge order. Copy any decision proposed in their notes into `docs/DECISIONS.md` as the owner confirms it.
 3. Wire any new check file into `smoke.mjs`.
 4. Full verification as in S3, plus the merged lane's checks.
 5. Green: commit. Red and not fixed within 15 minutes: `git reset --hard ORIG_HEAD` (the work stays on its branch) and tell the owner.
@@ -191,11 +201,12 @@ Not merging is how a lane is parked. `/device` and the errands UI exist only on 
 | When | What |
 |---|---|
 | Thu 9:00 to 9:45 PM | Setup; voice-mode on `main`; owner pushes |
-| Thu night | 3d continues on its branch; submission drafts; errands spec, if on |
+| Thu night | errands writes its spec and the owner reviews it before sleeping; then errands code runs in Autopilot. 3d continues on its branch; submission drafts |
 | Fri 8:00 AM | Owner records the 20 to 30 s Practice call on the deployed `/live` in Chrome with a real microphone. That is also voice-mode task 7's real-Chrome check; record the result in the WORKLOG |
 | 8:30 AM | 3d stops and reports |
-| 9:00 AM | Go/no-go: merge tty-3d if merge-ready, else it stays on its branch. Go/no-go for errands code |
-| 10:30 AM | Last chance to merge errands if it is to appear in the video. Later than that it stays on its branch: a feature the video does not show adds little to the judging and still costs a merge and a full verification |
+| 9:00 AM | Go/no-go: merge tty-3d if merge-ready, else it stays on its branch |
+| 10:00 to 10:30 AM | errands merge-ready with tasks 1 to 4 (the mock path the public demo uses) and merged; owner pushes and records the 10 to 20 s errand scene on the deployed `/medium` |
+| by 11:30 AM | Second errands merge, the real-provider action (task 5), if green. The owner records its short local clip from `gl-errands` as soon as task 5 passes, labelled with the provider used |
 | 11:30 AM | Submission lane's final pass against what merged, including the README Kiro table counts; integrator merges `submission`, numbers rows, checks SUBMISSION against WORKLOG |
 | 12:00 to 12:30 PM | Full verification on `main`; owner pushes; check the deploy |
 | by 2:00 PM | Owner: video on YouTube, Devpost submitted (official deadline 5:00 PM) |
