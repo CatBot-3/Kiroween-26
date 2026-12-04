@@ -1,16 +1,19 @@
 // Visual review of the 3D TTY (tty-3d T3-5): renders the model from every side and writes PNGs.
 //   node tools/e2e/device-shots.mjs [baseUrl] [outDir] [--isolate] [--only=name,name] [--cups]
+//   node tools/e2e/device-shots.mjs [baseUrl] [outDir] --tour-video
 // --isolate hides the telephone, handset and cord to see the TTY body alone.
 // --cups puts the handset in the cups; default is on the phone.
+// --tour-video records /device?tour (T3-7) as a silent 1920x1080 WebM, tour.webm. Sound is not
+// recorded: capture the screen for that. Playwright needs its ffmpeg (PLAYWRIGHT_BROWSERS_PATH).
 // Uses the locally installed Chrome or Edge through playwright-core (CHROME_PATH overrides).
 import { chromium } from 'playwright-core';
-import { mkdirSync, existsSync } from 'node:fs';
+import { mkdirSync, existsSync, renameSync } from 'node:fs';
 import { join } from 'node:path';
 
 const args = process.argv.slice(2);
 const flags = new Set(args.filter((a) => a.startsWith('--')).map((a) => a.split('=')[0]));
 const only = (args.find((a) => a.startsWith('--only=')) ?? '').slice(7).split(',').filter(Boolean);
-const [base = 'http://localhost:5173', outDir = 'build/device-shots'] = args.filter((a) => !a.startsWith('--'));
+const [base = 'http://localhost:5174', outDir = 'build/device-shots'] = args.filter((a) => !a.startsWith('--'));
 const CANDIDATES = [
   process.env.CHROME_PATH,
   'C:/Program Files/Google/Chrome/Application/chrome.exe',
@@ -42,7 +45,24 @@ const SHOTS = {
   'side-grazing': { pos: [-700, 22, 30], target: [0, 30, 0] },
 };
 
-const browser = await chromium.launch({ executablePath: CHROME, headless: true, args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] });
+const browser = await chromium.launch({ executablePath: CHROME, headless: true, args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
+
+if (flags.has('--tour-video')) {
+  const size = { width: 1920, height: 1080 };
+  const ctx = await browser.newContext({ viewport: size, recordVideo: { dir: outDir, size } });
+  const p = await ctx.newPage();
+  await p.goto(`${base}/device?tour`, { waitUntil: 'load' });
+  // The tour ends on the outro caption, after the call (about 80 s).
+  await p.waitForFunction(() => /from your browser/.test(document.querySelector('.device-caption')?.textContent ?? ''), null, { timeout: 240000 });
+  await p.waitForTimeout(4000);
+  const video = p.video();
+  await ctx.close();
+  const file = join(outDir, 'tour.webm');
+  renameSync(await video.path(), file);
+  console.log(file);
+  await browser.close();
+  process.exit(0);
+}
 const page = await browser.newPage({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 });
 const errors = [];
 page.on('pageerror', (e) => errors.push(String(e)));

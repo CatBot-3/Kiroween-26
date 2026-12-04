@@ -54,6 +54,35 @@ export function fitShot(s: Shot, aspect: number): Shot {
   return { pos: [tx + (s.pos[0] - tx) * k, ty + (s.pos[1] - ty) * k, tz + (s.pos[2] - tz) * k], target: s.target };
 }
 
+/**
+ * A point on a camera move at progress k (0..1). The target moves in a straight line; the camera
+ * swings around it (distance, height angle and turn are interpolated), so a move from the front to
+ * the back goes around the model instead of through it.
+ */
+export function interpolateShot(from: Shot, to: Shot, k: number): Shot {
+  const lerp = (a: number, b: number) => a + (b - a) * k;
+  const target = from.target.map((t, i) => lerp(t, to.target[i])) as [number, number, number];
+  const sph = (s: Shot) => {
+    const x = s.pos[0] - s.target[0];
+    const y = s.pos[1] - s.target[1];
+    const z = s.pos[2] - s.target[2];
+    const r = Math.hypot(x, y, z);
+    return { r, phi: Math.acos(Math.max(-1, Math.min(1, y / (r || 1)))), theta: Math.atan2(x, z) };
+  };
+  const a = sph(from);
+  const b = sph(to);
+  let dTheta = b.theta - a.theta;
+  if (dTheta > Math.PI) dTheta -= 2 * Math.PI;
+  if (dTheta < -Math.PI) dTheta += 2 * Math.PI;
+  const r = lerp(a.r, b.r);
+  const phi = lerp(a.phi, b.phi);
+  const theta = a.theta + dTheta * k;
+  return {
+    pos: [target[0] + r * Math.sin(phi) * Math.sin(theta), target[1] + r * Math.cos(phi), target[2] + r * Math.sin(phi) * Math.cos(theta)],
+    target,
+  };
+}
+
 export interface Visual {
   powered: boolean;
   display: string;
@@ -278,9 +307,9 @@ export class TtyScene {
   }
 
   /** Move the camera to a shot; jumps when reduced motion is on. Resolves when it arrives. */
-  flyTo(shot: Shot, seconds = 1.2, opts: { force?: boolean } = {}): Promise<void> {
+  flyTo(shot: Shot, seconds = 1.2): Promise<void> {
     const to = fitShot(shot, this.camera.aspect);
-    if ((this.reducedMotion && !opts.force) || seconds <= 0) {
+    if (this.reducedMotion || seconds <= 0) {
       this.cancelFly();
       this.applyShot(to);
       return Promise.resolve();
@@ -430,10 +459,9 @@ export class TtyScene {
     if (this.fly) {
       const f = this.fly;
       const k = Math.min(1, (now - f.t0) / f.dur);
-      const e = ease(k);
-      const lerp = (a: number[], b: number[]) => a.map((x, i) => x + (b[i] - x) * e) as [number, number, number];
-      this.camera.position.set(...lerp(f.from.pos, f.to.pos));
-      this.controls.target.set(...lerp(f.from.target, f.to.target));
+      const at = interpolateShot(f.from, f.to, ease(k));
+      this.camera.position.set(...at.pos);
+      this.controls.target.set(...at.target);
       this.camera.lookAt(this.controls.target);
       if (k >= 1) {
         this.fly = null;

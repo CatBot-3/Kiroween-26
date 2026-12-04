@@ -347,14 +347,15 @@ export default function DevicePage() {
     };
     const s = shots[tourStep];
     setCaption(TOUR_CAPTIONS[tourStep]);
-    void scene.flyTo(s.shot, s.seconds, { force: true });
+    // With reduced motion the scene cuts to each shot instead of moving (T3-2.3).
+    void scene.flyTo(s.shot, s.seconds);
   }, [tour, scene, tourStep]);
 
   useEffect(() => {
     if (!tour || !scene) return;
     // Start from a wider shot, drift in during the intro, then let the call drive the shots.
-    scene.flyTo({ pos: [300, 620, 900], target: [-150, 30, 0] }, 0, { force: true });
-    void scene.flyTo(VIEWS.hero, 6, { force: true });
+    void scene.flyTo({ pos: [300, 620, 900], target: [-150, 30, 0] }, 0);
+    void scene.flyTo(VIEWS.hero, 6);
     const ac = new AbortController();
     void abortableSleep(Number(params.get('tour')) > 0 ? Number(params.get('tour')) * 1000 : 6500, ac.signal)
       .then(() => startCall())
@@ -375,7 +376,7 @@ export default function DevicePage() {
         {gl ? (
           <Device3D
             sounds={sounds}
-            reducedMotion={false}
+            reducedMotion={reducedMotion}
             labels={false}
             focus={null}
             label="3D model of a desk TTY receiving a call"

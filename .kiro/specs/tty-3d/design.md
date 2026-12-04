@@ -77,7 +77,7 @@ All sounds are rendered once per sample rate into `AudioBuffer`s from pure funct
 
 ## Tour (T3-7)
 
-`?tour` sets `data-kiosk` on `<html>`; `device.css` hides the header, footer and page text and gives the canvas the full window. A shot list keyed to call progress (ringing, handset placed, each caller turn, each reply, call ended) moves the camera and swaps a caption. `tools/e2e/device-shots.mjs` captures the review screenshots (T3-5) and can record the tour as a silent WebM with Playwright; sound is recorded by screen capture.
+`?tour` sets `data-kiosk` on `<html>`; `device.css` hides the header, footer and page text and gives the canvas the full window. A shot list keyed to call progress (ringing, handset placed, each caller turn, each reply, call ended) moves the camera and swaps a caption. Camera moves swing around their target (`interpolateShot`: distance, height angle and turn are interpolated), so a long move goes around the model instead of through it. With reduced motion the tour cuts from shot to shot. `tools/e2e/device-shots.mjs` captures the review screenshots (T3-5); with `--tour-video` it records the tour as a silent 1920x1080 WebM with Playwright (set `PLAYWRIGHT_BROWSERS_PATH` to where Playwright's ffmpeg is installed); sound is recorded by screen capture.
 
 ## Testing
 
@@ -85,6 +85,6 @@ All sounds are rendered once per sample rate into `AudioBuffer`s from pure funct
 - `sfx.test.ts`: finite, peak at most 1, expected durations, deterministic, no decoded characters.
 - `layout.test.ts` and `model.test.ts`: T3-1.
 - `DevicePage.test.tsx` (jsdom, no WebGL): fallback text, labelled controls, simulated call button.
-- `steady.test.tsx`: a line state toggling 10 times a second gives at most 3 flashes in any second. `scene.test.ts`: `fitShot` keeps the width seen on narrow canvases.
-- Browser, `tools/e2e/device-check.mjs <base>`: device-interact (3D keys, rocker, typing, sounds), device-call (ring flasher, handset to the cups, six turns printed, signal light and cup rings, handset back), device-tour, device-reduced-motion (views jump, handset jumps, receive ring steady), device-375 (touch phone: no sideways scroll, whole TTY and telephone in view, labels off, a tapped key types), device-handset-keyboard, device-lazy (three.js absent on `/`, `/decode`, `/live`, `/tty`, `/lab`; present after the `/tty` link), device-nowebgl (Chrome with WebGL disabled: text guide, no canvas, the simulated call prints).
+- `steady.test.tsx`: a line state toggling 10 times a second gives at most 3 flashes in any second. `scene.test.ts`: `fitShot` keeps the width seen on narrow canvases; `interpolateShot` starts and ends on its shots and goes around the model.
+- Browser, `tools/e2e/device-check.mjs <base>`: device-interact (3D keys, rocker, typing, sounds), device-call (ring flasher, handset to the cups, six turns printed, signal light and cup rings, handset back), device-tour, device-tour-reduced-motion (the intro holds still, shots are cuts), device-reduced-motion (views jump, handset jumps, receive ring steady), device-375 (touch phone: no sideways scroll, whole TTY and telephone in view, labels off, a tapped key types), device-handset-keyboard, device-lazy (three.js absent on `/`, `/decode`, `/live`, `/tty`, `/lab`; present after the `/tty` link), device-nowebgl (Chrome with WebGL disabled: text guide, no canvas, the simulated call prints).
 - `tools/e2e/device-shots.mjs` screenshots for review; the existing smoke checks still pass.

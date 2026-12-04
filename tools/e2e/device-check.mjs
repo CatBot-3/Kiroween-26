@@ -1,6 +1,7 @@
 // Browser checks for the 3D TTY at /device (tty-3d): clicking 3D parts, typing, the simulated
-// call, tour mode, reduced motion, a 375 px touch screen, the handset from the keyboard, three.js
-// loading only on /device, and the page without WebGL. Needs a running dev server or preview build.
+// call, tour mode (also with reduced motion), reduced motion, a 375 px touch screen, the handset
+// from the keyboard, three.js loading only on /device, and the page without WebGL.
+// Needs a running dev server or preview build.
 //   node tools/e2e/device-check.mjs [baseUrl] [check names...]
 // Uses the locally installed Chrome or Edge through playwright-core (CHROME_PATH overrides).
 import { chromium } from 'playwright-core';
@@ -133,6 +134,29 @@ await check('device-tour', async () => {
   await p.waitForFunction(() => /display/.test(document.querySelector('.device-caption')?.textContent ?? ''), null, { timeout: 30000 });
   await p.close();
   return 'kiosk layout, captions follow the call';
+});
+
+await check('device-tour-reduced-motion', async () => {
+  const p = await newPage({ width: 1280, height: 720 });
+  await p.emulateMedia({ reducedMotion: 'reduce' });
+  await p.goto(`${base}/device?tour=1&debug`, { waitUntil: 'load' });
+  await p.waitForFunction(() => !!window.__tty3d, null, { timeout: 20000 });
+  const cam = () => p.evaluate(() => window.__tty3d.camera.position.toArray().map((v) => v.toFixed(2)).join(','));
+  // Without reduced motion the intro drifts for 6 s; with it the camera holds still.
+  await p.waitForTimeout(300);
+  const a = await cam();
+  await p.waitForTimeout(400);
+  const b = await cam();
+  if (a !== b) throw new Error(`camera moves during the intro: ${a} -> ${b}`);
+  await p.waitForFunction(() => /rings/.test(document.querySelector('.device-caption')?.textContent ?? ''), null, { timeout: 15000 });
+  await p.waitForTimeout(100);
+  const c = await cam();
+  await p.waitForTimeout(400);
+  const d = await cam();
+  await p.close();
+  if (c === a) throw new Error('the ring shot did not cut to a new camera position');
+  if (c !== d) throw new Error(`camera moves after the cut: ${c} -> ${d}`);
+  return 'intro holds still, the ring shot is a cut';
 });
 
 await check('device-reduced-motion', async () => {
