@@ -1,6 +1,6 @@
 // Route /: the scroll story (site-flow SF-1). Every word is HTML in reading order; the 3D stage
 // (loaded later, after the hero has painted) only decorates it and becomes the simulator.
-import { useEffect, useMemo, useRef, useState, type ComponentType, type RefObject } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ComponentType, type RefObject } from 'react';
 import { Link } from '../app/router.tsx';
 import { DeviceSounds } from '../device/sfx.ts';
 import type { TtyScene } from '../device/scene.ts';
@@ -8,7 +8,8 @@ import { homeSound, SoundToggle, useHomeSound } from './sound.tsx';
 import { hasWebGL, usePrefersReducedMotion } from './env.ts';
 import { KEYFRAMES, POSES, type PoseName } from './story.ts';
 import type { StageProps } from './Stage.tsx';
-import { Simulator } from './Simulator.tsx';
+// The simulator brings the line engine; it loads in its own chunk so other routes do not pay for it.
+const Simulator = lazy(() => import('./Simulator.tsx').then((m) => ({ default: m.Simulator })));
 import { FlowDiagram, type FlowPlayer } from './FlowDiagram.tsx';
 import { VisualMux } from './visual.ts';
 import { UseCases } from './UseCases.tsx';
@@ -145,7 +146,9 @@ function TryIt({ scene, sounds, gl, mux }: { scene: TtyScene | null; sounds: Dev
             pages.
           </p>
         </div>
-        <Simulator scene={scene} sounds={sounds} gl={gl} mux={mux} />
+        <Suspense fallback={<div className="simulator"><div className="slot sim-area" data-slot="try" data-anchor="try" aria-hidden="true" /></div>}>
+          <Simulator scene={scene} sounds={sounds} gl={gl} mux={mux} />
+        </Suspense>
         <div className="try-side">
           <div className="try-buttons">
             <Link className="button primary" href="/live">
