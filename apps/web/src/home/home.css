@@ -251,6 +251,7 @@
   .story-pair .slot { position: relative; top: 0; height: 58vh; }
   .story-text .home-section { justify-items: center; padding-left: 1rem; padding-right: 1rem; }
   .home-hero .slot { width: 100vw; top: 8%; }
+  .slot.sim-area { height: min(50vh, 420px); }
   .hero-stage { padding-bottom: clamp(7rem, 22vh, 12rem); }
 }
 @media (max-width: 600px) {

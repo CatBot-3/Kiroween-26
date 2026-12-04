@@ -66,9 +66,11 @@ export default function Stage({ sounds, reducedMotion, shot, debug, onReady, onS
       });
       const { k, t } = storyAt(d, reducedRef.current);
       const k2 = Math.min(k + 1, KEYFRAMES.length - 1);
-      const e = ease(t);
       const a = KEYFRAMES[k];
       const b = KEYFRAMES[k2];
+      // On narrow screens the slots are in the flow, far apart: the TTY scrolls with one slot and
+      // changes to the next halfway, while both are off screen, instead of flying across the text.
+      const e = narrow && a.slot !== b.slot ? (t < 0.5 ? 0 : 1) : ease(t);
       const pose = mixPose(POSES[a.pose], POSES[b.pose], e);
       const box = mixBox(boxOf(document.querySelector(`[data-slot="${a.slot}"]`), full), boxOf(document.querySelector(`[data-slot="${b.slot}"]`), full), e);
       scene.setStage({ ...cameraFor(pose, box, W, H), phone: pose.phone, handset: pose.handset });

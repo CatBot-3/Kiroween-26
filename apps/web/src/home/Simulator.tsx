@@ -260,7 +260,7 @@ export function Simulator({ scene, sounds, gl, mux }: SimulatorProps) {
         {gl ? (
           <>
             Click a key on the TTY, or select the TTY and type: letters, numbers, Enter. Shift on the TTY stays down for one key. Tab moves on.
-            Display: <span className="mono sim-display">{display.trim() ? display : '(blank)'}</span>
+            The paper below prints the whole call.
           </>
         ) : (
           <>
