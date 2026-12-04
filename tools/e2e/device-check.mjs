@@ -1,5 +1,5 @@
 // Browser checks for the 3D TTY at /device (tty-3d): clicking 3D parts, typing, the simulated
-// call, tour mode (also with reduced motion), reduced motion, a 375 px touch screen, the handset
+// call, tour mode (also with reduced motion), reduced motion, a 375 px touch screen, Calibrate
 // from the keyboard, three.js loading only on /device, and the page without WebGL.
 // Needs a running dev server or preview build.
 //   node tools/e2e/device-check.mjs [baseUrl] [check names...]
@@ -164,10 +164,17 @@ await check('device-reduced-motion', async () => {
   await p.emulateMedia({ reducedMotion: 'reduce' });
   await p.goto(`${base}/device?debug`, { waitUntil: 'load' });
   await p.waitForFunction(() => !!window.__tty3d, null, { timeout: 20000 });
-  await p.getByRole('group', { name: 'Views' }).getByRole('button', { name: 'Back' }).click();
+  // Decision 32: Calibrate is the only view button, so a part button moves the camera away first.
+  await p.waitForTimeout(400);
+  const cam = () => p.evaluate(() => window.__tty3d.camera.position.toArray().map((v) => v.toFixed(1)).join(','));
+  const start = await cam();
+  await p.getByRole('button', { name: 'Show the back panel' }).click();
   await p.waitForTimeout(60);
   const z = await p.evaluate(() => window.__tty3d.camera.position.z);
-  if (z > -500) throw new Error(`camera did not jump to the back view (z = ${z})`);
+  if (z > -200) throw new Error(`camera did not jump to the back panel (z = ${z})`);
+  await p.getByRole('group', { name: 'Views' }).getByRole('button', { name: 'Calibrate' }).click();
+  await p.waitForTimeout(60);
+  if ((await cam()) !== start) throw new Error(`Calibrate did not jump back to the opening view: ${start} -> ${await cam()}`);
   await p.getByRole('button', { name: 'Simulate incoming call' }).click();
   await p.waitForFunction(() => window.__tty3d.handsetAt === 'cups', null, { timeout: 6000 });
   // While tones come in, the receive ring over the cup is one steady ring, not a pulse.
@@ -180,7 +187,7 @@ await check('device-reduced-motion', async () => {
   if (new Set(rings).size !== 1) throw new Error(`receive ring changes with reduced motion: ${rings.join(' | ')}`);
   await p.getByRole('button', { name: 'Stop simulated call' }).click();
   await p.close();
-  return 'view buttons jump; handset moves without animation; receive ring steady';
+  return 'part button and Calibrate jump; handset moves without animation; receive ring steady';
 });
 
 await check('device-375', async () => {
@@ -225,21 +232,32 @@ await check('device-375', async () => {
   return 'no horizontal scroll at 375 px; TTY and telephone fully in view; labels off by default; tapping a 3D key types it';
 });
 
-await check('device-handset-keyboard', async () => {
+await check('device-calibrate-keyboard', async () => {
+  // Decision 32: one view button, Calibrate, and no handset button.
   const p = await newPage();
   await p.goto(`${base}/device?debug`, { waitUntil: 'load' });
   await p.waitForFunction(() => !!window.__tty3d, null, { timeout: 20000 });
-  const b = p.getByRole('button', { name: 'Put the handset in the cups' });
-  await b.focus();
+  const views = p.getByRole('group', { name: 'Views' }).getByRole('button');
+  const names = await views.allTextContents();
+  if (JSON.stringify(names) !== JSON.stringify(['Calibrate', 'Labels'])) throw new Error(`view buttons ${JSON.stringify(names)}`);
+  if (await p.getByRole('button', { name: /handset (in|on)/ }).count()) throw new Error('a handset button is still shown');
+  await p.waitForTimeout(400);
+  const cam = () => p.evaluate(() => window.__tty3d.camera.position.toArray().map((v) => v.toFixed(1)).join(','));
+  const start = await cam();
+  // Turn the view with the arrow keys while the model has focus, then Calibrate from the keyboard.
+  await p.locator('.device3d').first().focus();
+  for (let i = 0; i < 6; i++) await p.keyboard.press('ArrowLeft');
+  await p.waitForTimeout(800);
+  if ((await cam()) === start) throw new Error('arrow keys did not turn the view');
+  await p.getByRole('button', { name: 'Calibrate' }).focus();
   await p.keyboard.press('Enter');
-  await p.waitForFunction(() => window.__tty3d.handsetAt === 'cups', null, { timeout: 5000 });
-  await p.getByRole('button', { name: 'Put the handset on the phone' }).focus();
-  await p.keyboard.press('Space');
-  await p.waitForFunction(() => window.__tty3d.handsetAt === 'phone', null, { timeout: 5000 });
+  const back = await p
+    .waitForFunction((s) => window.__tty3d.camera.position.toArray().map((v) => v.toFixed(1)).join(',') === s, start, { timeout: 5000 })
+    .then(() => true, () => false);
+  if (!back) throw new Error(`Calibrate did not return to the opening view: ${start} -> ${await cam()}`);
   await p.close();
-  return 'handset moved to the cups and back from the keyboard';
+  return 'only Calibrate and Labels in Views; no handset button; Calibrate from the keyboard returns to the opening view';
 });
-
 await check('device-lazy', async () => {
   // three.js sets window.__THREE__ when it loads. /medium is left out: it calls the bridge.
   // Since the T3-4.2 amendment (decision 26) the home page loads three.js after its hero, so the

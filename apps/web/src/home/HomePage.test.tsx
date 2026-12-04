@@ -24,12 +24,17 @@ describe('HomePage (site-flow SF-1, SF-5, SF-9)', () => {
     expect(USE_CASES.map((c) => c.href)).toEqual(['/live', '/medium?mode=attendant', '/medium?mode=assistant']);
   });
 
-  it('offers both paths in section 3 and shows no phone number', () => {
+  it('offers both paths in section 3 and the live TTY number with its limits (SF-9)', () => {
     const { container } = render(<HomePage />);
     expect(screen.getByRole('link', { name: 'Answer a TTY call by voice' }).getAttribute('href')).toBe('/live');
     expect(screen.getByRole('link', { name: 'Let an AI answer' }).getAttribute('href')).toBe('/medium?mode=attendant');
-    expect(container.textContent).toContain('A phone number for TTY users is planned; it is not live yet.');
-    expect(container.textContent).not.toMatch(/\d{3}[-. ]\d{3}[-. ]\d{4}/);
+    expect(screen.getByRole('link', { name: '(510) 288-0375' }).getAttribute('href')).toBe('tel:+15102880375');
+    const have = container.querySelector('.try-have')?.textContent ?? '';
+    expect(have).toContain('An AI demo front desk for a fictional clinic answers, not a person.');
+    expect(have).toContain('It is not a relay service.');
+    expect(have).toContain('For emergencies, call 911 directly from your TTY.');
+    expect(have).toContain('Callers who use a voice phone hear only TTY tones.');
+    expect(container.textContent).not.toContain('not live yet');
   });
 
   it('without WebGL the simulator falls back as T3-4.1 says (SF-6.6)', async () => {

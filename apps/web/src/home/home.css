@@ -208,6 +208,9 @@
 .try-buttons .button { justify-content: center; }
 .try-path { padding: var(--space-3) 1.4rem; }
 .try-have h3 { color: var(--cream); }
+.try-have p, .try-have ul { margin: 0.5rem 0; }
+.try-have ul { padding-left: 1.2rem; }
+.try-number { font-size: 1.15em; }
 .simulator { position: relative; display: grid; gap: 0.75rem; min-width: 0; }
 .simulator > :not(.sim-area) { position: relative; z-index: 2; }
 .slot.sim-area {

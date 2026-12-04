@@ -13,5 +13,7 @@
   - _Requirements: PB-1.2, PB-2_
 - [x] 5. `ws.ts` and server routes, call cap, kill switches, logs; integration test
   - _Requirements: PB-4_
-- [ ] 6. Setup notes for a Twilio number (`apps/bridge/README.md`, done); PB-1.1 real call by the owner, CER in WORKLOG (open: needs a Twilio account, a number and a TTY)
+- [ ] 6. Real phone line and PB-1.1
+  - [x] 6.1 Setup notes for a Twilio number (`apps/bridge/README.md`). Line set up by the owner on 2026-12-05 (decision 31): Twilio number (510) 288-0375, voice webhook (HTTP POST) to the bridge's `/twilio/voice` on Render, Auto-attendant mode as the fictional clinic's front desk, mock provider. Steps and settings, without secrets, in `docs/DEPLOY.md`, "Live: phone line and bridge on Render"
+  - [ ] 6.2 PB-1.1: a 3-turn call from a TTY (or `/tty` held to a phone), with the CER of the caller's decoded text recorded in `docs/WORKLOG.md`. Open: the owner's first test call from `/tty` succeeded (WORKLOG row 73), but its turns and CER were not recorded, so PB-1.1 is not measured yet
   - _Requirements: PB-1.1_

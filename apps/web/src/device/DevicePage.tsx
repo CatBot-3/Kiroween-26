@@ -21,16 +21,6 @@ import './device.css';
 
 type Phase = 'idle' | 'ringing' | 'answering' | 'call' | 'ending';
 
-const VIEW_BUTTONS: [ViewName, string][] = [
-  ['hero', 'Three-quarter'],
-  ['front', 'Front'],
-  ['back', 'Back'],
-  ['left', 'Left'],
-  ['right', 'Right'],
-  ['top', 'Top'],
-  ['underside', 'Underside'],
-];
-
 const MOD_NOTES: Record<string, string> = {
   ESC: 'Esc and Ctrl run the memory and dialing functions printed above the number keys. They send nothing on a call.',
   CTRL: 'Esc and Ctrl run the memory and dialing functions printed above the number keys. They send nothing on a call.',
@@ -102,7 +92,6 @@ export default function DevicePage() {
   const [soundsOn, setSoundsOn] = useState(true);
   // Nine labels crowd a phone-sized view, so they start hidden on narrow screens.
   const [labels, setLabels] = useState(() => (typeof window !== 'undefined' && window.matchMedia ? window.matchMedia('(min-width: 640px)').matches : true));
-  const [handsetAt, setHandsetAt] = useState<'phone' | 'cups'>('phone');
   const [focus, setFocus] = useState<PartId | null>(null);
   const [powered, setPowered] = useState(false);
   const [phase, setPhase] = useState<Phase>('idle');
@@ -226,7 +215,6 @@ export default function DevicePage() {
   const moveHandset = useCallback(
     async (to: 'phone' | 'cups', seconds?: number) => {
       if (!scene) return;
-      setHandsetAt(to);
       await scene.moveHandset(to, seconds);
     },
     [scene],
@@ -402,7 +390,7 @@ export default function DevicePage() {
       <p>
         A TTY (text telephone, also called a TDD) lets Deaf and hard-of-hearing people type a phone call. This is a 3D
         model of a typical 1990s desk TTY with a printer, next to an ordinary telephone. Drag to turn it, scroll or pinch
-        to zoom, and use the buttons to look at every side. It works: turn it on and type, or let a call come in.
+        to zoom, and press Calibrate to return to the starting view. It works: turn it on and type, or let a call come in.
       </p>
       <div className="row">
         {callActive ? (
@@ -452,24 +440,18 @@ export default function DevicePage() {
           />
           <div className="device-toolbar">
             <div role="group" aria-label="Views" className="row">
-              {VIEW_BUTTONS.map(([v, label]) => (
-                <button key={v} type="button" onClick={() => goView(v)}>
-                  {label}
-                </button>
-              ))}
+              {/* The one view button: back to the opening three-quarter view (owner, decision 32). */}
+              <button type="button" onClick={() => goView('hero')}>
+                Calibrate
+              </button>
               <button type="button" aria-pressed={labels} onClick={() => setLabels(!labels)}>
                 Labels
-              </button>
-            </div>
-            <div className="row">
-              <button type="button" onClick={() => void moveHandset(handsetAt === 'cups' ? 'phone' : 'cups')} disabled={phase !== 'idle'}>
-                {handsetAt === 'cups' ? 'Put the handset on the phone' : 'Put the handset in the cups'}
               </button>
             </div>
           </div>
           <p id="device-help" className="muted">
             Click the keys, the ON/OFF switch or the handset. While the model has focus, typed letters are sent as TTY tones,
-            arrow keys turn the view, Page Up and Page Down zoom and Home resets it. Shift on the model stays down for one key,
+            arrow keys turn the view, Page Up and Page Down zoom and Home resets it, like Calibrate. Shift on the model stays down for one key,
             as on the real device.
           </p>
         </div>

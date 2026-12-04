@@ -1,8 +1,43 @@
 # Deploying GhostLine
 
-The Netlify + Render commands passed all eight browser checks in a clean Windows clone with separate web and bridge origins (WORKLOG row 14). On December 3 the corrected DigitalOcean spec passed local validation with `doctl apps spec validate .do/app.yaml --schema-only`. Account-level validation and public deployment remain open.
+The Netlify + Render commands passed all eight browser checks in a clean Windows clone with separate web and bridge origins (WORKLOG row 14). On December 3 the corrected DigitalOcean spec passed local validation with `doctl apps spec validate .do/app.yaml --schema-only`. Account-level validation and public deployment remain open. On December 5 the bridge runs on Render and the phone line is live (decision 31); see the next section.
 
-## Chosen: DigitalOcean App Platform, one app (decision 18)
+## Live: phone line and bridge on Render (decision 31)
+
+Set up by the owner on 2026-12-05. No account details, tokens or Render values are in this repo.
+
+| Part | What is set up |
+| --- | --- |
+| Phone number | Twilio number **(510) 288-0375**. Its voice configuration sends incoming calls to the bridge's webhook, HTTP POST `https://<bridge host>/twilio/voice` |
+| Bridge | Render web service (`ghostline-bridge` in `render.yaml`), `node apps/bridge/src/main.ts`. Twilio's media stream connects back to `wss://<bridge host>/twilio/media` |
+| Who answers | Auto-attendant mode as the front desk of the fictional clinic, with the offline mock provider (no AI key) |
+| Web page | The home page's "Have a TTY" block shows the number and says that an AI demo front desk for a fictional clinic answers (not a person), that it is not a relay service, and to call 911 directly from your TTY in an emergency (site-flow SF-9.2) |
+
+**Settings the line needs on the Render service** (the service's Environment page; secrets only there, never in `render.yaml` or a committed file):
+
+| Variable | Value |
+| --- | --- |
+| `MEDIUM_ENABLED` and `PHONE_ENABLED` | both exactly `true`; otherwise `/twilio/voice` answers 503 "Phone bridge is turned off." |
+| `MEDIUM_PROVIDER` | `mock` |
+| `PHONE_MODE` | `attendant` |
+| `PHONE_ORG_PROFILE` | the fictional clinic's profile text (the first 1,500 characters are used) |
+| `PUBLIC_HOST` | the bridge's host name only, without `https://`; the webhook signature is checked against `https://PUBLIC_HOST/twilio/voice` |
+| `TWILIO_AUTH_TOKEN` | the Twilio account's auth token (secret). It checks the webhook signature and, without `PHONE_STREAM_SECRET`, signs the per-call stream token |
+| `PHONE_ALLOW_UNSIGNED` | unset; it is for local tunnels only |
+| `PHONE_MAX_CALLS` | default 2 calls at once |
+
+**Check the line without calling:** `curl -s -X POST https://<bridge host>/twilio/voice -d CallSid=CAtest`. "Bad signature." (403) means the line is on and rejects unsigned requests; "Phone bridge is turned off." (503) means a kill switch is off.
+
+**Test call:** a test call from `/tty` to the number succeeded on 2026-12-05 (owner; WORKLOG row 73). PB-1.1 still needs a 3-turn call with its CER recorded (phone-bridge task 6.2): use the turns and the CER method under "Phone-to-laptop acceptance" below.
+
+**Keep it running:**
+
+- `render.yaml` sets `MEDIUM_ENABLED` and `PHONE_ENABLED` to `"false"`. Render's docs say a Blueprint sync overwrites dashboard changes that conflict with the Blueprint, and a Blueprint-managed service syncs on each push that changes `render.yaml`, unless Auto Sync is off ([Render Blueprints](https://render.com/docs/infrastructure-as-code), read 2026-12-05). If this service is Blueprint-managed, a commit that edits `render.yaml` turns the line off. Before editing it, set those values there or turn Auto Sync off.
+- Every push to `main` redeploys the bridge (`autoDeployTrigger: commit`). A call in progress during the restart may drop.
+- On the Free plan the service sleeps after 15 minutes without traffic and takes about a minute to wake (see "Plan" below). A call that arrives while it sleeps may not connect. Use a paid plan while people may call.
+- To take the line down: set `PHONE_ENABLED=false` on Render, or remove the webhook from the number in Twilio. Then remove the number from the home page.
+
+## DigitalOcean App Platform, one app (decision 18; not the bridge host since decision 31)
 
 `.do/app.yaml` describes one app with two components on one URL:
 
@@ -26,7 +61,7 @@ Because both are on the same origin, the web app calls `/api` directly: no `VITE
 
 **Not checked before the first deploy:** whether App Platform's edge passes the streamed reply through without buffering (the `/medium` checklist item shows it), and WebSockets for the optional phone bridge.
 
-## Alternative: Netlify + Render
+## Netlify + Render (the Render half runs the live bridge, decision 31)
 
 | Part | Host | Why |
 | --- | --- | --- |
@@ -96,7 +131,7 @@ Set these in the Render dashboard, not in `apps/bridge/.env`: that file is for l
 | `MEDIUM_RATE_PER_MIN`, `MEDIUM_BURST` | 6, 4 | Per-IP token bucket |
 | `MEDIUM_MAX_TOKENS` | 160 | Output tokens per reply |
 | `MEDIUM_TIMEOUT_MS` | 20000 | Provider timeout |
-| `PHONE_ENABLED` | off | Leave off; see `apps/bridge/README.md` for the Twilio setup |
+| `PHONE_ENABLED` | off | `true` on the live line (with `MEDIUM_ENABLED=true`); see "Live: phone line and bridge on Render" above and `apps/bridge/README.md` |
 | `PUBLIC_HOST`, `TWILIO_AUTH_TOKEN`, `PHONE_STREAM_SECRET`, `PHONE_MODE`, `PHONE_ORG_PROFILE`, `PHONE_MAX_CALLS`, `PHONE_ALLOW_UNSIGNED` | | Phone bridge only |
 
 ## Post-deploy checklist

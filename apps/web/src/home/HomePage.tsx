@@ -178,7 +178,15 @@ function TryIt({ scene, sounds, gl, mux }: { scene: TtyScene | null; sounds: Dev
           </div>
           <div className="try-path try-have">
             <h3>Have a TTY?</h3>
-            <p>A phone number for TTY users is planned; it is not live yet.</p>
+            <p className="try-number">
+              Call <a href="tel:+15102880375">(510) 288-0375</a> from your TTY.
+            </p>
+            <ul>
+              <li>An AI demo front desk for a fictional clinic answers, not a person.</li>
+              <li>It is not a relay service.</li>
+              <li>For emergencies, call 911 directly from your TTY.</li>
+            </ul>
+            <p>Callers who use a voice phone hear only TTY tones.</p>
           </div>
         </div>
       </div>

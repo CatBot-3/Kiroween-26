@@ -46,7 +46,7 @@ Without a provider key, tests that need model output (for example the errands to
 
 ## Phone bridge (brief 07, stretch)
 
-Untested against a real phone line. To try it:
+Live since 2026-12-05 on (510) 288-0375, with the bridge on Render (decision 31; settings in `docs/DEPLOY.md`). A test call from `/tty` succeeded; the PB-1.1 CER is not measured yet. To set up your own:
 
 1. Deploy the bridge on a public HTTPS host (WebSockets must pass through), with `MEDIUM_ENABLED=true`, `PHONE_ENABLED=true`, `PUBLIC_HOST=<host name only>`, `TWILIO_AUTH_TOKEN=<your token>` and optionally `PHONE_MODE=attendant` and `PHONE_ORG_PROFILE`.
 2. Buy a Twilio number. Set its voice webhook (HTTP POST) to `https://<PUBLIC_HOST>/twilio/voice`.

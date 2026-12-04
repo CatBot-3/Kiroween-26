@@ -32,3 +32,4 @@ A real TTY dials a phone number; the server decodes the call audio, answers thro
 ## Amendments
 
 - 2026-12-02, PB-3.1: the first simulation failed PB-1.2 (CER 7.5%): the receive mute, based on an estimate of when Twilio finishes playing, still covered the start of the caller's next turn. The mute now ends 200 ms after the last mark returns (`RxCore.endMuteAt`); the estimate is only a fallback until the mark arrives. Simulation then passed.
+- 2026-12-05, decision 31: the line is live. The Twilio number (510) 288-0375 reaches the bridge on Render in Auto-attendant mode (the fictional clinic's front desk, mock provider), and the home page shows the number, so anyone with a TTY can call it; the Introduction's "judges cannot easily call in" no longer holds. Decision 15 (Twilio Media Streams) is now in use with a real account. No requirement changes. PB-1.1 stays open until a 3-turn call's CER is recorded (task 6.2).

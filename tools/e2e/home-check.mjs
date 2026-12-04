@@ -84,7 +84,7 @@ await check('home-sections', async () => {
   const want = ['What is a TTY?', 'Why it still matters', 'What this project is', 'Try this project'];
   if (JSON.stringify(h2.slice(0, want.length)) !== JSON.stringify(want)) throw new Error(`section headings ${JSON.stringify(h2)}`);
   const text = await p.locator('main').innerText();
-  for (const s of ['answer a TTY text-telephone call', 'Sound on', 'internet did not reach', 'Almost no one they call has a TTY', 'FCC proposed ending TTY relay mandates', 'A phone number for TTY users is planned; it is not live yet.']) {
+  for (const s of ['answer a TTY text-telephone call', 'Sound on', 'internet did not reach', 'Almost no one they call has a TTY', 'FCC proposed ending TTY relay mandates', '(510) 288-0375', 'It is not a relay service.', 'For emergencies, call 911 directly from your TTY.']) {
     if (!text.includes(s)) throw new Error(`missing text: ${s}`);
   }
   // SF-1.4: the scroll hint is a link to section 1; the toggle starts off.
@@ -99,10 +99,16 @@ await check('home-sections', async () => {
   for (const [name, href] of [['Answer a TTY call by voice', '/live'], ['Let an AI answer', '/medium?mode=attendant']]) {
     if ((await p.getByRole('link', { name, exact: true }).getAttribute('href')) !== href) throw new Error(`${name} does not go to ${href}`);
   }
-  // SF-9.2: no phone number anywhere on the page.
+  // SF-9.2 (amended 2026-12-05, decision 31): the only phone number on the page is the live TTY
+  // line, in the "Have a TTY" block, next to what answers it and the 911 sentence.
   const all = await p.locator('body').innerText();
-  const number = all.match(/\(?\b\d{3}\)?[-. ]\d{3}[-. ]\d{4}\b|\b1[-. ]?8\d\d[-. ]?\d{3}[-. ]?\d{4}\b/);
-  if (number) throw new Error(`a phone number is shown: ${number[0]}`);
+  const numbers = [...all.matchAll(/\(?\b\d{3}\)?[-. ]\d{3}[-. ]\d{4}\b|\b1[-. ]?8\d\d[-. ]?\d{3}[-. ]?\d{4}\b/g)].map((m) => m[0]);
+  if (numbers.some((n) => n !== '(510) 288-0375')) throw new Error(`a phone number other than the TTY line is shown: ${numbers.join(', ')}`);
+  const have = await p.locator('.try-have').innerText();
+  for (const s of ['(510) 288-0375', 'An AI demo front desk for a fictional clinic answers, not a person.', 'It is not a relay service.', 'For emergencies, call 911 directly from your TTY.']) {
+    if (!have.includes(s)) throw new Error(`"Have a TTY" block is missing: ${s}`);
+  }
+  if ((await p.locator('.try-have a').getAttribute('href')) !== 'tel:+15102880375') throw new Error('the TTY number is not a tel: link');
   // SF-7: nav reaches every tool; footer says what GhostLine is not and links every tool and the repo.
   // site-polish SP-1.1: three of the links moved into the bar's More menu, so it is opened first.
   await p.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'More' }).click();
@@ -121,7 +127,7 @@ await check('home-sections', async () => {
   await attendant.waitFor({ timeout: 10000 });
   if (!(await attendant.isChecked())) throw new Error('/medium?mode=attendant did not select Auto-attendant');
   await p.close();
-  return `h1 and ${want.length} section headings in order; texts, links, footer and nav ok; no phone number; /medium?mode=attendant opens in Auto-attendant`;
+  return `h1 and ${want.length} section headings in order; texts, links, footer and nav ok; only phone number is the TTY line, with its limits; /medium?mode=attendant opens in Auto-attendant`;
 });
 
 await check('site-bar', async () => {

@@ -17,7 +17,7 @@ Out of scope: new features; any change to `packages/`, `apps/bridge/`, `apps/web
 3. THE page SHALL scroll natively. Scroll position SHALL only drive animation. THE page SHALL NOT intercept wheel, touch or keyboard scrolling, SHALL NOT snap, and SHALL change the scroll position only WHEN the visitor activates a link or a step control.
 4. THE hero SHALL show the title, one sentence saying what GhostLine is, a "Sound on" toggle (SF-2) and a scroll hint that is a link to section 1.
 5. Section 1b SHALL say, in two or three lines with links to the sources in the README section "Why a TTY in 2026", that the people still on a TTY are mostly the ones the internet did not reach, that almost no one they call has a TTY, and that the FCC has proposed ending TTY relay mandates.
-6. Section 3 SHALL be headed TRY THIS PROJECT and SHALL offer two paths: "No TTY: try the web simulator" (SF-6) with two links styled as buttons, "Answer a TTY call by voice" (`/live`) and "Let an AI answer" (`/medium`); and "Have a TTY" with the sentence "A phone number for TTY users is planned; it is not live yet." (SF-9.2).
+6. Section 3 SHALL be headed TRY THIS PROJECT and SHALL offer two paths: "No TTY: try the web simulator" (SF-6) with two links styled as buttons, "Answer a TTY call by voice" (`/live`) and "Let an AI answer" (`/medium`); and "Have a TTY" with the TTY number (510) 288-0375 and what SF-9.2 requires next to it. (Amended 2026-12-05, see Amendments.)
 
 ### Requirement SF-2: Sound
 
@@ -83,7 +83,7 @@ Out of scope: new features; any change to `packages/`, `apps/bridge/`, `apps/web
 ### Requirement SF-9: Claims and safety
 
 1. THE site SHALL never present GhostLine as a relay service or as a way to reach 911 or other emergency services. THE AI disclosure and every safety text SHALL stay as they are.
-2. THE "Have a TTY" block SHALL show no phone number until one works.
+2. THE "Have a TTY" block SHALL show no phone number until one works. WHEN one works, THE block SHALL show it with these facts: an AI demo front desk for a fictional clinic answers, not a person; it is not a relay service; for emergencies, call 911 directly from your TTY; callers who use a voice phone hear only TTY tones. (Amended 2026-12-05, see Amendments.)
 
 ### Requirement SF-10: Browser checks
 
@@ -94,3 +94,4 @@ Out of scope: new features; any change to `packages/`, `apps/bridge/`, `apps/web
 
 - 2026-12-04, about 07:20 Eastern, the owner's polish pass (brief 11, spec `.kiro/specs/site-polish/`, decision 28): the nav of SF-7.1 becomes the top bar of SP-1 (three task links, a More menu, High contrast and Text size in an Aa popover; every route still reached). The hero of SF-1.4 and task 7 becomes one layer: the TTY covers the lower third of the title with a soft shadow, and the aria-hidden front copy of the title goes (SP-4.1). Node 4 of SF-4.1 no longer draws the cups; it points at the model (SP-4.3). The design's pixel-ratio cap on the home page becomes 2 (SP-3.8).
 - 2026-12-04, at the owner's review (decision 27): llm-bridge task 17.6 (a) is not part of this spec. Use case 2 and "Let an AI answer" link to `/medium?mode=attendant`; `MediumPage` reads `mode` from the address for its first selection only, and `/medium` still opens in Assistant mode (SF-5.1). The footer sentence "Audio is processed on this device and never uploaded." is removed (SF-7.3). The "Have a TTY" sentence of SF-1.6 is a placeholder until a number works. T3-4.2 as amended is decision 26.
+- 2026-12-05, the owner's message (decision 31): the phone line works, so the placeholder of SF-1.6 ("A phone number for TTY users is planned; it is not live yet.") is replaced by the number (510) 288-0375, a `tel:` link, and the facts SF-9.2 now lists. SF-9.1 is unchanged: the block says GhostLine is not a relay service and sends emergencies to 911 on the caller's own TTY. The checks change with it: `HomePage.test.tsx` and `home-sections` in `tools/e2e/home-check.mjs` now expect the number and the facts, and `home-sections` still fails on any other phone number on the page.
