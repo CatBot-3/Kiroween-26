@@ -1,3 +1,4 @@
+import { contactProblem, contactsProblem, normalizeContactName, MAX_CONTACTS, type Contact } from './errands.ts';
 /** Contract between apps/web and apps/bridge (llm-bridge design, "SSE contract"). */
 
 export type MediumMode = 'assistant' | 'attendant' | 'helper';
@@ -10,11 +11,15 @@ export interface MediumRequest {
   turn: { raw: string; confidence: number[]; candidates: Array<{ start: number; end: number; alt: string }> };
   draft?: string;
   orgProfile?: string;
+  /** Assistant mode only: the TTY user's saved contacts, for errands (LB-11). Never stored or logged. */
+  contacts?: Contact[];
 }
 
 export type MediumEvent =
   | { event: 'repaired'; data: { text: string; source?: 'provider' | 'baseline' } }
   | { event: 'guardrail'; data: { kind: 'emergency' | 'self-harm'; text: string } }
+  /** A proposed errand (LB-11). Only the browser's confirmation flow can send it. */
+  | { event: 'errand'; data: { to: string; text: string } }
   | { event: 'token'; data: { text: string } }
   | { event: 'done'; data: { reply: string; stop: boolean; promptVersion?: string } }
   | { event: 'error'; data: { message: string } };
@@ -27,6 +32,7 @@ export const LIMITS = {
   draftChars: 600,
   orgProfileChars: 1500,
   candidates: 100,
+  contacts: MAX_CONTACTS,
 } as const;
 
 const MODES = new Set(['assistant', 'attendant', 'helper']);
@@ -63,6 +69,25 @@ export function validateRequest(body: unknown): { ok: true; value: MediumRequest
   if (b.draft !== undefined && !isStr(b.draft, LIMITS.draftChars)) return fail(`draft must be at most ${LIMITS.draftChars} characters`);
   if (b.orgProfile !== undefined && !isStr(b.orgProfile, LIMITS.orgProfileChars)) return fail(`orgProfile must be at most ${LIMITS.orgProfileChars} characters`);
   if (b.task === 'rewrite' && !b.draft) return fail('rewrite needs a draft');
+  let contacts: Contact[] | undefined;
+  if (b.contacts !== undefined) {
+    if (b.mode !== 'assistant') return fail('contacts are only allowed in assistant mode');
+    if (!Array.isArray(b.contacts) || b.contacts.length > LIMITS.contacts) return fail(`contacts must be an array of at most ${LIMITS.contacts} items`);
+    contacts = [];
+    for (const c of b.contacts) {
+      const cc = c as Record<string, unknown>;
+      if (!cc || typeof cc !== 'object' || typeof cc.name !== 'string' || (cc.label !== undefined && typeof cc.label !== 'string')) {
+        return fail('contacts items need a name and an optional label, both strings');
+      }
+      const contact: Contact = { name: normalizeContactName(cc.name) };
+      if (typeof cc.label === 'string' && cc.label.trim()) contact.label = normalizeContactName(cc.label);
+      const problem = contactProblem(contact);
+      if (problem) return fail(`contacts: ${problem}`);
+      contacts.push(contact);
+    }
+    const problem = contactsProblem(contacts);
+    if (problem) return fail(`contacts: ${problem}`);
+  }
   return {
     ok: true,
     value: {
@@ -72,6 +97,7 @@ export function validateRequest(body: unknown): { ok: true; value: MediumRequest
       turn: { raw: t.raw, confidence: t.confidence as number[], candidates: (t.candidates as MediumRequest['turn']['candidates']).map((c) => ({ start: c.start, end: c.end, alt: c.alt })) },
       draft: b.draft as string | undefined,
       orgProfile: b.orgProfile as string | undefined,
+      ...(contacts ? { contacts } : {}),
     },
   };
 }
