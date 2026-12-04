@@ -105,9 +105,13 @@ html { scroll-padding-top: 4.5rem; }
 .menu-button { display: none !important; }
 .sound-icon { flex-shrink: 0; }
 .sound-toggle { white-space: nowrap; }
-/* On a phone the nav's copy of the toggle shows only its icon; its name stays "Sound on". */
+/* On a phone the nav's copy of the toggle shows only its icon; its name stays "Sound on". The
+   bar's own three items keep 18 px at every text size so the bar fits 375 px; the menu's
+   links and the page text still follow the text size. */
 @media (max-width: 599px) {
   .nav-sound .sound-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .site-header { gap: 0.5rem; padding: 0.35rem 0.75rem; }
+  .site-header > .brand, .site-header > .menu-button, .site-header > .nav-sound { font-size: 18px; }
 }
 @media (max-width: 979px) {
   .menu-button { display: inline-flex !important; }
@@ -119,6 +123,29 @@ html { scroll-padding-top: 4.5rem; }
   }
   .site-menu[data-open='true'] { display: flex; }
   .nav ul { flex-direction: column; gap: 0.6rem; font-size: 1.1rem; }
+}
+/* Larger text needs more room for the inline nav: fold it sooner. */
+@media (max-width: 1279px) {
+  [data-size='m'] .menu-button, [data-size='l'] .menu-button { display: inline-flex !important; }
+  [data-size='m'] .site-menu, [data-size='l'] .site-menu {
+    display: none; position: absolute; left: 0; right: 0; top: 100%;
+    flex-direction: column; align-items: flex-start; gap: 1rem;
+    padding: 1rem; background: var(--bg); border-bottom: 2px solid var(--line);
+    max-height: calc(100vh - 3.4rem); overflow-y: auto;
+  }
+  [data-size='m'] .site-menu[data-open='true'], [data-size='l'] .site-menu[data-open='true'] { display: flex; }
+  [data-size='m'] .nav ul, [data-size='l'] .nav ul { flex-direction: column; gap: 0.6rem; font-size: 1.1rem; }
+}
+@media (max-width: 1599px) {
+  [data-size='l'] .menu-button { display: inline-flex !important; }
+  [data-size='l'] .site-menu {
+    display: none; position: absolute; left: 0; right: 0; top: 100%;
+    flex-direction: column; align-items: flex-start; gap: 1rem;
+    padding: 1rem; background: var(--bg); border-bottom: 2px solid var(--line);
+    max-height: calc(100vh - 3.4rem); overflow-y: auto;
+  }
+  [data-size='l'] .site-menu[data-open='true'] { display: flex; }
+  [data-size='l'] .nav ul { flex-direction: column; gap: 0.6rem; font-size: 1.1rem; }
 }
 .size-picker { display: flex; gap: 0.4rem; align-items: center; padding: 0 0.6rem; }
 .size-picker legend { font-size: 0.8rem; }

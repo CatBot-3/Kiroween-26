@@ -470,6 +470,32 @@ await check('home-cases', async () => {
   return 'window animates; scroll and steps move through cases 1-3; focus shows a hidden case; reduced motion: list of 3 still windows (4, 3, 5 lines)';
 });
 
+await check('home-text-size', async () => {
+  // SF-8.4: at each text size, in both themes, the home page does not scroll sideways.
+  const seen = [];
+  for (const [w, h] of [[375, 740], [1280, 800]]) {
+    for (const [size, theme] of [['m', 'phosphor'], ['l', 'contrast']]) {
+      const p = await newPage({ viewport: { width: w, height: h }, isMobile: w < 600, hasTouch: w < 600 });
+      await p.addInitScript((s) => localStorage.setItem('ghostline.settings', s), JSON.stringify({ theme, size }));
+      await p.goto(`${base}/`, { waitUntil: 'load' });
+      await p.waitForTimeout(600);
+      const height = await p.evaluate(() => document.documentElement.scrollHeight);
+      let max = 0;
+      for (const f of [0, 0.25, 0.5, 0.75, 1]) {
+        await p.evaluate((y) => window.scrollTo(0, y), Math.round(f * height));
+        await p.waitForTimeout(150);
+        max = Math.max(max, await p.evaluate(() => document.documentElement.scrollWidth));
+      }
+      const applied = await p.evaluate(() => `${document.documentElement.dataset.size}/${document.documentElement.dataset.theme}`);
+      await p.close();
+      if (applied !== `${size}/${theme}`) throw new Error(`settings not applied: ${applied}`);
+      if (max > w) throw new Error(`${w}px, text size ${size}, ${theme}: page is ${max}px wide`);
+      seen.push(`${w}/${size}/${theme}`);
+    }
+  }
+  return `no sideways scroll at ${seen.join(', ')}`;
+});
+
 await check('home-nowebgl', async () => {
   // SF-3.6: without WebGL the same text, a still for each pose, no canvas, no three.js.
   const b = await chromium.launch({ executablePath: CHROME, headless: true, args: ['--autoplay-policy=no-user-gesture-required', '--disable-3d-apis', '--disable-webgl'] });
