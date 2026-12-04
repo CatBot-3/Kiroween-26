@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Turn } from '../audio/turns.ts';
-import { displayTail, paperState, wrapLines } from './paper.ts';
+import { displayCells, displayTail, paperState, wrapLines } from './paper.ts';
 
 const turn = (id: number, who: Turn['who'], text: string, open = false): Turn => ({ id, who, text, t0: id, open });
 
@@ -56,5 +56,15 @@ describe('display tail (tty-3d T3-6.1)', () => {
   it('hides characters that have not been sent yet', () => {
     const t = [turn(1, 'us', 'BYE SK')];
     expect(displayTail(t, 2)).toBe('BYE ');
+  });
+
+  it('fills all 20 cells with the last 20 characters, and shows a cursor only while there is room', () => {
+    const full = displayCells('HELLO THIS IS SAM GA', true);
+    expect(full).toBe('HELLO THIS IS SAM GA');
+    expect(displayCells('XX HELLO THIS IS SAM GA', true)).toBe('HELLO THIS IS SAM GA');
+    expect(displayCells('HI', true)).toBe('                 HI_');
+    expect(displayCells('', true)).toBe('                   _');
+    expect(displayCells('HELLO', false)).toBe(' '.repeat(20));
+    for (const s of ['', 'A', 'HELLO THIS IS SAM GA', 'X'.repeat(40)]) expect(displayCells(s, true)).toHaveLength(20);
   });
 });

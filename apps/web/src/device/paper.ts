@@ -94,3 +94,13 @@ export function displayTail(turns: readonly Turn[], unsent = 0, chars = 20): str
   });
   return s.toUpperCase().slice(-chars);
 }
+
+/**
+ * What each of the display's cells shows: the last `cells` characters, newest at the right, with a
+ * cursor after them while there is room for one. Off, every cell is blank.
+ */
+export function displayCells(text: string, powered: boolean, cells = 20): string {
+  if (!powered) return ' '.repeat(cells);
+  const tail = text.slice(-cells);
+  return (tail.length < cells ? tail + '_' : tail).padStart(cells, ' ');
+}

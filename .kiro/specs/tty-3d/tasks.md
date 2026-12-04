@@ -12,12 +12,9 @@
   - _Requirements: T3-3_
 - [x] 3. `model.ts`, `cord.ts`, `font5x7.ts`: meshes for TTY, telephone, cord, desk; physical checks in `model.test.ts`
   - _Requirements: T3-1_
-- [ ] 4. `scene.ts`: renderer, lights, views, picking, live state, animations, reduced motion
+- [x] 4. `scene.ts`: renderer, lights, views, picking, live state, animations, reduced motion
   - _Requirements: T3-2.3, T3-6_
-  - Code exists; device-interact and device-reduced-motion pass. Missing:
-    - T3-2.3 "no effect flashes more than 3 times per second" is not guaranteed: the signal light and the sound-wave rings follow the line state with no minimum on-time.
-    - T3-6.1: the display shows 19 characters and a cursor, not the last 20 characters.
-    - A camera move interrupted by a drag never resolves its promise.
+  - Done 2026-12-04: `steady.ts` holds line-state lights at least 350 ms on and 150 ms off (at most 2 flashes a second) for the 3D lamps, the cup rings and the text status lights; `displayCells` fills all 20 cells; an interrupted camera move resolves. device-call now checks the ring flasher, signal light, both cup rings and the handset in the cups during the call; device-reduced-motion checks that the receive ring is steady.
 - [ ] 5. `Device3D.tsx` and `DevicePage.tsx`: controls, status, parts guide, paper, fallback; `/device` route and link from `/tty`
   - _Requirements: T3-2, T3-4, T3-6.5_
   - Code exists; the `/device` route is in `App.tsx`; `DevicePage.test.tsx` and device-call pass. Missing:

@@ -15,6 +15,7 @@ import { DeviceSounds } from './sfx.ts';
 import { displayTail, paperState } from './paper.ts';
 import { PARTS, TOUR_CAPTIONS, type TourStep } from './parts.ts';
 import { KEY_BY_ID } from './layout.ts';
+import { useSteady } from './steady.ts';
 import type { PartId } from './model.ts';
 import './device.css';
 
@@ -134,6 +135,10 @@ export default function DevicePage() {
   const paper = useMemo(() => paperState(api.turns, unsent).lines, [api.turns, unsent]);
   const rx = api.rxState;
   const on = powered || api.listening || sim.running;
+  // Line-state lights are held so they never flash more than 3 times a second (T3-2.3).
+  const tonesIn = useSteady(rx === 'tone');
+  const tonesOut = useSteady(rx === 'sending');
+  const muted = useSteady(rx === 'muted' || rx === 'sending');
 
   useEffect(() => {
     scene?.setVisual({
@@ -141,11 +146,11 @@ export default function DevicePage() {
       display,
       paper,
       ring: phase === 'ringing',
-      signal: rx === 'tone',
-      tx: rx === 'sending',
-      rx: rx === 'tone',
+      signal: tonesIn,
+      tx: tonesOut,
+      rx: tonesIn,
     });
-  }, [scene, on, display, paper, phase, rx]);
+  }, [scene, on, display, paper, phase, tonesIn, tonesOut]);
 
   // A reply sent as one burst (the simulated call) types itself on the keys, in step with the tones.
   const ghost = useRef<{ text: string; done: number } | null>(null);
@@ -423,7 +428,7 @@ export default function DevicePage() {
           {p}
         </p>
       ))}
-      <StatusLights powered={on} ringing={phase === 'ringing'} tonesIn={rx === 'tone'} sending={rx === 'sending'} muted={rx === 'muted' || rx === 'sending'} />
+      <StatusLights powered={on} ringing={phase === 'ringing'} tonesIn={tonesIn} sending={tonesOut} muted={muted} />
       {gl ? (
         <div className="device-stage">
           <Device3D

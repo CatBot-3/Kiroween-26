@@ -5,7 +5,7 @@
 import { chromium } from 'playwright-core';
 import { existsSync } from 'node:fs';
 
-const base = process.argv[2] ?? 'http://localhost:5173';
+const base = process.argv[2] ?? 'http://localhost:5174';
 const only = new Set(process.argv.slice(3));
 const CHROME = [
   process.env.CHROME_PATH,
@@ -82,8 +82,26 @@ await check('device-interact', async () => {
 
 await check('device-call', async () => {
   const p = await newPage();
-  await p.goto(`${base}/device`, { waitUntil: 'load' });
-  await p.waitForSelector('.device3d canvas');
+  await p.goto(`${base}/device?debug`, { waitUntil: 'load' });
+  await p.waitForFunction(() => !!window.__tty3d, null, { timeout: 20000 });
+  // Record what the model and the text status show while the call runs (T3-6.4, T3-6.5, T3-2.1).
+  await p.evaluate(() => {
+    const seen = { ringLamp: false, signalLamp: false, tonesInText: false, sendingText: false, handsetInCups: false, rxWave: false, txWave: false };
+    window.__seen = seen;
+    const tick = () => {
+      const s = window.__tty3d;
+      if (!s) return;
+      const m = s.model;
+      if (m.lamps.ring.emissiveIntensity > 0) seen.ringLamp = true;
+      if (m.lamps.signal.emissiveIntensity > 0) seen.signalLamp = true;
+      if (m.waves.rx.some((w) => w.visible)) seen.rxWave = true;
+      if (m.waves.tx.some((w) => w.visible)) seen.txWave = true;
+      if (s.handsetAt === 'cups' && document.querySelector('.light.tone.on')) seen.handsetInCups = true;
+      if (document.querySelector('.light.tone.on')) seen.tonesInText = true;
+      if (document.querySelector('.light.tx.on')) seen.sendingText = true;
+    };
+    setInterval(tick, 50);
+  });
   await p.getByRole('button', { name: 'Simulate incoming call' }).click();
   await p.getByText('Ringing on').waitFor({ timeout: 3000 });
   const want = ['APPOINTMENT ON FRIDAY GA', 'hi sam this is the clinic', 'CAN I MOVE IT TO 3 PM? GA', 'yes 3 pm friday is booked ga', 'GREAT THANK YOU. BYE SK', 'bye sk'];
@@ -96,8 +114,12 @@ await check('device-call', async () => {
     }
   }
   await p.waitForFunction(() => /handset is back/.test(document.querySelector('[role=status]')?.textContent ?? ''), null, { timeout: 30000 });
+  const end = await p.evaluate(() => ({ seen: window.__seen, handset: window.__tty3d.handsetAt }));
   await p.close();
-  return 'rang, answered, six turns printed (caller in capitals, reply in lowercase), handset returned';
+  const missing = Object.entries(end.seen).filter(([, v]) => !v).map(([k]) => k);
+  if (missing.length) throw new Error(`never seen during the call: ${missing.join(', ')}`);
+  if (end.handset !== 'phone') throw new Error(`handset ended at ${end.handset}`);
+  return 'rang (flasher lit), handset to the cups, six turns printed (caller in capitals, reply in lowercase), signal light and both cup rings shown, handset returned';
 });
 
 await check('device-tour', async () => {
@@ -123,9 +145,17 @@ await check('device-reduced-motion', async () => {
   if (z > -500) throw new Error(`camera did not jump to the back view (z = ${z})`);
   await p.getByRole('button', { name: 'Simulate incoming call' }).click();
   await p.waitForFunction(() => window.__tty3d.handsetAt === 'cups', null, { timeout: 6000 });
+  // While tones come in, the receive ring over the cup is one steady ring, not a pulse.
+  await p.waitForFunction(() => window.__tty3d.model.waves.rx.some((w) => w.visible), null, { timeout: 15000 });
+  const rings = [];
+  for (let i = 0; i < 8; i++) {
+    rings.push(await p.evaluate(() => window.__tty3d.model.waves.rx.map((w) => (w.visible ? `${w.scale.x.toFixed(3)}/${w.material.opacity.toFixed(2)}` : '-')).join(' ')));
+    await p.waitForTimeout(60);
+  }
+  if (new Set(rings).size !== 1) throw new Error(`receive ring changes with reduced motion: ${rings.join(' | ')}`);
   await p.getByRole('button', { name: 'Stop simulated call' }).click();
   await p.close();
-  return 'view buttons jump; handset moves without animation';
+  return 'view buttons jump; handset moves without animation; receive ring steady';
 });
 
 await check('device-375', async () => {

@@ -167,9 +167,8 @@ export class TtyScene {
     this.controls.maxDistance = 2600;
     this.controls.zoomSpeed = 0.8;
     this.controls.addEventListener('change', () => (this.dirty = true));
-    this.controls.addEventListener('start', () => {
-      this.fly = null;
-    });
+    // Dragging takes over from a camera move; the move's promise still resolves.
+    this.controls.addEventListener('start', () => this.cancelFly());
     this.applyShot(VIEWS.hero);
 
     renderer.domElement.addEventListener('pointerdown', this.onPointerDown);
@@ -249,6 +248,13 @@ export class TtyScene {
     this.dirty = true;
   }
 
+  /** Stop a camera move where it is and resolve its promise. */
+  private cancelFly(): void {
+    const f = this.fly;
+    this.fly = null;
+    f?.done?.();
+  }
+
   currentShot(): Shot {
     const p = this.camera.position;
     const t = this.controls.target;
@@ -258,12 +264,12 @@ export class TtyScene {
   /** Move the camera to a shot; jumps when reduced motion is on. Resolves when it arrives. */
   flyTo(to: Shot, seconds = 1.2, opts: { force?: boolean } = {}): Promise<void> {
     if ((this.reducedMotion && !opts.force) || seconds <= 0) {
-      this.fly = null;
+      this.cancelFly();
       this.applyShot(to);
       return Promise.resolve();
     }
     return new Promise((resolve) => {
-      this.fly?.done?.();
+      this.cancelFly();
       this.fly = { from: this.currentShot(), to, t0: performance.now() / 1000, dur: seconds, done: resolve };
       this.dirty = true;
     });
@@ -285,7 +291,7 @@ export class TtyScene {
     sph.phi = Math.min(Math.PI - 0.05, Math.max(0.05, sph.phi + dPolar));
     off.setFromSpherical(sph);
     this.camera.position.copy(this.controls.target).add(off);
-    this.fly = null;
+    this.cancelFly();
     this.controls.update();
     this.dirty = true;
   }
@@ -295,7 +301,7 @@ export class TtyScene {
     const len = Math.min(this.controls.maxDistance, Math.max(this.controls.minDistance, off.length() * factor));
     off.setLength(len);
     this.camera.position.copy(this.controls.target).add(off);
-    this.fly = null;
+    this.cancelFly();
     this.controls.update();
     this.dirty = true;
   }
@@ -531,7 +537,7 @@ export class TtyScene {
   dispose(): void {
     cancelAnimationFrame(this.raf);
     this.ro.disconnect();
-    this.fly?.done?.();
+    this.cancelFly();
     this.handsetMove?.done();
     const el = this.renderer.domElement;
     el.removeEventListener('pointerdown', this.onPointerDown);

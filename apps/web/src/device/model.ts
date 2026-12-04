@@ -10,7 +10,7 @@ import {
 } from './layout.ts';
 import { CoilCurve, cordCenter, restingCurve } from './cord.ts';
 import { drawDots } from './font5x7.ts';
-import type { PaperLine } from './paper.ts';
+import { displayCells, type PaperLine } from './paper.ts';
 
 export type MakeCanvas = (w: number, h: number) => HTMLCanvasElement | null;
 
@@ -509,7 +509,7 @@ export function buildModel(opts: { makeCanvas?: MakeCanvas } = {}): TtyModel {
     const cells = VFD.chars;
     const x0 = (vfdW - cells * 6 * pitch + pitch) / 2;
     const y0 = (vfdH - 7 * pitch) / 2;
-    const shown = powered ? (text + '_').slice(-cells).padStart(cells, ' ') : ' '.repeat(cells);
+    const shown = displayCells(text, powered, cells);
     drawDots(vfdCtx, shown, cells, x0, y0, { pitch, dot: 0.72, on: '#6ff7d6', off: powered ? '#0d211c' : '#0a1210', glow: powered ? 9 : 0 });
     vfdTex.needsUpdate = true;
   };
