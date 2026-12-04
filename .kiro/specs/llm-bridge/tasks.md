@@ -56,7 +56,7 @@
     - _Requirements: LB-12.4, LB-12.5, LB-12.7, LB-12.8, LB-12.9_
   - [x] 18.3 `apps/web/src/medium`: `useBooking`, `processTurn` wiring, **Clinic calendar (simulated)** panel with **Reset calendar** (`booking.css` next to it), booking status line, banner wording, clinic profile (reading (a) of the LB-12 amendment, if the owner accepts it), **Simulate a booking call**; tests with a fake client and line
     - _Requirements: LB-12.1, LB-12.2, LB-12.3, LB-12.5, LB-12.6, LB-12.9, LB-12.10, LB-7.6_
-  - [ ] 18.4 `tools/e2e/booking-check.mjs` (new file, base URL as first argument, check `medium-booking`), run against the preview on 4177 with the bridge on 8791; then the merge-ready check: `git merge main`, frozen install, typecheck, test, build, every smoke check against `http://localhost:4177` plus `medium-booking` and `medium-errand`
+  - [x] 18.4 `tools/e2e/booking-check.mjs` (new file, base URL as first argument, check `medium-booking`), run against the preview on 4177 with the bridge on 8791; then the merge-ready check: `git merge main`, frozen install, typecheck, test, build, every smoke check against `http://localhost:4177` plus `medium-booking` and `medium-errand`
     - _Requirements: LB-12.1, LB-12.2, LB-12.3, LB-12.10, LB-2_
   - [ ] 18.5 Real-provider booking, native tool calling as in 17.5: `book_appointment` tool in `OpenAICompatProvider` (OpenAI, DeepSeek, Gemini) and `AnthropicProvider`, not Bedrock; `prompts/v1/system-booking.md` (`v1+booking`); `Provider.booking` `'tools'`; hold-back gate `mentionsBooking`; tests with recorded stream shapes and stand-in model fixtures (decision 24); one live run only if the owner supplies a key
     - _Requirements: LB-12.7, LB-12.8, LB-12.6, LB-10.2_
