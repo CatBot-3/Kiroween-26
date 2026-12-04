@@ -32,7 +32,7 @@ Out of scope: photoreal textures, other TTY models, run-time physics.
 ### Requirement T3-4: Graceful fallback and cost
 
 1. WHEN WebGL is unavailable, THE page SHALL show a text description of each part and keep the simulated call usable.
-2. three.js SHALL load only when `/device` is opened.
+2. three.js SHALL load only when `/device` or the home page `/` is opened, and on the home page only after its hero text has rendered. Opening any other route SHALL NOT load it. (Amended 2026-12-04, see Amendments.)
 
 ### Requirement T3-5: Visual review
 
@@ -55,3 +55,7 @@ Out of scope: photoreal textures, other TTY models, run-time physics.
 ### 2026-12-04: T3-2.4 small screens
 
 The owner's kickoff for lane 3d asked for `/device` to be shippable on small screens, but no requirement said what that means. T3-2.4 records what is built and checked (device-375 in `tools/e2e/device-check.mjs`). It adds no feature: the tech steering already makes phones best-effort. The proposed decision row is in the lane's WORKLOG notes.
+
+### 2026-12-04: T3-4.2 three.js on the home page (site-flow)
+
+The site-flow redesign (brief 10, `.kiro/specs/site-flow/`, SF-3) puts the 3D TTY on the home page: one canvas carries the scroll story and becomes the simulator. T3-4.2 said three.js loads only on `/device`; it now also loads on `/`, after the hero text has rendered, so the hero is readable before the 3D chunk arrives. Every other route (`/decode`, `/live`, `/tty`, `/medium`, `/lab`) still never loads it. The check `device-lazy` starts from `/decode` instead of `/` and still checks those routes; site-flow's `home-lazy` checks that the hero heading is in the page before three.js loads. `scene.ts` gains an opt-in stage mode used only by the home page (site-flow design); `/device` constructs the scene as before, so T3-1 to T3-7 are unchanged there. Decision row: pending the owner.

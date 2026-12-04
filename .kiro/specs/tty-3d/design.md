@@ -17,7 +17,7 @@ apps/web/src/device/
   device.css       styles for the page and tour mode
 ```
 
-`DevicePage` is lazy-loaded by `App.tsx` like the other routes, so three.js lands in its own chunk (T3-4.2).
+`DevicePage` is lazy-loaded by `App.tsx` like the other routes, so three.js lands in its own chunk (T3-4.2). Since the 2026-12-04 amendment the home page loads the same chunk after its hero text has rendered, and uses `scene.ts` in an opt-in stage mode (site-flow design); `/device` constructs the scene as before.
 
 ## Coordinates and reference layout (T3-1)
 
@@ -86,5 +86,5 @@ All sounds are rendered once per sample rate into `AudioBuffer`s from pure funct
 - `layout.test.ts` and `model.test.ts`: T3-1.
 - `DevicePage.test.tsx` (jsdom, no WebGL): fallback text, labelled controls, simulated call button.
 - `steady.test.tsx`: a line state toggling 10 times a second gives at most 3 flashes in any second. `scene.test.ts`: `fitShot` keeps the width seen on narrow canvases; `interpolateShot` starts and ends on its shots and goes around the model.
-- Browser, `tools/e2e/device-check.mjs <base>`: device-interact (3D keys, rocker, typing, sounds), device-call (ring flasher, handset to the cups, six turns printed, signal light and cup rings, handset back), device-tour, device-tour-reduced-motion (the intro holds still, shots are cuts), device-reduced-motion (views jump, handset jumps, receive ring steady), device-375 (touch phone: no sideways scroll, whole TTY and telephone in view, labels off, a tapped key types), device-handset-keyboard, device-lazy (three.js absent on `/`, `/decode`, `/live`, `/tty`, `/lab`; present after the `/tty` link), device-nowebgl (Chrome with WebGL disabled: text guide, no canvas, the simulated call prints).
+- Browser, `tools/e2e/device-check.mjs <base>`: device-interact (3D keys, rocker, typing, sounds), device-call (ring flasher, handset to the cups, six turns printed, signal light and cup rings, handset back), device-tour, device-tour-reduced-motion (the intro holds still, shots are cuts), device-reduced-motion (views jump, handset jumps, receive ring steady), device-375 (touch phone: no sideways scroll, whole TTY and telephone in view, labels off, a tapped key types), device-handset-keyboard, device-lazy (three.js absent on `/decode`, `/live`, `/tty`, `/lab`, starting from `/decode` since the T3-4.2 amendment; present after the `/tty` link), device-nowebgl (Chrome with WebGL disabled: text guide, no canvas, the simulated call prints).
 - `tools/e2e/device-shots.mjs` screenshots for review; the existing smoke checks still pass.

@@ -1,0 +1,24 @@
+# Tasks: site-flow
+
+**Preconditions.** tty-3d tasks 1 to 6 and errands (llm-bridge 17.1 to 17.5) on `main` (tag `pre-redesign`); the owner has approved this spec.
+
+**Scope.** `apps/web/src/home/` (new); `apps/web/src/app/` (`App.tsx`, `styles.css`; the old `HomePage.tsx` is removed); `apps/web/index.html`; the opt-in stage mode in `apps/web/src/device/scene.ts`; `apps/web/public/home/`; `tools/e2e/` (`home-check.mjs` new; `smoke.mjs`, `device-check.mjs`, `device-shots.mjs`). No change to the logic listed in the requirements' introduction.
+
+**Every commit.** `pnpm typecheck`, `pnpm test`, `pnpm build` and the smoke checks the task touches are green; the site is whole after each task. No new task starts after 7:30 AM Eastern; from 8:30 only verification and fixes; report by 9:30.
+
+- [ ] 1. Skeleton: the new home with every section as HTML text (hero title, sentence, Sound on toggle, scroll hint; section 1 text; 1b with sources; the three cases with purpose and "Try it" links; TRY THIS PROJECT with both paths and the two buttons); fixed nav and footer on every page; old home content removed. `smoke.mjs` `home` waits for the new heading; `home-check.mjs` with home-sections and home-375
+  - _Requirements: SF-1, SF-7, SF-8.1, SF-9, SF-10.2_
+- [ ] 2. One canvas: stage mode in `scene.ts`; `Stage.tsx` lazy-loaded after the hero paints; `story.ts` poses hero, tty, cups, project and try with unit tests; reduced-motion cuts; stills without WebGL (`device-shots.mjs --home`); `device-lazy` amended; home-lazy, home-nowebgl and the pose part of home-reduced-motion
+  - _Requirements: SF-3, SF-2.1, SF-8.2, SF-10_
+- [ ] 3. Simulator in section 3: hit area with `attachPointer`, typing only with focus, line engine and simulated call as on `/device`, status lights, paper, live region; the sound rules with one `DeviceSounds`; fallback without WebGL; home-sim and home-sound
+  - _Requirements: SF-6, SF-2_
+- [ ] 4. Signal-flow diagram: `flow.ts` with unit and property tests, `tones.ts`, `FlowDiagram.tsx` (five nodes and lines, editable text, unsupported characters, play, highlights in every node, 3D keys and signal light in step); home-diagram
+  - _Requirements: SF-4, SF-2.5, SF-2.6_
+- [ ] 5. Section 1 choreography: telephone and handset arrive from the side (poses phone, leave), the handset goes into the cups, the word is typed once when it lands, in step with the diagram; sounds and tones only with Sound on; reduced motion shows the end state; home-sound covers scrolling with Sound on
+  - _Requirements: SF-3.4, SF-3.5, SF-2.4, SF-4.4_
+- [ ] 6. Windows for the 1-2-3 cases: `caseScripts.ts` from the real texts; loops only on screen and never with reduced motion; sticky steps on wide screens; list on narrow screens and with reduced motion; focus shows a hidden case; checks extended
+  - _Requirements: SF-5_
+- [ ] 7. Hero polish: letters partly in front of and partly behind the model, tilt tuned
+  - _Requirements: SF-1.4, SF-3.4_
+- [ ] 8. Full verification: frozen install, typecheck, test, build, bridge (mock) on 8787, preview on 4173 with `--strictPort`, every smoke check including device and medium-errand; screenshots of the home at five scroll points and of every page at 375 px and 1280 px for the owner; WORKLOG row
+  - _Requirements: SF-8, SF-10_
