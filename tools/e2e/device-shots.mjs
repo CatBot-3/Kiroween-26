@@ -3,6 +3,8 @@
 //   node tools/e2e/device-shots.mjs [baseUrl] [outDir] --tour-video
 // --isolate hides the telephone, handset and cord to see the TTY body alone.
 // --cups puts the handset in the cups; default is on the phone.
+// --home writes the home page's stills for browsers without WebGL (site-flow SF-3.6) to
+// apps/web/public/home/ (or outDir).
 // --tour-video records /device?tour (T3-7) as a silent 1920x1080 WebM, tour.webm. Sound is not
 // recorded: capture the screen for that. Playwright needs its ffmpeg (PLAYWRIGHT_BROWSERS_PATH).
 // Uses the locally installed Chrome or Edge through playwright-core (CHROME_PATH overrides).
@@ -60,6 +62,31 @@ if (flags.has('--tour-video')) {
   const file = join(outDir, 'tour.webm');
   renameSync(await video.path(), file);
   console.log(file);
+  await browser.close();
+  process.exit(0);
+}
+if (flags.has('--home')) {
+  // site-flow SF-3.6: stills of the home page's poses for browsers without WebGL, written as WebP
+  // with transparency to apps/web/public/home/ (or outDir if given). The page draws one pose
+  // filling the window (/?shot=<pose>); the canvas is read right after a render.
+  const dir = args.filter((x) => !x.startsWith('--'))[1] ?? 'apps/web/public/home';
+  mkdirSync(dir, { recursive: true });
+  const { writeFileSync } = await import('node:fs');
+  for (const pose of ['hero', 'cups', 'project', 'try']) {
+    const p = await browser.newPage({ viewport: { width: 1200, height: 800 }, deviceScaleFactor: 1 });
+    await p.goto(`${base}/?shot=${pose}&debug`, { waitUntil: 'load' });
+    await p.waitForFunction(() => !!window.__homeStage, null, { timeout: 20000 });
+    await p.waitForTimeout(1200);
+    const url = await p.evaluate(() => {
+      const s = window.__homeStage;
+      s.renderNow();
+      return s.renderer.domElement.toDataURL('image/webp', 0.86);
+    });
+    const file = join(dir, `${pose}.webp`);
+    writeFileSync(file, Buffer.from(url.split(',')[1], 'base64'));
+    console.log(file);
+    await p.close();
+  }
   await browser.close();
   process.exit(0);
 }

@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { buildModel, type PartId, type TtyModel } from './model.ts';
-import { KEY, KEY_BOTTOM, POSES, keyForChar, transferPose, type HandsetPose } from './layout.ts';
+import { KEY, KEY_BOTTOM, PHONE, POSES, keyForChar, transferPose, type HandsetPose } from './layout.ts';
 import type { PaperLine } from './paper.ts';
 import type { DeviceSounds } from './sfx.ts';
 
@@ -96,6 +96,26 @@ export interface Visual {
 
 export type Pick = { kind: 'key'; id: string } | { kind: 'rocker' } | { kind: 'handset' } | { kind: 'part'; id: PartId };
 
+/**
+ * Stage mode (site-flow, home page): the camera is placed by the page, not by OrbitControls.
+ * `shiftX` and `shiftY` say where the target is drawn, as a fraction of the canvas from its centre
+ * (`camera.setViewOffset`), so the model moves across the screen without changing its perspective.
+ */
+export interface StageView {
+  pos: [number, number, number];
+  target: [number, number, number];
+  roll: number;
+  shiftX: number;
+  shiftY: number;
+  /** 0: the telephone on the desk at its tty-3d place; 1: slid off stage to the left. */
+  phone: number;
+  /** Handset progress from the phone (0) to the cups (1), along the tty-3d transfer path. */
+  handset: number;
+}
+
+/** How far the telephone slides off stage (mm, along the desk). */
+export const PHONE_TRAVEL = 1100;
+
 interface KeyAnim {
   t0: number;
   hold: number;
@@ -140,16 +160,23 @@ export class TtyScene {
   private readonly raycaster = new THREE.Raycaster();
   private down: { x: number; y: number; t: number } | null = null;
   private readonly pmrem: THREE.PMREMGenerator;
+  /** Stage mode: transparent canvas, no controls, no pointer listeners on the canvas. */
+  readonly stage: boolean;
+  private stageView: StageView | null = null;
+  private phoneDx = 0;
+  private cursorEl: HTMLElement | null = null;
 
-  constructor(host: HTMLElement, opts: { reducedMotion: boolean; sounds?: DeviceSounds | null; onPick?(p: Pick): void; onFrame?(): void; preserveDrawingBuffer?: boolean }) {
+  constructor(host: HTMLElement, opts: { reducedMotion: boolean; sounds?: DeviceSounds | null; onPick?(p: Pick): void; onFrame?(): void; preserveDrawingBuffer?: boolean; stage?: boolean }) {
     this.host = host;
+    this.stage = opts.stage ?? false;
     this.sounds = opts.sounds ?? null;
     this.onPick = opts.onPick;
     this.onFrame = opts.onFrame;
     this.reducedMotion = opts.reducedMotion;
 
-    const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: opts.preserveDrawingBuffer ?? false });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: this.stage, preserveDrawingBuffer: opts.preserveDrawingBuffer ?? false });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.stage ? 1.5 : 2));
+    if (this.stage) renderer.setClearColor(0x000000, 0);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.05;
     renderer.shadowMap.enabled = true;
@@ -158,7 +185,9 @@ export class TtyScene {
     renderer.domElement.style.display = 'block';
     renderer.domElement.style.width = '100%';
     renderer.domElement.style.height = '100%';
-    renderer.domElement.style.touchAction = 'none';
+    // A stage never takes pointer, wheel or touch input: the page scrolls through it (site-flow SF-3.3).
+    renderer.domElement.style.touchAction = this.stage ? 'auto' : 'none';
+    if (this.stage) renderer.domElement.style.pointerEvents = 'none';
     host.appendChild(renderer.domElement);
     this.renderer = renderer;
 
@@ -173,7 +202,20 @@ export class TtyScene {
     this.model.setAnisotropy(Math.min(8, renderer.capabilities.getMaxAnisotropy()));
     this.scene.add(this.model.root);
 
-    this.scene.background = new THREE.Color('#0c120e');
+    this.scene.background = this.stage ? null : new THREE.Color('#0c120e');
+    if (this.stage) {
+      // No desk on a stage: a shadow-only plane keeps the contact shadows. The power and line
+      // cords run off the desk to a wall, so they are left out.
+      this.model.desk.visible = false;
+      this.model.parts.acCord.visible = false;
+      this.model.parts.lineCord.visible = false;
+      const catcher = new THREE.Mesh(new THREE.PlaneGeometry(2600, 1800), new THREE.ShadowMaterial({ opacity: 0.42 }));
+      catcher.rotation.x = -Math.PI / 2;
+      catcher.position.set(-150, 0.05, 0);
+      catcher.receiveShadow = true;
+      catcher.name = 'shadow-catcher';
+      this.scene.add(catcher);
+    }
     this.pmrem = new THREE.PMREMGenerator(renderer);
     const env = this.pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
     this.scene.environment = env;
@@ -205,6 +247,7 @@ export class TtyScene {
 
     this.camera = new THREE.PerspectiveCamera(30, 1, 10, 9000);
     this.controls = new OrbitControls(this.camera, renderer.domElement);
+    this.controls.enabled = !this.stage;
     this.controls.enableDamping = !this.reducedMotion;
     this.controls.dampingFactor = 0.08;
     this.controls.minDistance = 140;
@@ -216,9 +259,11 @@ export class TtyScene {
     this.resize();
     this.applyShot(fitShot(VIEWS.hero, this.camera.aspect));
 
-    renderer.domElement.addEventListener('pointerdown', this.onPointerDown);
-    renderer.domElement.addEventListener('pointerup', this.onPointerUp);
-    renderer.domElement.addEventListener('pointermove', this.onPointerMove);
+    if (!this.stage) {
+      renderer.domElement.addEventListener('pointerdown', this.onPointerDown);
+      renderer.domElement.addEventListener('pointerup', this.onPointerUp);
+      renderer.domElement.addEventListener('pointermove', this.onPointerMove);
+    }
     this.ro = new ResizeObserver(() => this.resize());
     this.ro.observe(host);
     this.resize();
@@ -388,9 +433,69 @@ export class TtyScene {
     const pose = t >= 1 ? POSES.cups : t <= 0 ? POSES.phone : transferPose(t);
     this.model.setHandsetPose(pose);
     this.model.setPlungersUp(t > 0);
+    // On a stage the telephone can slide along the desk: the handset and cord move with it.
+    if (this.phoneDx) this.model.handset.position.x += this.phoneDx;
+    this.model.parts.cord.position.x = this.phoneDx;
     // The handset's label rides with it.
-    this.model.anchors.handset.set(pose.x, pose.y + 56, pose.z);
+    this.model.anchors.handset.set(pose.x + this.phoneDx, pose.y + 56, pose.z);
     this.dirty = true;
+  }
+
+  // ---------- stage mode (site-flow) ----------
+
+  /** Place the camera, the telephone and the handset for one frame of the home page's story. */
+  setStage(v: StageView): void {
+    this.stageView = v;
+    const dx = -PHONE_TRAVEL * Math.min(1, Math.max(0, v.phone));
+    const away = v.phone >= 0.999;
+    const m = this.model;
+    m.phone.visible = m.handset.visible = m.parts.cord.visible = !away;
+    const moved = dx !== this.phoneDx;
+    if (moved) {
+      this.phoneDx = dx;
+      m.phone.position.x = PHONE.x + dx;
+    }
+    const t = Math.min(1, Math.max(0, v.handset));
+    if (!this.handsetMove && (moved || Math.abs(t - this.handsetT) > 1e-4)) this.setHandsetT(t);
+    this.applyStageCamera();
+  }
+
+  private applyStageCamera(): void {
+    const v = this.stageView;
+    if (!v) return;
+    const c = this.camera;
+    c.up.set(0, 1, 0);
+    c.position.set(...v.pos);
+    c.lookAt(v.target[0], v.target[1], v.target[2]);
+    if (v.roll) c.rotateZ(v.roll);
+    this.controls.target.set(...v.target);
+    const w = Math.max(1, this.host.clientWidth);
+    const h = Math.max(1, this.host.clientHeight);
+    c.setViewOffset(w, h, -v.shiftX * w, -v.shiftY * h, w, h);
+    this.dirty = true;
+  }
+
+  /**
+   * Let an HTML element pick 3D parts with the pointer (the home page's simulator). Taps and
+   * clicks pick as on the canvas; a drag over 5 px is never a click. Returns a detach function.
+   */
+  attachPointer(el: HTMLElement): () => void {
+    const cancel = () => {
+      this.down = null;
+    };
+    this.cursorEl = el;
+    el.addEventListener('pointerdown', this.onPointerDown);
+    el.addEventListener('pointerup', this.onPointerUp);
+    el.addEventListener('pointermove', this.onPointerMove);
+    el.addEventListener('pointercancel', cancel);
+    return () => {
+      el.removeEventListener('pointerdown', this.onPointerDown);
+      el.removeEventListener('pointerup', this.onPointerUp);
+      el.removeEventListener('pointermove', this.onPointerMove);
+      el.removeEventListener('pointercancel', cancel);
+      if (this.cursorEl === el) this.cursorEl = null;
+      el.style.cursor = '';
+    };
   }
 
   // ---------- picking ----------
@@ -429,7 +534,7 @@ export class TtyScene {
       this.hoverPending = false;
       const p = this.pickAt(e.clientX, e.clientY);
       const active = p && (p.kind === 'key' || p.kind === 'rocker' || p.kind === 'handset');
-      this.renderer.domElement.style.cursor = active ? 'pointer' : 'grab';
+      (this.cursorEl ?? this.renderer.domElement).style.cursor = active ? 'pointer' : this.stage ? '' : 'grab';
     });
   };
 
@@ -448,6 +553,7 @@ export class TtyScene {
     this.renderer.setSize(w, h, false);
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
+    this.applyStageCamera();
     this.dirty = true;
   }
 
@@ -472,7 +578,7 @@ export class TtyScene {
       this.orbit(0.0016, 0);
       animating = true;
     }
-    if (this.controls.update()) animating = true;
+    if (!this.stage && this.controls.update()) animating = true;
 
     if (this.handsetMove) {
       const m = this.handsetMove;
@@ -561,7 +667,7 @@ export class TtyScene {
 
     // Look from below: hide the desk so the underside can be inspected.
     const under = this.camera.position.y < 0;
-    if (this.model.desk.visible === under) {
+    if (!this.stage && this.model.desk.visible === under) {
       this.model.desk.visible = !under;
       this.dirty = true;
     }

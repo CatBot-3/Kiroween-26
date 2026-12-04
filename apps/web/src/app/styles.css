@@ -104,6 +104,11 @@ html { scroll-padding-top: 4.5rem; }
 .site-header .size-picker { padding: 0 0.5rem; }
 .menu-button { display: none !important; }
 .sound-icon { flex-shrink: 0; }
+.sound-toggle { white-space: nowrap; }
+/* On a phone the nav's copy of the toggle shows only its icon; its name stays "Sound on". */
+@media (max-width: 599px) {
+  .nav-sound .sound-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+}
 @media (max-width: 979px) {
   .menu-button { display: inline-flex !important; }
   .site-menu {

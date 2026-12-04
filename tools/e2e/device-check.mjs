@@ -242,10 +242,13 @@ await check('device-handset-keyboard', async () => {
 
 await check('device-lazy', async () => {
   // three.js sets window.__THREE__ when it loads. /medium is left out: it calls the bridge.
+  // Since the T3-4.2 amendment (decision 26) the home page loads three.js after its hero, so the
+  // walk starts from /decode; site-flow's home-lazy checks the home page.
   const p = await newPage();
-  await p.goto(`${base}/`, { waitUntil: 'load' });
+  await p.goto(`${base}/decode`, { waitUntil: 'load' });
+  if (await p.evaluate(() => '__THREE__' in window)) throw new Error('three.js loaded on /decode');
   const nav = p.getByRole('navigation', { name: 'Main' });
-  const visited = ['/'];
+  const visited = ['/decode'];
   for (const name of ['Decode', 'Live', 'TTY', 'Lab']) {
     await nav.getByRole('link', { name, exact: true }).click();
     await p.waitForTimeout(800);

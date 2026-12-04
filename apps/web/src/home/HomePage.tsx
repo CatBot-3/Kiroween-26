@@ -1,8 +1,26 @@
 // Route /: the scroll story (site-flow SF-1). Every word is HTML in reading order; the 3D stage
 // (loaded later, after the hero has painted) only decorates it and becomes the simulator.
+import { useEffect, useMemo, useState, type ComponentType } from 'react';
 import { Link } from '../app/router.tsx';
-import { SoundToggle } from './sound.tsx';
+import { DeviceSounds } from '../device/sfx.ts';
+import type { TtyScene } from '../device/scene.ts';
+import { SoundToggle, useHomeSound } from './sound.tsx';
+import { hasWebGL, usePrefersReducedMotion } from './env.ts';
+import { POSES, type PoseName } from './story.ts';
+import type { StageProps } from './Stage.tsx';
 import './home.css';
+
+/** Box the 3D TTY is drawn in; without WebGL it holds a still of the pose (SF-3.6). */
+function Slot({ name, still, anchor, markers }: { name: string; still: PoseName | null; anchor?: string; markers?: string[] }) {
+  return (
+    <div className="slot" data-slot={name} data-anchor={anchor} aria-hidden="true">
+      {markers?.map((m, i) => (
+        <span key={m} className="slot-marker" data-anchor-narrow={m} style={{ top: `${((i + 1) / (markers.length + 1)) * 100}%` }} />
+      ))}
+      {still && <img className="slot-still" src={`/home/${still}.webp`} alt="" loading="lazy" decoding="async" />}
+    </div>
+  );
+}
 
 const SOURCES = {
   gallaudet: 'https://tap.gallaudet.edu/Presentations/Disability%20Access%20Issues_files/textonly/slide8.html',
@@ -46,12 +64,15 @@ export const USE_CASES: UseCase[] = [
   },
 ];
 
-function Hero() {
+function Hero({ still }: { still: boolean }) {
   return (
     <section className="home-hero" aria-labelledby="home-title">
-      <h1 id="home-title" className="hero-title">
-        GhostLine
-      </h1>
+      <div className="hero-stage">
+        <h1 id="home-title" className="hero-title">
+          GhostLine
+        </h1>
+        <Slot name="hero" anchor="hero" still={still ? 'hero' : null} />
+      </div>
       <p className="hero-lede">
         GhostLine lets you answer a TTY text-telephone call in your web browser: it reads the caller&apos;s typing aloud and
         sends your spoken reply back as TTY tones, with nothing to install.
@@ -85,9 +106,9 @@ function WhatIsATty() {
       </div>
       <ol className="flow-steps" aria-label="From a key press to the phone line">
         <li>You type HELLO GA.</li>
-        <li>Each character becomes a 5-bit Baudot code, with a shift code before letters or figures.</li>
+        <li data-anchor="phone">Each character becomes a 5-bit Baudot code, with a shift code before letters or figures.</li>
         <li>Each code is sent as tones: 1400 Hz for mark, 1800 Hz for space, 45.45 baud, about 6 characters a second.</li>
-        <li>The TTY&apos;s speaker plays the tones into the handset sitting in its cups.</li>
+        <li data-anchor="cups">The TTY&apos;s speaker plays the tones into the handset sitting in its cups.</li>
         <li>The sound travels down the phone line to the other end.</li>
       </ol>
     </section>
@@ -98,7 +119,9 @@ function WhyItMatters() {
   return (
     <section className="home-section home-why" aria-labelledby="why-title">
       <div className="home-copy">
-        <h2 id="why-title">Why it still matters</h2>
+        <h2 id="why-title" data-anchor="leave">
+          Why it still matters
+        </h2>
         <p>
           The people still on a TTY in 2026 are mostly the ones the internet did not reach: there is no other service where
           they live, it costs too much, or a simple device is what works for them (<a href={SOURCES.gallaudet}>Gallaudet TAP</a>).
@@ -143,12 +166,13 @@ function WhatThisIs() {
   );
 }
 
-function TryIt() {
+function TryIt({ still }: { still: boolean }) {
   return (
     <section id="try" className="home-section home-try" aria-labelledby="try-title">
       <h2 id="try-title" className="try-title">
         Try this project
       </h2>
+      <Slot name="try" anchor="try" still={still ? 'try' : null} />
       <div className="try-paths">
         <div className="try-path try-sim">
           <h3>No TTY? Try the web simulator</h3>
@@ -174,14 +198,81 @@ function TryIt() {
   );
 }
 
+const isPose = (x: string | null): x is PoseName => !!x && x in POSES;
+
 export function HomePage() {
+  const params = useMemo(() => new URLSearchParams(window.location.search), []);
+  const shotParam = params.get('shot');
+  const shot = isPose(shotParam) ? shotParam : null;
+  const debug = params.has('debug');
+  const [gl] = useState(hasWebGL);
+  const reducedMotion = usePrefersReducedMotion();
+  // One player for every device sound on the page; it makes no audio context until it plays (SF-2.1).
+  const sounds = useMemo(() => {
+    const s = new DeviceSounds();
+    s.enabled = false;
+    return s;
+  }, []);
+  const soundOn = useHomeSound();
+  const [StageView, setStageView] = useState<ComponentType<StageProps> | null>(null);
+  const [, setScene] = useState<TtyScene | null>(null);
+
+  useEffect(() => {
+    sounds.enabled = soundOn;
+  }, [sounds, soundOn]);
+  useEffect(() => () => sounds.close(), [sounds]);
+
+  // The 3D stage loads after the hero has painted (SF-3.2, tty-3d T3-4.2 as amended).
+  useEffect(() => {
+    if (!gl) return;
+    let cancelled = false;
+    let id = requestAnimationFrame(() => {
+      id = requestAnimationFrame(() => {
+        void import('./Stage.tsx').then((m) => {
+          if (!cancelled) setStageView(() => m.default);
+        });
+      });
+    });
+    return () => {
+      cancelled = true;
+      cancelAnimationFrame(id);
+    };
+  }, [gl]);
+
+  useEffect(() => {
+    if (!shot) return;
+    const html = document.documentElement;
+    html.dataset.shot = shot;
+    return () => {
+      delete html.dataset.shot;
+    };
+  }, [shot]);
+
   return (
-    <div className="home">
-      <Hero />
-      <WhatIsATty />
-      <WhyItMatters />
-      <WhatThisIs />
-      <TryIt />
+    <div className="home" data-gl={gl ? '3d' : 'still'}>
+      {StageView && <StageView sounds={sounds} reducedMotion={reducedMotion} shot={shot} debug={debug} onReady={setScene} />}
+      <Hero still={!gl} />
+      <div className="story-pair story-left">
+        {/* Reached when the pair's top meets the nav bar, the moment its slot sticks. */}
+        <span className="pair-marker" data-anchor="tty" aria-hidden="true" />
+        <div className="slot-col">
+          <Slot name="tty" still={gl ? null : 'cups'} markers={['tty', 'phone', 'cups']} />
+        </div>
+        <div className="story-text">
+          <WhatIsATty />
+          <WhyItMatters />
+        </div>
+      </div>
+      <div className="story-pair story-right">
+        <span className="pair-marker" data-anchor="project" aria-hidden="true" />
+        <div className="story-text">
+          <WhatThisIs />
+        </div>
+        <div className="slot-col">
+          <Slot name="project" still={gl ? null : 'project'} markers={['project']} />
+        </div>
+      </div>
+      <TryIt still={!gl} />
     </div>
   );
 }

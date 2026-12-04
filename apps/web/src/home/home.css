@@ -48,7 +48,7 @@
   text-shadow: 0 0 18px rgba(157, 255, 176, 0.35);
 }
 [data-theme='contrast'] .hero-title { text-shadow: none; }
-.hero-lede { position: relative; z-index: 2; font-size: 1.15rem; max-width: 36rem; margin: 2rem auto 1.25rem; }
+.hero-lede { position: relative; z-index: 2; font-size: 1.15rem; max-width: 36rem; margin: 0 auto 1.25rem; }
 .hero-actions { position: relative; z-index: 2; display: flex; flex-wrap: wrap; gap: 0.75rem 1.5rem; align-items: center; justify-content: center; }
 .scroll-hint { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 44px; text-underline-offset: 0.2em; }
 .scroll-hint svg { animation: hint-bob 2.4s ease-in-out infinite; }
@@ -79,10 +79,47 @@
 .try-path { background: var(--panel); border: 2px solid var(--line); border-radius: 10px; padding: 1rem 1.1rem; }
 .try-buttons { margin-top: 0.75rem; }
 
+/* The one 3D stage (SF-3): fixed behind the content, never takes input. */
+.stage { position: fixed; inset: 0; z-index: 1; pointer-events: none; }
+.stage canvas { display: block; }
+/* Slots are the boxes the TTY is drawn in. Empty for the canvas; a still without WebGL. */
+.slot { position: relative; pointer-events: none; }
+.slot-marker { position: absolute; left: 0; width: 1px; height: 1px; }
+.slot-still { display: block; width: 100%; height: 100%; object-fit: contain; }
+/* The hero: the title, the TTY over its lower half, then the sentence below the TTY. */
+.hero-stage { position: relative; width: 100%; display: grid; justify-items: center; padding-bottom: clamp(9rem, 30vh, 20rem); }
+.home-hero .slot { position: absolute; z-index: 1; left: 50%; transform: translateX(-50%); top: 22%; bottom: -2%; width: min(80vw, 980px); }
+.pair-marker { position: absolute; left: 0; top: calc(50vh - 3.4rem); width: 1px; height: 1px; }
+.story-pair { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.story-pair .slot-col { grid-row: 1; }
+.story-pair .slot { position: sticky; top: 3.4rem; height: calc(100vh - 3.4rem); }
+.story-left .slot-col { grid-column: 1; }
+.story-left .story-text { grid-column: 2; }
+.story-right .slot-col { grid-column: 2; }
+.story-right .story-text { grid-column: 1; }
+.story-text .home-section { justify-items: start; padding-left: 1.5rem; padding-right: 2rem; }
+.home-tty .flow-steps li { margin-bottom: 14vh; }
+.home-try .slot { width: min(94vw, 860px); height: min(60vh, 560px); }
+[data-gl='still'] .home-try .slot { height: auto; aspect-ratio: 16 / 10; }
+
+@media (max-width: 759px) {
+  .story-pair { display: flex; flex-direction: column; }
+  .story-pair .slot-col { order: -1; }
+  .story-pair .slot { position: relative; top: 0; height: 58vh; }
+  .story-text .home-section { justify-items: center; padding-left: 1rem; padding-right: 1rem; }
+  .home-tty .flow-steps li { margin-bottom: 0.4rem; }
+  .home-hero .slot { width: 100vw; top: 30%; }
+  .hero-stage { padding-bottom: clamp(8rem, 26vh, 14rem); }
+}
 @media (max-width: 600px) {
   .home-section { padding: 3.5rem 1rem; min-height: auto; }
   .hero-lede { font-size: 1.05rem; }
 }
+
+/* Stills for browsers without WebGL: device-shots.mjs --home opens /?shot=<pose>. */
+html[data-shot], html[data-shot] body, html[data-shot] .home { background: transparent !important; }
+html[data-shot] .site-header, html[data-shot] .site-footer, html[data-shot] .skip-link { display: none; }
+html[data-shot] .home > :not(.stage) { visibility: hidden; }
 @media (prefers-reduced-motion: reduce) {
   .scroll-hint svg { animation: none; }
 }

@@ -120,6 +120,111 @@ await check('home-375', async () => {
   return `no sideways scroll on / at 6 scroll points or on ${pages.join(', ')}; paragraphs >= 18 px; menu opens the nav`;
 });
 
+/** Scroll so that an anchor's centre sits at the middle of the window; returns the stage's pose. */
+const scrollToAnchor = async (p, name) => {
+  await p.evaluate((name) => {
+    const el = document.querySelector(`[data-anchor="${name}"]`);
+    const r = el.getBoundingClientRect();
+    window.scrollTo(0, Math.round(scrollY + r.top + r.height / 2 - innerHeight / 2 + 2));
+  }, name);
+  await p.waitForTimeout(350);
+  return p.evaluate(() => ({ pose: document.querySelector('.stage')?.dataset.pose, progress: Number(document.querySelector('.stage')?.dataset.progress) }));
+};
+
+await check('home-lazy', async () => {
+  // SF-3.2 and tty-3d T3-4.2 as amended: three.js loads on / only after the hero heading is in the page.
+  const p = await newPage();
+  await p.addInitScript(() => {
+    let v;
+    Object.defineProperty(window, '__THREE__', {
+      configurable: true,
+      get: () => v,
+      set: (x) => {
+        v = x;
+        window.__threeSeen = { h1: !!document.querySelector('h1#home-title'), lede: !!document.querySelector('.hero-lede'), at: performance.now() };
+      },
+    });
+  });
+  await p.goto(`${base}/`, { waitUntil: 'load' });
+  await p.waitForSelector('.stage canvas', { timeout: 20000 });
+  const seen = await p.evaluate(() => window.__threeSeen);
+  await p.close();
+  if (!seen) throw new Error('three.js never reported loading on /');
+  if (!seen.h1 || !seen.lede) throw new Error('three.js loaded before the hero text was in the page');
+  return `hero heading and sentence in the page before three.js (loaded at ${Math.round(seen.at)} ms); one canvas`;
+});
+
+await check('home-poses', async () => {
+  const p = await newPage();
+  await p.goto(`${base}/`, { waitUntil: 'load' });
+  await p.waitForSelector('.stage canvas', { timeout: 20000 });
+  if ((await p.locator('canvas').count()) !== 1) throw new Error('more than one canvas on the home page');
+  const seen = [];
+  for (const a of ['hero', 'tty', 'phone', 'cups', 'leave', 'project', 'try']) {
+    const r = await scrollToAnchor(p, a);
+    seen.push(`${a}:${r.pose}`);
+    if (r.pose !== a) throw new Error(`at anchor ${a} the stage shows ${r.pose}`);
+  }
+  // Between two anchors the pose is interpolated with scroll (not cut).
+  const mid = await p.evaluate(() => {
+    const a = document.querySelector('[data-anchor="leave"]').getBoundingClientRect();
+    const b = document.querySelector('[data-anchor="project"]').getBoundingClientRect();
+    window.scrollTo(0, Math.round(scrollY + (a.top + b.top) / 2 - innerHeight / 2));
+    return new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r(Number(document.querySelector('.stage').dataset.progress)))));
+  });
+  if (!(mid % 1 > 0.05 && mid % 1 < 0.95)) throw new Error(`no interpolation between leave and project (progress ${mid})`);
+  // The canvas never takes input (SF-3.3).
+  const pe = await p.evaluate(() => getComputedStyle(document.querySelector('.stage canvas')).pointerEvents);
+  if (pe !== 'none') throw new Error(`canvas pointer-events ${pe}`);
+  await p.close();
+  return `${seen.join(' ')}; interpolated between anchors (${mid.toFixed(2)}); canvas ignores input`;
+});
+
+await check('home-reduced-motion', async () => {
+  // SF-3.5: each section shows its end state; changes are cuts.
+  const p = await newPage({ viewport: { width: 1280, height: 800 }, reducedMotion: 'reduce' });
+  await p.goto(`${base}/`, { waitUntil: 'load' });
+  await p.waitForSelector('.stage canvas', { timeout: 20000 });
+  const want = { hero: 'hero', tty: 'cups', phone: 'cups', cups: 'cups', leave: 'leave', project: 'project', try: 'try' };
+  const seen = [];
+  for (const [a, end] of Object.entries(want)) {
+    const r = await scrollToAnchor(p, a);
+    seen.push(`${a}:${r.pose}`);
+    if (r.pose !== end) throw new Error(`with reduced motion, at ${a} the stage shows ${r.pose}, not the end state ${end}`);
+    if (r.progress % 1 !== 0) throw new Error(`with reduced motion the pose is interpolated (${r.progress}) at ${a}`);
+  }
+  await p.close();
+  return seen.join(' ');
+});
+
+await check('home-nowebgl', async () => {
+  // SF-3.6: without WebGL the same text, a still for each pose, no canvas, no three.js.
+  const b = await chromium.launch({ executablePath: CHROME, headless: true, args: ['--autoplay-policy=no-user-gesture-required', '--disable-3d-apis', '--disable-webgl'] });
+  try {
+    const p = await b.newPage({ viewport: { width: 1280, height: 800 } });
+    p.on('pageerror', (e) => errors.push(String(e)));
+    await p.goto(`${base}/`, { waitUntil: 'load' });
+    await p.getByRole('heading', { level: 1, name: 'GhostLine' }).waitFor({ timeout: 5000 });
+    await p.waitForTimeout(1500);
+    if (await p.locator('canvas').count()) throw new Error('a canvas was created without WebGL');
+    if (await p.evaluate(() => '__THREE__' in window)) throw new Error('three.js loaded without WebGL');
+    const stills = await p.locator('img.slot-still').evaluateAll((els) => els.map((e) => e.getAttribute('src')));
+    for (const s of ['/home/hero.webp', '/home/cups.webp', '/home/project.webp', '/home/try.webp']) if (!stills.includes(s)) throw new Error(`no still ${s}`);
+    for (const s of stills) {
+      const ok = await p.evaluate(async (src) => {
+        const r = await fetch(src);
+        return r.ok && (r.headers.get('content-type') ?? '').includes('image');
+      }, s);
+      if (!ok) throw new Error(`still ${s} does not load`);
+    }
+    const h2 = await p.locator('main h2').count();
+    if (h2 < 4) throw new Error('section text missing without WebGL');
+    return `no canvas, no three.js; ${stills.length} stills load; text intact`;
+  } finally {
+    await b.close();
+  }
+});
+
 await browser.close();
 for (const r of results) console.log(`${r.ok ? 'PASS' : 'FAIL'} ${r.name} (${r.ms} ms)${r.note ? ': ' + r.note : ''}`);
 if (errors.length) console.log('page errors:\n  ' + errors.join('\n  '));

@@ -57,7 +57,7 @@ export function SoundToggle({ className }: { className?: string }) {
           <path d="M16 9l5 6M21 9l-5 6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
         )}
       </svg>
-      Sound on
+      <span className="sound-label">Sound on</span>
     </button>
   );
 }
