@@ -1,5 +1,4 @@
-import { SEND_MESSAGE_TOOL } from '../errandTool.ts';
-import { argsToAction } from './openaiCompat.ts';
+import { toolItem } from './openaiCompat.ts';
 import type { Provider, ProviderItem, ProviderRequest } from './types.ts';
 import { ProviderError, errorDetail, readSse } from './sse.ts';
 
@@ -23,6 +22,8 @@ export class AnthropicProvider implements Provider {
   readonly name = 'anthropic';
   /** Errands through native tool use (LB-11.6, option B). */
   readonly errands = 'tools' as const;
+  /** Bookings through native tool use (LB-12.8, task 18.5). */
+  readonly booking = 'tools' as const;
   readonly model: string;
   private readonly o: AnthropicOptions;
 
@@ -80,7 +81,8 @@ export class AnthropicProvider implements Provider {
       if (event === 'content_block_stop') {
         const t = tools_.get(i);
         tools_.delete(i);
-        if (t?.name === SEND_MESSAGE_TOOL) yield { action: argsToAction(t.json) };
+        const item = t ? toolItem(t.name, t.json) : null;
+        if (item) yield item;
         continue;
       }
       if (j.delta?.type === 'text_delta' && j.delta.text) yield j.delta.text;

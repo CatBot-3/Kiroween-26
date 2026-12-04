@@ -8,6 +8,7 @@ import {
   checkProposal,
   checkSafety,
   hybridRepair,
+  mentionsBooking,
   mentionsContact,
   NOT_SET_UP,
   readBack,
@@ -15,8 +16,9 @@ import {
   type MediumEvent,
   type MediumRequest,
 } from '@ghostline/medium';
+import { bookAppointmentTool } from './bookingTool.ts';
 import { sendMessageTool } from './errandTool.ts';
-import { ERRANDS_PROMPT_VERSION, PROMPT_VERSION, buildPrompt } from './prompts.ts';
+import { BOOKING_PROMPT_VERSION, ERRANDS_PROMPT_VERSION, PROMPT_VERSION, buildPrompt } from './prompts.ts';
 import type { BookingAction, Provider, ProviderAction } from './providers/types.ts';
 
 /**
@@ -168,7 +170,13 @@ async function turn(req: MediumRequest, deps: PipelineDeps, emit: (e: MediumEven
   let hold = contacts.length > 0 && mentionsContact(contacts, raw, baseline);
   // Tool-calling providers get the errands prompt and the send_message tool (design "Chosen at review").
   const errandTools = contacts.length > 0 && deps.provider.errands === 'tools';
-  const pv = errandTools ? ERRANDS_PROMPT_VERSION : PROMPT_VERSION;
+  // Tool-calling providers with a calendar get the booking prompt and, with open slots, book_appointment (task 18.5).
+  const bookingTools = !!calendar && deps.provider.booking === 'tools';
+  const pv = errandTools ? ERRANDS_PROMPT_VERSION : bookingTools ? BOOKING_PROMPT_VERSION : PROMPT_VERSION;
+  // Hold-back gate for booking (reading (g)): once booking has come up in the call, a model may
+  // write text before its tool call, so the reply waits for the end of the stream.
+  const callerTurns = req.history.filter((h) => h.who === 'tty').map((h) => h.text);
+  if (bookingTools && mentionsBooking(raw, baseline, ...callerTurns)) hold = true;
   const held: string[] = [];
   let tokenSent = false;
   let phase = 'head' as 'head' | 'reply' | 'stopped';
@@ -184,6 +192,7 @@ async function turn(req: MediumRequest, deps: PipelineDeps, emit: (e: MediumEven
     const providerText = hybrid ? (hybrid.accepted > 0 ? hybrid.text : '') : modelText;
     const t = providerText || baseline;
     if (contacts.length && !hold) hold = mentionsContact(contacts, t);
+    if (bookingTools && !hold) hold = mentionsBooking(t);
     emit({ event: 'repaired', data: { text: t, source: providerText ? 'provider' : 'baseline' } });
     if (req.task !== 'rewrite') {
       // The model's own text is checked as well, so the hybrid cannot hide what the model saw.
@@ -272,9 +281,9 @@ async function turn(req: MediumRequest, deps: PipelineDeps, emit: (e: MediumEven
   };
 
   try {
-    const { system, user } = buildPrompt(req, { errands: errandTools });
+    const { system, user } = buildPrompt(req, { errands: errandTools, booking: bookingTools });
     m.call();
-    const tools = errandTools ? [sendMessageTool(contacts)] : undefined;
+    const tools = errandTools ? [sendMessageTool(contacts)] : bookingTools && calendar!.open.length ? [bookAppointmentTool(calendar!.open)] : undefined;
     for await (const delta of deps.provider.stream({ system, user, request: req, maxTokens: deps.maxTokens, signal: ac.signal, tools })) {
       m.delta();
       if (phase === 'stopped') break;
