@@ -34,13 +34,26 @@ const SOURCES = {
 
 export { USE_CASES } from './caseScripts.ts';
 
+const TITLE = 'GhostLine';
+/** Letters drawn in front of the 3D TTY; the others sit behind it (SF-1.4, task 7). */
+const FRONT = new Set([3, 5]);
+
 function Hero({ still }: { still: boolean }) {
   return (
     <section className="home-hero" aria-labelledby="home-title">
       <div className="hero-stage">
+        {/* The h1 is behind the canvas. An aria-hidden copy laid out the same way sits in front of
+            it and shows only some letters, so the TTY passes between the letters. */}
         <h1 id="home-title" className="hero-title">
-          GhostLine
+          {TITLE}
         </h1>
+        <span className="hero-title hero-title-front" aria-hidden="true">
+          {TITLE.split('').map((ch, i) => (
+            <span key={i} className={FRONT.has(i) ? 'front' : undefined}>
+              {ch}
+            </span>
+          ))}
+        </span>
         <Slot name="hero" still={still ? 'hero' : null} />
       </div>
       <p className="hero-lede">

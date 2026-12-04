@@ -24,7 +24,8 @@
 - [x] 6. Windows for the 1-2-3 cases: `caseScripts.ts` from the real texts; loops only on screen and never with reduced motion; sticky steps on wide screens; list on narrow screens and with reduced motion; focus shows a hidden case; checks extended
   - _Requirements: SF-5_
   - Done 2026-12-04: `caseScripts.ts` builds every window line from the app (scripted caller, `ttyToSpeech`, `parseSpoken`, `DISCLOSURE`, the offline demo attendant reply, `readBack`, `sentReply`, `ERRAND_CALL`); the demo reply is labelled "AI (offline demo)". `UseCases.tsx`: sticky window and steps with three scroll spacers on wide screens; a list of still windows on narrow screens and with reduced motion. A second `project` keyframe holds the TTY still while the cases are read. Check: home-cases.
-- [ ] 7. Hero polish: letters partly in front of and partly behind the model, tilt tuned
+- [x] 7. Hero polish: letters partly in front of and partly behind the model, tilt tuned
   - _Requirements: SF-1.4, SF-3.4_
+  - Done 2026-12-04: the h1 sits behind the canvas; an aria-hidden copy of the title in the same grid cell and font shows S and L in front of it, so the TTY passes between the letters. The hero TTY is larger and over the lower half of the title; stills regenerated. home-sections checks one h1 and the hidden copy.
 - [ ] 8. Full verification: frozen install, typecheck, test, build, bridge (mock) on 8787, preview on 4173 with `--strictPort`, every smoke check including device and medium-errand; screenshots of the home at five scroll points and of every page at 375 px and 1280 px for the owner; WORKLOG row
   - _Requirements: SF-8, SF-10_

@@ -39,6 +39,7 @@
   position: relative;
   z-index: 0;
   margin: 0;
+  font-family: ui-monospace, 'Cascadia Mono', 'Consolas', 'Liberation Mono', monospace;
   font-size: clamp(3rem, 16.5vw, 15rem);
   line-height: 0.9;
   font-weight: 800;
@@ -225,8 +226,12 @@
 .slot-marker { position: absolute; left: 0; width: 1px; height: 1px; }
 .slot-still { display: block; width: 100%; height: 100%; object-fit: contain; }
 /* The hero: the title, the TTY over its lower half, then the sentence below the TTY. */
-.hero-stage { position: relative; width: 100%; display: grid; justify-items: center; padding-bottom: clamp(9rem, 30vh, 20rem); }
-.home-hero .slot { position: absolute; z-index: 1; left: 50%; transform: translateX(-50%); top: 22%; bottom: -2%; width: min(80vw, 980px); }
+.hero-stage { position: relative; width: 100%; display: grid; justify-items: center; padding-bottom: clamp(7rem, 24vh, 15rem); }
+.hero-stage > .hero-title { grid-area: 1 / 1; }
+.hero-title-front { position: relative; z-index: 3; color: transparent; text-shadow: none; pointer-events: none; user-select: none; }
+.hero-title-front .front { color: var(--fg); text-shadow: 0 0 18px rgba(157, 255, 176, 0.35); }
+[data-theme='contrast'] .hero-title-front .front { text-shadow: none; }
+.home-hero .slot { position: absolute; z-index: 1; left: 50%; transform: translateX(-50%); top: 2%; bottom: -4%; width: min(84vw, 1040px); }
 .pair-end { position: absolute; left: 0; bottom: 35vh; width: 1px; height: 1px; }
 .hero-end { position: absolute; left: 0; bottom: 0; width: 1px; height: 1px; }
 .pair-marker { position: absolute; left: 0; top: calc(50vh - 3.4rem); width: 1px; height: 1px; }
@@ -245,8 +250,8 @@
   .story-pair .slot-col { order: -1; }
   .story-pair .slot { position: relative; top: 0; height: 58vh; }
   .story-text .home-section { justify-items: center; padding-left: 1rem; padding-right: 1rem; }
-  .home-hero .slot { width: 100vw; top: 30%; }
-  .hero-stage { padding-bottom: clamp(8rem, 26vh, 14rem); }
+  .home-hero .slot { width: 100vw; top: 8%; }
+  .hero-stage { padding-bottom: clamp(7rem, 22vh, 12rem); }
 }
 @media (max-width: 600px) {
   .home-section { padding: 3.5rem 1rem; min-height: auto; }

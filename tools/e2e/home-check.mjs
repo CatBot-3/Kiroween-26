@@ -53,6 +53,9 @@ await check('home-sections', async () => {
   const p = await newPage();
   await p.goto(`${base}/`, { waitUntil: 'load' });
   await p.getByRole('heading', { level: 1, name: 'GhostLine' }).waitFor({ timeout: 5000 });
+  // SF-1.4: one h1; the copy of the title drawn in front of the model is hidden from assistive tech.
+  const hero = await p.evaluate(() => ({ h1: document.querySelectorAll('h1').length, front: document.querySelector('.hero-title-front')?.getAttribute('aria-hidden'), letters: document.querySelectorAll('.hero-title-front .front').length }));
+  if (hero.h1 !== 1 || hero.front !== 'true' || hero.letters < 1) throw new Error(`hero title layers ${JSON.stringify(hero)}`);
   // SF-1.1: sections in order, as text.
   const h2 = await p.locator('main h2').allTextContents();
   const want = ['What is a TTY?', 'Why it still matters', 'What this project is', 'Try this project'];

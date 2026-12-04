@@ -23,7 +23,7 @@ export interface Pose {
 }
 
 export const POSES: Record<PoseName, Pose> = {
-  hero: { target: [0, 38, 0], radius: 165, azimuth: 0.5, elevation: 0.62, roll: -0.13, phone: 1, handset: 0 },
+  hero: { target: [0, 38, 0], radius: 150, azimuth: 0.5, elevation: 0.62, roll: -0.13, phone: 1, handset: 0 },
   tty: { target: [0, 40, 0], radius: 192, azimuth: 0.38, elevation: 0.6, roll: 0, phone: 1, handset: 0 },
   phone: { target: [-158, 40, -5], radius: 350, azimuth: 0.3, elevation: 0.64, roll: 0, phone: 0, handset: 0 },
   cups: { target: [-155, 48, -15], radius: 345, azimuth: 0.24, elevation: 0.7, roll: 0, phone: 0, handset: 1 },
