@@ -8,6 +8,7 @@ import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import checks from './checks.mjs';
 import errandChecks from './errand-check.mjs';
+import bookingChecks from './booking-check.mjs';
 
 const base = process.argv[2] ?? 'http://localhost:4173';
 const only = new Set(process.argv.slice(3));
@@ -71,6 +72,8 @@ await checks({ check, page, base, browser, root, CHROME, chromium, browserArgs }
 
 // llm-bridge LB-11: medium-errand (needs the bridge on :8787 with the mock provider).
 await errandChecks({ check, base, CHROME, chromium });
+// llm-bridge LB-12: medium-booking (same bridge; about 70 s).
+await bookingChecks({ check, base, CHROME, chromium });
 
 // site-flow and tty-3d: the home story and /device checks live in their own files (lane rule 5).
 // Each runs as a child process; device-check takes about 95 s.

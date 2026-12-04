@@ -68,7 +68,7 @@ const said = 'hi sam this is the clinic what can I do for you go ahead';
 const spoken = parseSpoken(said);
 const sentBack = normalizeForTty(`${spoken.text} ${spoken.end ?? ''}`.trim()).text;
 // The offline demo provider's attendant reply for the default profile (apps/bridge mock).
-const DEMO_ATTENDANT = '(DEMO, NO AI MODEL) THANKS. I CAN TAKE A MESSAGE FOR RIVERSIDE COMMUNITY LIBRARY. WHAT IS YOUR NAME GA';
+const DEMO_ATTENDANT = '(DEMO, NO AI MODEL) THANKS. I CAN TAKE A MESSAGE FOR RIVERSIDE COMMUNITY CLINIC. WHAT IS YOUR NAME GA';
 const errandText = ERRAND_CALL.request.replace(/^TELL ANNA /, '').replace(/ GA$/, '');
 
 export const CASE_SCRIPTS: CaseScript[] = [
