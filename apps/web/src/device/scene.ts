@@ -116,6 +116,13 @@ export interface StageView {
 /** How far the telephone slides off stage (mm, along the desk). */
 export const PHONE_TRAVEL = 1100;
 
+/** Parts a stage can light to match the signal-flow diagram (site-polish SP-4.2). */
+export type StageHighlight = 'keys' | 'cupLeft' | 'handset';
+
+/** Green of the site's active states, as light on a part; peak emissive intensity per part. */
+const HIGHLIGHT_COLOR = new THREE.Color('#8ef0a4');
+const HIGHLIGHT_PEAK: Record<StageHighlight, number> = { keys: 0.22, cupLeft: 0.5, handset: 0.28 };
+
 interface KeyAnim {
   t0: number;
   hold: number;
@@ -180,6 +187,9 @@ export class TtyScene {
   private phoneDx = 0;
   private cursorEl: HTMLElement | null = null;
   private pickHandler: ((p: Pick) => void) | null = null;
+  /** Stage mode: materials of each part that can be lit, with the light's level and target (0..1). */
+  private readonly highlights = new Map<StageHighlight, { mats: THREE.MeshStandardMaterial[]; level: number; target: number }>();
+  private readonly ownMaterials: THREE.Material[] = [];
 
   constructor(host: HTMLElement, opts: { reducedMotion: boolean; sounds?: DeviceSounds | null; onPick?(p: Pick): void; onFrame?(): void; preserveDrawingBuffer?: boolean; stage?: boolean }) {
     this.host = host;
@@ -231,6 +241,7 @@ export class TtyScene {
       catcher.receiveShadow = true;
       catcher.name = 'shadow-catcher';
       this.scene.add(catcher);
+      this.initHighlights();
     }
     this.pmrem = new THREE.PMREMGenerator(renderer);
     const env = this.pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
@@ -465,6 +476,63 @@ export class TtyScene {
     this.dirty = true;
   }
 
+  // ---------- stage highlights (site-polish SP-4.2) ----------
+
+  /**
+   * The left cup shares its rubber with the right one and the handset its plastic with the
+   * telephone, so on a stage each gets its own copy of the material before it can be lit. Every
+   * key already has its own materials. /device never calls this.
+   */
+  private initHighlights(): void {
+    const own = (o: THREE.Object3D): THREE.MeshStandardMaterial[] => {
+      const out: THREE.MeshStandardMaterial[] = [];
+      o.traverse((c) => {
+        const mesh = c as THREE.Mesh;
+        if (!mesh.isMesh || mesh.userData.annotation) return;
+        const list = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+        const copies = list.map((mat) => {
+          const copy = (mat as THREE.MeshStandardMaterial).clone();
+          this.ownMaterials.push(copy);
+          out.push(copy);
+          return copy;
+        });
+        mesh.material = Array.isArray(mesh.material) ? copies : copies[0];
+      });
+      return out;
+    };
+    const keys: THREE.MeshStandardMaterial[] = [];
+    for (const { mesh } of this.model.keys.values()) {
+      for (const mat of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) keys.push(mat as THREE.MeshStandardMaterial);
+    }
+    const cup = this.model.parts.cupLeft;
+    this.highlights.set('keys', { mats: keys, level: 0, target: 0 });
+    this.highlights.set('cupLeft', { mats: cup ? own(cup) : [], level: 0, target: 0 });
+    this.highlights.set('handset', { mats: own(this.model.handset), level: 0, target: 0 });
+  }
+
+  /** Light some parts on a stage (a soft green glow that fades in and out); others go dark. */
+  setHighlight(parts: readonly StageHighlight[]): void {
+    for (const [name, h] of this.highlights) h.target = parts.includes(name) ? 1 : 0;
+    this.dirty = true;
+  }
+
+  /** One frame of the highlight fades (about 0.25 s); true while any is still changing. */
+  private stepHighlights(dt: number): boolean {
+    let moving = false;
+    for (const [name, h] of this.highlights) {
+      if (h.level === h.target) continue;
+      const step = this.reducedMotion ? 1 : dt / 0.25;
+      h.level = h.target > h.level ? Math.min(h.target, h.level + step) : Math.max(h.target, h.level - step);
+      const k = HIGHLIGHT_PEAK[name] * h.level;
+      for (const mat of h.mats) {
+        mat.emissive.copy(HIGHLIGHT_COLOR);
+        mat.emissiveIntensity = k;
+      }
+      moving = true;
+    }
+    return moving;
+  }
+
   // ---------- stage mode (site-flow) ----------
 
   /** Place the camera, the telephone and the handset for one frame of the home page's story. */
@@ -566,6 +634,15 @@ export class TtyScene {
     });
   };
 
+  /** Where a stage part is on screen (CSS px from the host's top left): the left cup's rim. */
+  screenOf(part: 'cupLeft'): { x: number; y: number; visible: boolean } | null {
+    const o = this.model.parts[part];
+    if (!o) return null;
+    const v = o.getWorldPosition(new THREE.Vector3());
+    v.y += 74;
+    return this.project(v);
+  }
+
   /** Screen position of a world point, in CSS pixels relative to the host. */
   project(v: THREE.Vector3): { x: number; y: number; visible: boolean } {
     const p = v.clone().project(this.camera);
@@ -585,10 +662,15 @@ export class TtyScene {
     this.dirty = true;
   }
 
+  private lastFrame = 0;
+
   private readonly loop = () => {
     this.raf = requestAnimationFrame(this.loop);
     const now = performance.now() / 1000;
+    const dt = this.lastFrame ? Math.min(0.1, now - this.lastFrame) : 1 / 60;
+    this.lastFrame = now;
     let animating = false;
+    if (this.highlights.size && this.stepHighlights(dt)) animating = true;
 
     if (this.fly) {
       const f = this.fly;
@@ -716,6 +798,7 @@ export class TtyScene {
     el.removeEventListener('pointerup', this.onPointerUp);
     el.removeEventListener('pointermove', this.onPointerMove);
     this.controls.dispose();
+    for (const m of this.ownMaterials) m.dispose();
     this.model.dispose();
     this.scene.environment?.dispose();
     this.pmrem.dispose();

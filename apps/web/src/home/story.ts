@@ -1,6 +1,7 @@
 // The home page's scroll story as pure functions (site-flow SF-3.4, SF-3.5). The page measures
 // anchors and slots; these functions turn the measurements into one camera view per frame.
 // Units: world mm (as in tty-3d layout.ts), CSS px on screen.
+import type { StageHighlight } from '../device/scene.ts';
 
 export type PoseName = 'hero' | 'tty' | 'phone' | 'cups' | 'leave' | 'project' | 'try';
 export type SectionName = 'hero' | 'tty' | 'why' | 'project' | 'try';
@@ -23,7 +24,8 @@ export interface Pose {
 }
 
 export const POSES: Record<PoseName, Pose> = {
-  hero: { target: [0, 38, 0], radius: 150, azimuth: 0.5, elevation: 0.62, roll: -0.13, phone: 1, handset: 0 },
+  // Tilted 10 degrees, large, over the lower third of the title (site-polish SP-4.1).
+  hero: { target: [0, 38, 0], radius: 118, azimuth: 0.5, elevation: 0.62, roll: -0.175, phone: 1, handset: 0 },
   tty: { target: [0, 40, 0], radius: 206, azimuth: 0.38, elevation: 0.6, roll: 0, phone: 1, handset: 0 },
   phone: { target: [-158, 40, -5], radius: 350, azimuth: 0.3, elevation: 0.64, roll: 0, phone: 0, handset: 0 },
   cups: { target: [-155, 48, -15], radius: 345, azimuth: 0.24, elevation: 0.7, roll: 0, phone: 0, handset: 1 },
@@ -106,6 +108,27 @@ export function flowProgress(pos: number): number {
   const [from] = BEATS.flow;
   return clamp01((pos - from) / (KF('flow') - from));
 }
+
+/**
+ * How many of the diagram's five nodes are lit (SP-4.2): node 1 when the beat enters, one more
+ * every fifth of the way, all five by 85% of it; none before the beat and all after it.
+ */
+export function flowLit(pos: number): number {
+  const [from, to] = BEATS.flow;
+  if (pos < from) return 0;
+  if (pos >= to) return 5;
+  return Math.min(5, 1 + Math.floor((Math.min(flowProgress(pos), 0.85) / 0.85) * 4 + 1e-9));
+}
+
+/** The 3D parts lit with each newest node: keys for Text and Baudot, the left cup for Tones and Cups, the handset for the line. */
+export const FLOW_PARTS: Readonly<Record<number, readonly StageHighlight[]>> = {
+  0: [],
+  1: ['keys'],
+  2: ['keys'],
+  3: ['cupLeft'],
+  4: ['cupLeft', 'handset'],
+  5: ['handset'],
+};
 
 /**
  * Where the story is. `d[i]` is keyframe i's anchor centre minus the viewport centre, in viewport

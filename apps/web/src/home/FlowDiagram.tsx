@@ -20,27 +20,54 @@ export interface FlowPlayer {
 const show = (s: string) => (s === ' ' ? '␣' : s);
 const nameOf = (c: FlowCode) => (c.kind === 'LTRS' ? 'letters shift' : c.kind === 'FIGS' ? 'figures shift' : c.label === ' ' ? 'space' : c.label === 'CR' ? 'carriage return' : c.label === 'LF' ? 'line feed' : c.label);
 
-/** The burst as a wave: per bit a few cycles, wider for mark (1400 Hz) than for space (1800 Hz). */
-function wavePath(flow: Flow, w: number, h: number): string {
-  const bits: number[] = [];
-  for (const c of flow.codes) bits.push(0, ...c.bits, 1, 1);
-  if (!bits.length) return `M0 ${h / 2} H${w}`;
-  const bw = w / bits.length;
-  const mid = h / 2;
-  const amp = h * 0.38;
-  let d = `M0 ${mid}`;
+const reducedMotion = () => (typeof window !== 'undefined' && window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)').matches : false);
+
+/** The wave view is this many codes wide: three or four characters fill it (site-polish SP-4.4). */
+export const VIEW_CODES = 3.5;
+/** The playhead stays this far into the view while the wave scrolls under it (in codes). */
+const HEAD_AT = 1.4;
+/** One code (start bit, 5 data bits, 2 stop bits) in wave units. */
+const CODE_W = 160;
+const BIT_W = CODE_W / 8;
+const WAVE_H = 56;
+
+/** The bits of one code in sending order: start (space), 5 data bits, two stop bits (mark). */
+const frameBits = (c: FlowCode) => [0, ...c.bits, 1, 1];
+
+/**
+ * The burst as two paths, one for mark bits (1400 Hz) and one for space bits (1800 Hz), so each
+ * can have its own colour; the shapes differ too: space has more, narrower cycles than mark (in
+ * the real ratio 9:7, drawn at 1 cycle per 1000 Hz). The phase runs on across bits, as in the
+ * continuous-phase signal.
+ */
+function wavePaths(flow: Flow): { mark: string; space: string } {
+  const mid = WAVE_H / 2;
+  const amp = WAVE_H * 0.4;
+  let mark = '';
+  let space = '';
   let phase = 0;
-  bits.forEach((b, i) => {
-    const cycles = b ? 1.4 : 1.8;
-    const steps = 10;
-    for (let s = 1; s <= steps; s++) {
-      const x = i * bw + (bw * s) / steps;
-      const y = mid - amp * Math.sin(phase + (2 * Math.PI * cycles * s) / steps);
-      d += ` L${x.toFixed(2)} ${y.toFixed(2)}`;
-    }
-    phase += 2 * Math.PI * cycles;
+  flow.codes.forEach((c, ci) => {
+    frameBits(c).forEach((b, bi) => {
+      const x0 = ci * CODE_W + bi * BIT_W;
+      const cycles = b ? 1.4 : 1.8;
+      const steps = 24;
+      let d = `M${x0.toFixed(1)} ${(mid - amp * Math.sin(phase)).toFixed(2)}`;
+      for (let s = 1; s <= steps; s++) {
+        const y = mid - amp * Math.sin(phase + (2 * Math.PI * cycles * s) / steps);
+        d += ` L${(x0 + (BIT_W * s) / steps).toFixed(1)} ${y.toFixed(2)}`;
+      }
+      phase += 2 * Math.PI * cycles;
+      if (b) mark += d;
+      else space += d;
+    });
   });
-  return d;
+  return { mark, space };
+}
+
+/** Where the view and the playhead are when `x` codes have been sent: the view's offset and the head's place in it (codes). */
+export function waveView(x: number, codes: number): { offset: number; head: number } {
+  const offset = Math.min(Math.max(0, codes - VIEW_CODES), Math.max(0, x - HEAD_AT));
+  return { offset, head: Math.min(VIEW_CODES, Math.max(0, x - offset)) };
 }
 
 function NodeHead({ id, n, title, sub }: { id: string; n: number; title: string; sub?: ReactNode }) {
@@ -91,6 +118,15 @@ export const FlowDiagram = forwardRef<FlowPlayer, FlowDiagramProps>(function Flo
 
   useEffect(() => () => tones.close(), [tones]);
   useEffect(() => homeSound.onUnlock(() => tones.unlock()), [tones]);
+
+  // The zoomed wave's track and playhead move by transform, set here every frame (SP-4.4).
+  const trackRef = useRef<HTMLDivElement>(null);
+  const headRef = useRef<HTMLSpanElement>(null);
+  const moveHead = useCallback((x: number, codes: number) => {
+    const { offset, head } = waveView(x, codes);
+    if (trackRef.current) trackRef.current.style.transform = `translateX(${(-offset / Math.max(1, codes)) * 100}%)`;
+    if (headRef.current) headRef.current.style.transform = `translateX(${(head / VIEW_CODES) * 100}%)`;
+  }, []);
 
   const stop = useCallback(() => {
     run.current?.cancel();
@@ -153,6 +189,9 @@ export const FlowDiagram = forwardRef<FlowPlayer, FlowDiagramProps>(function Flo
           shown = upTo;
           mux.setFlow({ powered: true, display: sentText(f, shown), signal: true, tx: true, rx: false, ring: false }, true);
         }
+        // The playhead follows the audio clock; with reduced motion it steps one code at a time.
+        const sentCodes = (t - f.codes[0].start) / f.perCode;
+        moveHead(reducedMotion() ? Math.max(0, last) + 0.5 : Math.min(f.codes.length, Math.max(0, sentCodes)), f.codes.length);
         if (t >= f.duration && last >= f.codes.length - 1 && shown >= f.codes.length) {
           run.current = null;
           setActive(-1);
@@ -164,7 +203,7 @@ export const FlowDiagram = forwardRef<FlowPlayer, FlowDiagramProps>(function Flo
       };
       raf = requestAnimationFrame(tick);
     },
-    [mux, stop, tones],
+    [mux, stop, tones, moveHead],
   );
 
   const settle = useCallback(() => {
@@ -179,6 +218,8 @@ export const FlowDiagram = forwardRef<FlowPlayer, FlowDiagramProps>(function Flo
     setState('idle');
     setText(v);
   };
+  // A new text starts the wave and the playhead from the beginning.
+  useEffect(() => moveHead(0, flow.codes.length), [flow, moveHead]);
   const onPlay = () => {
     homeSound.request();
     void play(true);
@@ -188,10 +229,9 @@ export const FlowDiagram = forwardRef<FlowPlayer, FlowDiagramProps>(function Flo
   const actChar = act ? act.char : -1;
   const frame = act ?? flow.codes.find((c) => c.kind === 'char') ?? null;
   const playing = state === 'playing';
-  const W = 600;
-  const H = 64;
-  const path = useMemo(() => wavePath(flow, W, H), [flow]);
-  const segW = flow.codes.length ? W / flow.codes.length : W;
+  const paths = useMemo(() => wavePaths(flow), [flow]);
+  const n = flow.codes.length;
+  const trackW = Math.max(1, n) * CODE_W;
   const sent = flow.chars.map((c) => c.sent).join('');
   const status =
     error ||
@@ -278,7 +318,7 @@ export const FlowDiagram = forwardRef<FlowPlayer, FlowDiagramProps>(function Flo
             ),
           )}
         </ol>
-        <p className="flow-note">LTRS and FIGS are shift codes: they switch the TTY at the other end between letters and figures.</p>
+        <p className="flow-note">LTRS and FIGS are shifts: they switch the other TTY between letters and figures.</p>
       </section>
       <Wire live={playing} />
 
@@ -318,20 +358,22 @@ export const FlowDiagram = forwardRef<FlowPlayer, FlowDiagramProps>(function Flo
       <Wire live={playing} anchor={anchors ? 'cups' : undefined} />
 
       <section className="flow-node node-cups" aria-labelledby="node-cups-h">
-        <NodeHead id="node-cups-h" n={4} title="Cups and handset" sub="sound, not wires" />
-                <div className="cups-row">
-          <svg className={`cups-art${playing ? ' live' : ''}`} viewBox="0 0 220 96" aria-hidden="true">
-            <path className="handset" d="M24 30 C24 6 64 2 110 2 C156 2 196 6 196 30 L178 34 C170 22 150 20 110 20 C70 20 50 22 42 34 Z" />
-            <rect className="cup" x="8" y="36" width="64" height="40" rx="14" />
-            <rect className="cup" x="148" y="36" width="64" height="40" rx="14" />
-            <circle className="grille" cx="40" cy="56" r="11" />
-            <circle className="grille" cx="180" cy="56" r="11" />
-            <g className="waves">
-              <path d="M40 40 q-10 -8 0 -16" />
-              <path d="M30 42 q-14 -12 0 -24" />
-            </g>
-            <rect className="body" x="0" y="78" width="220" height="18" rx="5" />
-          </svg>
+        {/* No drawing (site-polish SP-4.3): beside the 3D TTY its left cup is lit and a line points
+            at it; elsewhere the sentence says where the speaker is. */}
+        <NodeHead
+          id="node-cups-h"
+          n={4}
+          title="Cups and handset"
+          sub={
+            <>
+              <span className="sub-default">sound, not wires</span>
+              <span className="cups-hint" aria-hidden="true">
+                ◀ the left cup, lit on the TTY
+              </span>
+            </>
+          }
+        />
+        <div className="cups-row">
           <p>The TTY&apos;s speaker, in the left cup, plays the tones into the handset&apos;s mouthpiece. The phone line carries them like a voice.</p>
         </div>
       </section>
@@ -339,11 +381,45 @@ export const FlowDiagram = forwardRef<FlowPlayer, FlowDiagramProps>(function Flo
 
       <section className="flow-node node-wave" aria-labelledby="node-wave-h">
         <NodeHead id="node-wave-h" n={5} title="Sound wave" sub="press to hear it" />
-                <button type="button" className="wave-button" onClick={onPlay} disabled={!flow.codes.length} aria-describedby="flow-status">
-          <svg className="wave" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" aria-hidden="true">
-            {act && <rect className="wave-now" x={active * segW} y="0" width={segW} height={H} />}
-            <path d={path} />
-          </svg>
+        <button type="button" className="wave-button" onClick={onPlay} disabled={!flow.codes.length} aria-describedby="flow-status">
+          {/* Zoomed (SP-4.4): three or four characters fill the view, each labelled above its 8
+              bits, mark and space in their own colours and shapes, and a playhead that moves with
+              the audio while the wave scrolls under it. */}
+          <span className="wave-view" aria-hidden="true">
+            <span className="wave-track" ref={trackRef} style={{ width: `${(Math.max(1, n) / VIEW_CODES) * 100}%` }}>
+              <span className="wave-chars mono">
+                {flow.codes.map((c, i) => (
+                  <span key={i} className={`wave-char${c.kind !== 'char' ? ' shift' : ''}${i === active ? ' is-now' : ''}`} style={{ width: `${100 / Math.max(1, n)}%` }}>
+                    {c.kind !== 'char' ? c.kind : show(c.label)}
+                  </span>
+                ))}
+              </span>
+              <svg className="wave" viewBox={`0 0 ${trackW} ${WAVE_H}`} preserveAspectRatio="none">
+                {act && <rect className="wave-now" x={active * CODE_W} y="0" width={CODE_W} height={WAVE_H} />}
+                {flow.codes.map((_, i) => i > 0 && <line key={i} className="wave-sep" x1={i * CODE_W} x2={i * CODE_W} y1="0" y2={WAVE_H} />)}
+                <path className="wave-space" d={paths.space || `M0 ${WAVE_H / 2} H${trackW}`} />
+                <path className="wave-mark" d={paths.mark} />
+              </svg>
+              <span className="wave-bits mono">
+                {flow.codes.map((c, i) => (
+                  <span key={i} className="wave-code" style={{ width: `${100 / Math.max(1, n)}%` }}>
+                    {frameBits(c).map((b, j) => (
+                      <span key={j} className={b ? 'mark' : 'space'}>
+                        {b}
+                      </span>
+                    ))}
+                  </span>
+                ))}
+              </span>
+            </span>
+            <span className="wave-head" ref={headRef}>
+              <i />
+            </span>
+          </span>
+          <span className="wave-legend" aria-hidden="true">
+            <span className="mark">1 mark, 1400 Hz</span>
+            <span className="space">0 space, 1800 Hz</span>
+          </span>
           <span className="wave-label">
             <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18">
               <path d="M7 5v14l12-7z" fill="currentColor" />

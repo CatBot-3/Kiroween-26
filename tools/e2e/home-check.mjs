@@ -63,9 +63,22 @@ await check('home-sections', async () => {
   const p = await newPage();
   await p.goto(`${base}/`, { waitUntil: 'load' });
   await p.getByRole('heading', { level: 1, name: 'GhostLine' }).waitFor({ timeout: 5000 });
-  // SF-1.4: one h1; the copy of the title drawn in front of the model is hidden from assistive tech.
-  const hero = await p.evaluate(() => ({ h1: document.querySelectorAll('h1').length, front: document.querySelector('.hero-title-front')?.getAttribute('aria-hidden'), letters: document.querySelectorAll('.hero-title-front .front').length }));
-  if (hero.h1 !== 1 || hero.front !== 'true' || hero.letters < 1) throw new Error(`hero title layers ${JSON.stringify(hero)}`);
+  // SF-1.4: one h1. site-polish SP-4.1 removed the aria-hidden copy of the title that drew some
+  // letters in front of the model (the TTY now covers the lower third of the letters in one
+  // layer), so this checks the layer that replaced it: the shadow on the letters is hidden from
+  // assistive tech and sits after the title, below the canvas (z 0 against the stage's z 1).
+  const hero = await p.evaluate(() => {
+    const h1 = document.querySelector('h1#home-title');
+    const shadow = document.querySelector('.hero-shadow');
+    return {
+      h1: document.querySelectorAll('h1').length,
+      copies: document.querySelectorAll('.hero-title-front').length,
+      shadow: shadow?.getAttribute('aria-hidden'),
+      order: !!(h1 && shadow && h1.compareDocumentPosition(shadow) & Node.DOCUMENT_POSITION_FOLLOWING),
+      z: [h1 && getComputedStyle(h1).zIndex, shadow && getComputedStyle(shadow).zIndex],
+    };
+  });
+  if (hero.h1 !== 1 || hero.copies !== 0 || hero.shadow !== 'true' || !hero.order || hero.z[0] !== '0' || hero.z[1] !== '0') throw new Error(`hero title layers ${JSON.stringify(hero)}`);
   // SF-1.1: sections in order, as text.
   const h2 = await p.locator('main h2').allTextContents();
   const want = ['What is a TTY?', 'Why it still matters', 'What this project is', 'Try this project'];
