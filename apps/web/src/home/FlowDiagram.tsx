@@ -11,6 +11,8 @@ import type { VisualMux } from './visual.ts';
 export interface FlowPlayer {
   /** Play the current text. `audible` false runs the same highlights and keys on a silent clock. */
   play(audible: boolean): void;
+  /** Show the end state at once (reduced motion): the text on the 3D display, nothing moving. */
+  settle(): void;
   readonly playing: boolean;
 }
 
@@ -146,7 +148,12 @@ export const FlowDiagram = forwardRef<FlowPlayer, FlowDiagramProps>(function Flo
     [mux, stop, tones],
   );
 
-  useImperativeHandle(ref, () => ({ play: (audible) => void play(audible), playing: state === 'playing' }), [play, state]);
+  const settle = useCallback(() => {
+    const f = flowRef.current;
+    mux.setFlow({ powered: true, display: sentText(f, f.codes.length), signal: false, tx: false, rx: false, ring: false }, false);
+  }, [mux]);
+
+  useImperativeHandle(ref, () => ({ play: (audible) => void play(audible), settle, playing: state === 'playing' }), [play, settle, state]);
 
   const onText = (v: string) => {
     stop();

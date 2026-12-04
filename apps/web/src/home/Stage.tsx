@@ -13,6 +13,8 @@ export interface StageProps {
   shot: PoseName | null;
   debug: boolean;
   onReady(scene: TtyScene | null): void;
+  /** Called every frame with the keyframe last passed (SF-3.4); the page starts story events from it. */
+  onStory?(k: number): void;
 }
 
 /** Narrow screens time the poses by markers in the slots, which are not sticky there. */
@@ -28,12 +30,14 @@ function boxOf(el: Element | null, fallback: Box): Box {
   return { x: r.left, y: r.top, w: r.width, h: r.height };
 }
 
-export default function Stage({ sounds, reducedMotion, shot, debug, onReady }: StageProps) {
+export default function Stage({ sounds, reducedMotion, shot, debug, onReady, onStory }: StageProps) {
   const hostRef = useRef<HTMLDivElement>(null);
   const reducedRef = useRef(reducedMotion);
   reducedRef.current = reducedMotion;
   const onReadyRef = useRef(onReady);
   onReadyRef.current = onReady;
+  const onStoryRef = useRef(onStory);
+  onStoryRef.current = onStory;
 
   useEffect(() => {
     const host = hostRef.current;
@@ -41,6 +45,7 @@ export default function Stage({ sounds, reducedMotion, shot, debug, onReady }: S
     const scene = new TtyScene(host, { reducedMotion: reducedRef.current, sounds, stage: true, preserveDrawingBuffer: debug });
     const mq = window.matchMedia(NARROW);
     let raf = 0;
+    let lastHandset: number | null = null;
 
     const frame = () => {
       raf = 0;
@@ -67,6 +72,15 @@ export default function Stage({ sounds, reducedMotion, shot, debug, onReady }: S
       const pose = mixPose(POSES[a.pose], POSES[b.pose], e);
       const box = mixBox(boxOf(document.querySelector(`[data-slot="${a.slot}"]`), full), boxOf(document.querySelector(`[data-slot="${b.slot}"]`), full), e);
       scene.setStage({ ...cameraFor(pose, box, W, H), phone: pose.phone, handset: pose.handset });
+      // The handset leaving and reaching a resting place sounds as on /device (only with Sound on:
+      // the player is disabled until then, SF-2.4).
+      const h = pose.handset;
+      if (lastHandset !== null) {
+        if ((lastHandset < 0.04 && h >= 0.04) || (lastHandset > 0.96 && h <= 0.96)) sounds.play('handsetUp');
+        if ((lastHandset < 0.98 && h >= 0.98) || (lastHandset > 0.02 && h <= 0.02)) sounds.play('handsetDown', { delay: 0.05 });
+      }
+      lastHandset = h;
+      onStoryRef.current?.(k);
       // Read by the browser checks (home-reduced-motion) and handy when tuning.
       host.dataset.pose = t < 0.5 ? a.pose : b.pose;
       host.dataset.progress = `${k + t}`;

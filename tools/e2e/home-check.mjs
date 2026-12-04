@@ -350,6 +350,8 @@ await check('home-diagram', async () => {
   // Play HELLO GA with the 3D TTY in view.
   await input.fill('HELLO GA');
   await scrollToAnchor(p, 'cups');
+  // Reaching the cups types the word once by itself (task 5); let that finish first.
+  await p.getByText(/^Sent HELLO GA/).waitFor({ timeout: 8000 });
   await recordKeys(p);
   await p.evaluate(() => {
     window.__seq = [];
@@ -363,6 +365,7 @@ await check('home-diagram', async () => {
   });
   const startsBefore = await p.evaluate(() => window.__audio.starts);
   await p.getByRole('button', { name: /Play the tones/ }).click();
+  await p.getByText(/^Playing HELLO GA/).waitFor({ timeout: 3000 });
   await p.getByText(/^Sent HELLO GA/).waitFor({ timeout: 8000 });
   const seq = await p.evaluate(() => window.__seq);
   const order = seq.map((s) => s.i);
@@ -377,6 +380,43 @@ await check('home-diagram', async () => {
   if ((await p.locator('.nav-sound').getAttribute('aria-pressed')) !== 'true') throw new Error('Play did not turn sound on');
   await p.close();
   return `Baudot node follows edits (shifts, dropped ☺); played HELLO GA: codes 0-8 highlighted in order in text, Baudot and wave; 3D keys ${keys}`;
+});
+
+await check('home-story-typing', async () => {
+  // SF-3.4, SF-2.4, SF-4.4: when the handset lands in the cups the TTY types the diagram's word, in
+  // step with the diagram; silent without Sound on, with sounds and tones after it; nothing moves
+  // with reduced motion.
+  const run = async ({ soundOn, reduced }) => {
+    const p = await newPage({ viewport: { width: 1280, height: 800 }, reducedMotion: reduced ? 'reduce' : 'no-preference' });
+    await p.addInitScript(countAudio);
+    await p.goto(`${base}/?debug`, { waitUntil: 'load' });
+    await p.waitForFunction(() => !!window.__homeStage, null, { timeout: 20000 });
+    if (soundOn) await p.locator('.hero-actions').getByRole('button', { name: 'Sound on' }).click();
+    await recordKeys(p);
+    await p.mouse.move(640, 400);
+    const target = await p.evaluate(() => {
+      const r = document.querySelector('[data-anchor="cups"]').getBoundingClientRect();
+      return Math.round(scrollY + r.top + r.height / 2 - innerHeight / 2 + 40);
+    });
+    for (let y = 0; y < target; y += 300) {
+      await p.mouse.wheel(0, Math.min(300, target - y));
+      await p.waitForTimeout(60);
+    }
+    await p.waitForTimeout(2600);
+    const r = await p.evaluate(() => ({ keys: window.__pressed.join(','), audio: window.__audio, status: document.querySelector('.flow-status')?.textContent ?? '' }));
+    await p.close();
+    return r;
+  };
+  const quiet = await run({ soundOn: false });
+  if (quiet.keys !== 'H,E,L,L,O,SPACE,G,A') throw new Error(`without sound the TTY typed ${quiet.keys}`);
+  if (quiet.audio.contexts) throw new Error('the story made sound before Sound on');
+  if (!quiet.status.startsWith('Sent HELLO GA')) throw new Error(`diagram status ${quiet.status}`);
+  const loud = await run({ soundOn: true });
+  if (loud.keys !== 'H,E,L,L,O,SPACE,G,A') throw new Error(`with sound the TTY typed ${loud.keys}`);
+  if (!loud.audio.contexts || loud.audio.starts < 9) throw new Error(`with Sound on the story played ${loud.audio.starts} sounds`);
+  const still = await run({ soundOn: false, reduced: true });
+  if (still.keys) throw new Error(`with reduced motion keys moved: ${still.keys}`);
+  return `typed HELLO GA silently (0 audio contexts), then with Sound on (${loud.audio.starts} sounds: handset, keys, tones); reduced motion: no keys move`;
 });
 
 await check('home-nowebgl', async () => {

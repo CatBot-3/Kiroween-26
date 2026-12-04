@@ -4,9 +4,9 @@ import { useEffect, useMemo, useRef, useState, type ComponentType, type RefObjec
 import { Link } from '../app/router.tsx';
 import { DeviceSounds } from '../device/sfx.ts';
 import type { TtyScene } from '../device/scene.ts';
-import { SoundToggle, useHomeSound } from './sound.tsx';
+import { homeSound, SoundToggle, useHomeSound } from './sound.tsx';
 import { hasWebGL, usePrefersReducedMotion } from './env.ts';
-import { POSES, type PoseName } from './story.ts';
+import { KEYFRAMES, POSES, type PoseName } from './story.ts';
 import type { StageProps } from './Stage.tsx';
 import { Simulator } from './Simulator.tsx';
 import { FlowDiagram, type FlowPlayer } from './FlowDiagram.tsx';
@@ -74,12 +74,14 @@ function Hero({ still }: { still: boolean }) {
         <h1 id="home-title" className="hero-title">
           GhostLine
         </h1>
-        <Slot name="hero" anchor="hero" still={still ? 'hero' : null} />
+        <Slot name="hero" still={still ? 'hero' : null} />
       </div>
       <p className="hero-lede">
         GhostLine lets you answer a TTY text-telephone call in your web browser: it reads the caller&apos;s typing aloud and
         sends your spoken reply back as TTY tones, with nothing to install.
       </p>
+      {/* The TTY rides up with the title until here, then flies to section 1. */}
+      <span className="hero-end" data-anchor="hero" aria-hidden="true" />
       <div className="hero-actions">
         <SoundToggle />
         <a className="scroll-hint" href="#what-is-a-tty">
@@ -199,6 +201,8 @@ function TryIt({ scene, sounds, gl, mux }: { scene: TtyScene | null; sounds: Dev
 }
 
 const isPose = (x: string | null): x is PoseName => !!x && x in POSES;
+const CUPS = KEYFRAMES.findIndex((k) => k.pose === 'cups');
+const LEAVE = KEYFRAMES.findIndex((k) => k.pose === 'leave');
 
 export function HomePage() {
   const params = useMemo(() => new URLSearchParams(window.location.search), []);
@@ -219,6 +223,22 @@ export function HomePage() {
   const mux = useMemo(() => new VisualMux(), []);
   const flowRef = useRef<FlowPlayer>(null);
   useEffect(() => mux.attach(scene), [mux, scene]);
+  // Section 1: once the handset is in the cups, the TTY types the diagram's word, in step with the
+  // diagram (SF-3.4, SF-4.4); with sound only if Sound is on (SF-2.4); with reduced motion the
+  // word is simply on the display (SF-3.5).
+  const typed = useRef(false);
+  const reducedRef = useRef(reducedMotion);
+  reducedRef.current = reducedMotion;
+  const onStory = useMemo(
+    () => (k: number) => {
+      // Only while section 1 is on screen: a jump past it (a link to #try) types nothing.
+      if (typed.current || k < CUPS || k > LEAVE) return;
+      typed.current = true;
+      if (reducedRef.current) flowRef.current?.settle();
+      else flowRef.current?.play(homeSound.on);
+    },
+    [],
+  );
 
   useEffect(() => {
     sounds.enabled = soundOn;
@@ -253,7 +273,7 @@ export function HomePage() {
 
   return (
     <div className="home" data-gl={gl ? '3d' : 'still'}>
-      {StageView && <StageView sounds={sounds} reducedMotion={reducedMotion} shot={shot} debug={debug} onReady={setScene} />}
+      {StageView && <StageView sounds={sounds} reducedMotion={reducedMotion} shot={shot} debug={debug} onReady={setScene} onStory={onStory} />}
       <Hero still={!gl} />
       <div className="story-pair story-left">
         {/* Reached when the pair's top meets the nav bar, the moment its slot sticks. */}

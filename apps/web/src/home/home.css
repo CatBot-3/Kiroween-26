@@ -184,6 +184,7 @@
 /* The hero: the title, the TTY over its lower half, then the sentence below the TTY. */
 .hero-stage { position: relative; width: 100%; display: grid; justify-items: center; padding-bottom: clamp(9rem, 30vh, 20rem); }
 .home-hero .slot { position: absolute; z-index: 1; left: 50%; transform: translateX(-50%); top: 22%; bottom: -2%; width: min(80vw, 980px); }
+.hero-end { position: absolute; left: 0; bottom: 0; width: 1px; height: 1px; }
 .pair-marker { position: absolute; left: 0; top: calc(50vh - 3.4rem); width: 1px; height: 1px; }
 .story-pair { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 .story-pair .slot-col { grid-row: 1; }
