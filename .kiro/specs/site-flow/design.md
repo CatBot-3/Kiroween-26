@@ -6,14 +6,16 @@
 apps/web/src/home/
   HomePage.tsx     route /: every section as HTML, the sound state, lazy-loads the stage after the hero paints
   story.ts         pure: pose table, keyframes from anchors, pose at a scroll position, reduced-motion cuts
-  useStory.ts      scroll position read in requestAnimationFrame; IntersectionObserver for the active section
   flow.ts          pure: text -> characters, Baudot codes, shifts and a schedule
   tones.ts         TonePlayer: one AudioBufferSourceNode per playback, progress from the audio clock
   FlowDiagram.tsx  section 1: the signal-flow diagram
   UseCases.tsx     section 2: window, 1-2-3 steps, the three cases
-  caseScripts.ts   text frames for the three windows, taken from the real pages and scripted calls
-  Stage.tsx        lazy chunk: fixed canvas host, TtyScene in stage mode, poses, a handle for the page
-  Simulator.tsx    section 3: focusable hit area, line engine, simulated call, status, transcript
+  caseScripts.ts   the three cases and the lines of their windows, built from the app's own texts
+  Stage.tsx        lazy chunk: fixed canvas host, TtyScene in stage mode; reads scroll in requestAnimationFrame
+  Simulator.tsx    lazy chunk: section 3, focusable hit area, line engine, simulated call, status, paper
+  visual.ts        VisualMux: the diagram's playback and the simulator share the 3D display and lights
+  sound.tsx        the sound choice and the Sound on toggle
+  env.ts           WebGL and reduced-motion checks without three.js
   home.css
 apps/web/src/app/App.tsx       fixed nav and footer on every page; '/' renders home/HomePage
 apps/web/src/device/scene.ts   opt-in stage mode (below); /device constructs the scene as before
@@ -38,7 +40,7 @@ No ancestor of the h1 creates a stacking context, so the h1 at z 0 sits behind t
 
 The page never listens to wheel or touch events and never calls `preventDefault` on scrolling. A passive `scroll` listener and `resize` schedule one `requestAnimationFrame`, which reads `scrollY` and sets the stage pose.
 
-Poses are reached at anchors: empty elements with `data-pose` placed in the flow. On layout (load, resize, fonts ready) each anchor's document position is measured; a pose is reached when its anchor crosses the middle of the viewport. Between two anchors the pose is interpolated with an ease; before the first and after the last it holds. With reduced motion the pose is the last anchor passed, so each section shows its end state and changes by a cut. `story.ts` holds this as pure functions (`keyframes(anchors, viewportHeight)`, `poseAt(frames, y, reducedMotion)`, `mix(a, b, t)`) with unit tests.
+As built: each keyframe has an anchor (`data-anchor`, an element in the flow; `data-anchor-narrow` markers inside the slots on narrow screens) and a slot (`data-slot`, the box the TTY is drawn in: sticky beside the text on wide screens, in the flow on narrow ones; in section 3 the simulator's hit area). Every frame the stage measures them: a pose is reached when its anchor's centre crosses the middle of the viewport, and between two anchors the pose and the box are interpolated. A flight between two slots goes sideways first (`flyBox`); on narrow screens it is a cut halfway, while both slots are off screen. With reduced motion the keyframe is the last of its section, with no progress. A second `project` keyframe at the end of section 2 holds the TTY still while the cases are read. `story.ts` holds this as pure functions (`storyAt`, `mixPose`, `flyBox`, `cameraFor`) with unit tests.
 
 | Pose | Anchor | TTY on screen | Telephone | Handset |
 | --- | --- | --- | --- | --- |
@@ -75,6 +77,8 @@ requestSound():    default -> on        (play control, a simulator key, Simulate
 - One `DeviceSounds` for the page, `enabled` follows the toggle. Its audio context is created on the first sound it plays, so none exists before the toggle or a visitor action (SF-2.1).
 - Story playback (section 1) with the toggle off runs on `performance.now()`: keys, display and highlights move, and no audio context is created.
 - The play control and the simulator always play their TTY tones (T3-3.4: the toggle covers device sounds). The simulator's line engine creates its audio context on the first key or call, as on `/device`.
+- Turning sound on happens inside a click or key press, so the device sounds' and the tones' audio contexts are created and resumed right then; Safari starts audio only from a gesture.
+- When the handset reaches the cups (keyframe `cups`, only while section 1 is on screen) the diagram plays its word once; it re-arms when the handset leaves the cups.
 - No microphone is offered on the home page; `sounds.micLive` still follows the line engine (T3-3.3).
 
 ## Signal-flow diagram (SF-4)
@@ -134,5 +138,5 @@ Each window is a small browser window frame (title bar with the route) drawing l
 - `story.test.ts`: keyframes from anchors, interpolation, holds before and after, cuts with reduced motion.
 - `flow.test.ts` and `flow.prop.test.ts`: shifts shown, unsupported characters dropped and listed; codes equal `textToCodes`; duration equals `encodeCodes`; `codeAt` is monotonic and covers every code.
 - `HomePage.test.tsx` (jsdom, no WebGL): sections and headings in order, links, footer text, the toggle off by default.
-- Browser, `tools/e2e/home-check.mjs <base>`: home-sections, home-sound (counts audio contexts and buffer starts while scrolling the whole page before Sound on), home-diagram (edit, play, highlight order), home-sim (focus, type, tap a key, keys move, typing elsewhere sends nothing), home-reduced-motion (end states, case list), home-375 (no sideways scroll, 18 px text, a tapped key types), home-lazy (h1 before three.js; three.js loaded on `/`), home-nowebgl (text, stills, the simulated call prints).
+- Browser, `tools/e2e/home-check.mjs <base>` (13 checks): home-sections, home-375 (no sideways scroll on every page, 18 px text, a tapped key types, the menu), home-lazy (h1 before three.js), home-poses (every anchor reaches its pose, interpolation, the canvas ignores input), home-reduced-motion (end states, no progress), home-sound (no audio context while scrolling the whole page before Sound on), home-sim (focus, type, click a key, keys move, typing elsewhere sends nothing), home-sim-call, home-diagram (edit, shifts, dropped characters, play, highlight order in every node, 3D keys), home-story-typing (silent without Sound on, with sounds after it, nothing with reduced motion), home-cases (window loop, steps by scroll and buttons, focus shows a case, reduced-motion list), home-text-size (both larger sizes, both themes, 375 and 1280 px), home-nowebgl (stills, no canvas, the call prints). `tools/e2e/home-shots.mjs` takes review screenshots.
 - Changed checks: `smoke.mjs` `home` waits for the new heading; `device-check.mjs` `device-lazy` opens `/decode` first instead of `/` (T3-4.2 as amended) and still checks `/decode`, `/live`, `/tty` and `/lab`.
