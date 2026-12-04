@@ -42,7 +42,7 @@
     - _Requirements: LB-11.3, LB-11.4, LB-11.6, LB-11.8_
   - [x] 17.3 `apps/web/src/medium`: `useErrands`, `processTurn` wiring, Contacts panel with ANNA (DAUGHTER), errand status line, Simulated recipient panel with reply, banner wording, **Simulate an errand call**; tests with a fake client and line
     - _Requirements: LB-11.1, LB-11.2, LB-11.3, LB-11.4, LB-11.5, LB-11.7, LB-11.8_
-  - [ ] 17.4 `tools/e2e/errand-check.mjs` (new file, base URL as first argument, check `medium-errand`), run against the preview on 4175 with the bridge on 8788; then the merge-ready check: `git merge main`, frozen install, typecheck, test, build, every smoke check plus `medium-errand`
+  - [x] 17.4 `tools/e2e/errand-check.mjs` (new file, base URL as first argument, check `medium-errand`), run against the preview on 4175 with the bridge on 8788; then the merge-ready check: `git merge main`, frozen install, typecheck, test, build, every smoke check plus `medium-errand`
     - _Requirements: LB-11.1, LB-11.2, LB-11.5, LB-2_
   - [ ] 17.5 Real-provider action, option B as chosen at review (design "Chosen at review"): `send_message` tool in `OpenAICompatProvider` (OpenAI, DeepSeek, Gemini) and `AnthropicProvider`, not Bedrock; `prompts/v1/system-errands.md`; `Provider.errands` and health `errands`; tests with recorded stream shapes; one live run only if the owner supplies a key
     - _Requirements: LB-11.6, LB-11.7, LB-10.2_
