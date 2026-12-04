@@ -2,3 +2,6 @@
 *.wav binary
 *.png binary
 *.sh text eol=lf
+# Parallel worktrees (docs/prompts/2026-12-04-parallel-lanes.md): append-only logs keep both sides on merge.
+.kiro/hook-runs.log merge=union
+docs/WORKLOG.md merge=union
