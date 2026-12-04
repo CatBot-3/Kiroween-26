@@ -28,7 +28,7 @@ const NARROW_QUERY = '(max-width: 759px)';
  * Pinned mode: where each anchor sits, in window heights of scrolling after the pair's top meets
  * the bar. The left pair stays pinned until `leave-end`, the right one until `project-end`.
  */
-const PIN_LEFT: Partial<Record<AnchorName, number>> = { phone: 0.85, cups: 1.7, flow: 3.0, leave: 3.6, 'leave-end': 4.15 };
+const PIN_LEFT: Partial<Record<AnchorName, number>> = { phone: 0.85, cups: 1.7, flow: 3.0, leave: 3.3, 'leave-end': 4.5 };
 const PIN_RIGHT_END = 1.8;
 /** Where keyboard focus inside a hidden beat scrolls to. */
 const BEAT_ANCHOR: Record<BeatName, AnchorName> = { intro: 'tty', flow: 'flow', why: 'leave', project: 'project' };
