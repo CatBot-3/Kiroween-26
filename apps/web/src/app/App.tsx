@@ -18,7 +18,7 @@ interface Route {
 
 export const ROUTES: Route[] = [
   { path: '/decode', label: 'Decode', title: 'Decode a recording', Page: DecodePage },
-  { path: '/live', label: 'Live', title: 'Answer a live call', Page: LivePage },
+  { path: '/live', label: 'Live', title: 'Answer a TTY call', Page: LivePage },
   { path: '/tty', label: 'TTY', title: 'Virtual TTY', Page: TtyPage },
   { path: '/medium', label: 'Medium (AI)', title: 'Medium: AI on the line', Page: MediumPage },
   { path: '/lab', label: 'Lab', title: 'Lab: measured robustness', Page: LabPage },

@@ -1,10 +1,9 @@
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
-import { decodeWav, normalizeForTty } from '@ghostline/modem';
+import { useMemo, useState, type KeyboardEvent } from 'react';
+import { normalizeForTty } from '@ghostline/modem';
 import { ConversationView, LiveAnnouncer } from '../audio/components.tsx';
 import { detectSupport, supportProblems } from '../audio/support.ts';
 import { useTtyLine, type TtyLineApi } from '../audio/useTtyLine.ts';
-import { SCRIPTED_CALL } from '../app/samples.ts';
-import { abortableSleep, runSimulatedCall, SimAborted } from './simulatedCall.ts';
+import { useSimulatedCall } from './useSimulatedCall.ts';
 
 const LETTER_ROWS = ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'];
 const FIGURE_ROWS = ['1234567890', `-$',!:(")`, '#?&./;'];
@@ -76,14 +75,11 @@ export default function TtyPage() {
   const problems = supportProblems(support);
   const simProblems = supportProblems(support, false);
   const api = useTtyLine();
-  const [simRunning, setSimRunning] = useState(false);
   const [manual, setManual] = useState(false);
-  const [simStatus, setSimStatus] = useState('');
   const [notice, setNotice] = useState('');
-  const abortRef = useRef<AbortController | null>(null);
-  const turnsRef = useRef(api.turns);
-  turnsRef.current = api.turns;
-
+  const sim = useSimulatedCall(api, { manual });
+  const simRunning = sim.running;
+  const simStatus = sim.status;
   const powered = api.listening || simRunning;
 
   const typeText = (text: string) => {
@@ -110,61 +106,8 @@ export default function TtyPage() {
     }
   };
 
-  const stopSim = () => {
-    abortRef.current?.abort();
-    abortRef.current = null;
-    api.hangUp();
-    setSimRunning(false);
-    setSimStatus('Simulated call stopped.');
-  };
-
-  useEffect(() => () => abortRef.current?.abort(), []);
-
-  const startSim = async () => {
-    if (simRunning) return;
-    api.hangUp();
-    const ac = new AbortController();
-    abortRef.current = ac;
-    setSimRunning(true);
-    setSimStatus('Incoming call…');
-    const line = api.line();
-    const secondsUntil = (end: number) => Math.max(0, end - line.ctx.currentTime);
-    try {
-      await runSimulatedCall(
-        {
-          playCaller: async (i) => {
-            const bytes = new Uint8Array(await (await fetch(SCRIPTED_CALL[i].url)).arrayBuffer());
-            const { samples, sampleRate } = decodeWav(bytes);
-            const r = await api.playIncoming(samples, sampleRate);
-            return r ? secondsUntil(r.end) : 0;
-          },
-          sendReply: async (text) => {
-            const b = await api.send(text);
-            return b ? secondsUntil(b.end) + 0.3 : 0;
-          },
-          waitForUserTurn: async (signal) => {
-            const count = () => turnsRef.current.filter((t) => t.who === 'us' && /(GA|SK)$/.test(t.text.trim())).length;
-            const before = count();
-            while (count() <= before) await abortableSleep(200, signal);
-          },
-          sleep: abortableSleep,
-        },
-        {
-          signal: ac.signal,
-          manual,
-          onStep: (_i, step) =>
-            setSimStatus(step.side === 'caller' ? 'Caller is typing…' : manual ? 'Your turn: type a reply and end it with GA.' : 'Replying…'),
-        },
-      );
-      setSimStatus('Call ended (SK).');
-    } catch (err) {
-      if (!(err instanceof SimAborted)) setSimStatus(`The simulated call failed: ${err instanceof Error ? err.message : String(err)}`);
-    } finally {
-      if (abortRef.current === ac) abortRef.current = null;
-      setSimRunning(false);
-    }
-  };
-
+  const stopSim = sim.stop;
+  const startSim = sim.start;
   const rx = api.rxState;
   return (
     <>

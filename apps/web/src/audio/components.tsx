@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { normalizeForTty } from '@ghostline/modem';
 import type { RxSignal } from './rxCore.ts';
 import type { RxState, TtyLineApi } from './useTtyLine.ts';
@@ -133,8 +133,26 @@ export function SendPreview({ text }: { text: string }) {
 }
 
 /** Message box: Enter sends, Shift+Enter is a newline, one-press GA and SK (LA-7). */
-export function TransmitBox({ onSend, disabled, sending }: { onSend(text: string): void; disabled?: boolean; sending: TtyLineApi['sending'] }) {
-  const [draft, setDraft] = useState('');
+export function TransmitBox({
+  onSend,
+  disabled,
+  sending,
+  draft: controlled,
+  onDraftChange,
+  children,
+}: {
+  onSend(text: string): void;
+  disabled?: boolean;
+  sending: TtyLineApi['sending'];
+  /** Optional controlled draft (voice-mode fills it from speech); otherwise the box keeps its own. */
+  draft?: string;
+  onDraftChange?(text: string): void;
+  /** Extra content shown under the message box (voice-mode interim text). */
+  children?: ReactNode;
+}) {
+  const [own, setOwn] = useState('');
+  const draft = controlled ?? own;
+  const setDraft = onDraftChange ?? setOwn;
   const send = (suffix = '') => {
     const body = draft.trim();
     const text = body ? body + suffix : suffix.trim();
@@ -153,6 +171,7 @@ export function TransmitBox({ onSend, disabled, sending }: { onSend(text: string
       <h2 id="tx-heading">Reply</h2>
       <label htmlFor="tx-input">Message (Enter sends, Shift+Enter for a new line)</label>
       <textarea id="tx-input" rows={3} value={draft} onChange={(e) => setDraft(e.target.value)} onKeyDown={onKey} disabled={disabled} />
+      {children}
       <SendPreview text={draft} />
       <div className="row">
         <button type="button" className="primary" onClick={() => send()} disabled={disabled}>

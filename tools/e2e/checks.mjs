@@ -54,6 +54,80 @@ export default async function checks({ check, base, root, CHROME, chromium, brow
     }
   });
 
+  // voice-mode VM-1, VM-2, VM-3, VM-6. Headless Chrome has no speech engines, so both are faked in the page:
+  // this checks GhostLine's wiring (read aloud, pause rules, "go ahead" sends), not a real recogniser.
+  await check('live-voice', async () => {
+    const b = await chromium.launch({ executablePath: CHROME, headless: true, args: ['--autoplay-policy=no-user-gesture-required'] });
+    try {
+      const page = await b.newPage();
+      const errs = [];
+      page.on('pageerror', (e) => errs.push(String(e)));
+      await page.addInitScript(() => {
+        const w = window;
+        w.__spoken = [];
+        w.__violations = 0;
+        const voice = { name: 'Fake local', lang: 'en-US', localService: true, default: true };
+        const synth = {
+          speaking: false,
+          getVoices: () => [voice],
+          speak(u) {
+            w.__spoken.push(u.text);
+            setTimeout(() => u.onstart?.(), 10);
+            setTimeout(() => u.onend?.(), 600);
+          },
+          cancel() {},
+          addEventListener() {},
+          removeEventListener() {},
+        };
+        Object.defineProperty(w, 'speechSynthesis', { value: synth, configurable: true });
+        // The real utterance class rejects a fake voice object.
+        w.SpeechSynthesisUtterance = class {
+          constructor(text) {
+            this.text = text;
+          }
+        };
+        class FakeRec {
+          static available = async () => 'available';
+          running = false;
+          start() {
+            if (this.running) throw new DOMException('started', 'InvalidStateError');
+            this.running = true;
+            w.__rec = this;
+          }
+          abort() {
+            this.running = false;
+            setTimeout(() => this.onend?.(), 0);
+          }
+          emit(text) {
+            this.onresult?.({ resultIndex: 0, results: [Object.assign([{ transcript: text }], { isFinal: true })] });
+          }
+        }
+        Object.defineProperty(w, 'SpeechRecognition', { value: FakeRec, configurable: true });
+        // VM-3.1: the recogniser must never run while the line shows caller tones or our own sending.
+        setInterval(() => {
+          const state = document.querySelector('.signal')?.getAttribute('data-state');
+          if (w.__rec?.running && (state === 'tone' || state === 'tx' || state === 'muted')) w.__violations++;
+        }, 20);
+      });
+      await page.goto(base + '/live');
+      await page.getByRole('button', { name: /Talk/ }).click();
+      await page.getByRole('button', { name: 'Practice call' }).click();
+      await page.waitForFunction(() => document.querySelector('.conversation')?.textContent?.includes('APPOINTMENT ON FRIDAY GA'), null, { timeout: 60000 });
+      await page.waitForFunction(() => window.__spoken.some((s) => s.includes('my appointment on friday go ahead')), null, { timeout: 10000 });
+      await page.waitForFunction(() => window.__rec?.running && /Listening for your voice/.test(document.querySelector('[data-testid=talk-status]')?.textContent ?? ''), null, { timeout: 10000 });
+      await page.evaluate(() => window.__rec.emit('Hi Sam, this is the clinic. What can I do for you? Go ahead.'));
+      await page.waitForFunction(() => document.querySelector('.conversation li.us')?.textContent?.toUpperCase().includes('WHAT CAN I DO FOR YOU? GA'), null, { timeout: 5000 });
+      await page.waitForFunction(() => document.querySelector('.conversation')?.textContent?.includes('CAN I MOVE IT TO 3 PM? GA'), null, { timeout: 60000 });
+      await page.waitForFunction(() => window.__spoken.some((s) => s.includes('can i move it to 3 pm? go ahead')), null, { timeout: 10000 });
+      const violations = await page.evaluate(() => window.__violations);
+      await page.getByRole('button', { name: 'Stop practice call' }).click();
+      if (violations) throw new Error(`recogniser ran during tones ${violations} times (20 ms samples)`);
+      if (errs.length) throw new Error('page errors: ' + errs.join('; '));
+      return 'caller turns read aloud, spoken reply sent with GA, practice call continued, recogniser never ran during tones';
+    } finally {
+      await b.close();
+    }
+  });
   // Needs the bridge on :8787 with the mock provider (pnpm --filter @ghostline/bridge dev).
   await check('medium', async () => {
     const b = await chromium.launch({ executablePath: CHROME, headless: true, args: ['--autoplay-policy=no-user-gesture-required'] });

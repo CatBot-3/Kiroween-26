@@ -74,7 +74,9 @@ iPhone has built-in Software TTY, but only on supporting carriers in the US and 
 3. **AI on the line ("Medium" mode).** Decoded turns go to an LLM; its reply is constrained to TTY-safe text and sent as tones.
 4. **Hearing-side helper.** The LLM repairs garbled incoming text and rewrites replies into short TTY-style text.
 
-**Non-goals.** Not a relay service, not FCC-certified. Not for emergencies (the AI tells callers to dial 911 directly). No speech-to-text relay. Only US 45.45-baud Baudot.
+**Non-goals.** Not a relay service, not FCC-certified. Not for emergencies (the AI tells callers to dial 911 directly). Only US 45.45-baud Baudot.
+
+**Amended 2026-12-03 (decision 19).** The earlier non-goal "No speech-to-text relay" is replaced by voice mode on `/live` (brief 08, spec `voice-mode`): the hearing user's browser reads the caller's text aloud with an on-device voice and turns the user's speech into TTY text, on the device where possible. This is still not a relay service: there is no operator and no certification.
 
 **Design requirements from the users.** Large text, high contrast, full keyboard use, screen-reader labels, and a visual indicator for every audio event. See steering `accessibility.md`.
 
@@ -116,7 +118,8 @@ Six Must features make the submission; everything else is cut first. Numeric tar
 | F9 | Phone-line bridge | Could | 07 | Real call through a telephony provider; video only |
 | F10 | RTTY (ham radio) mode | Could | none | Same engine with 170 Hz shift and 1.5 stop bits |
 | F11 | 50-baud TTY, other V.18 modes | Won't | none | Out of scope |
-| F12 | Speech-to-text relay | Won't | none | Out of scope; regulated service |
+| F12 | Speech-to-text relay | Won't, replaced by F13 (decision 19) | none | A relay service is regulated; F13 is the user's own browser converting speech, with no operator |
+| F13 | Voice mode on `/live`: read aloud, talk to reply | Must (added 2026-12-03, decision 19) | `voice-mode` | Main story after decision 19 |
 
 ## 6. TTY protocol reference
 

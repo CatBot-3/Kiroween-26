@@ -41,7 +41,7 @@ page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
 
 await check('home', async () => {
   await page.goto(base + '/');
-  await page.getByRole('heading', { name: 'A TTY in your browser' }).waitFor({ timeout: 5000 });
+  await page.getByRole('heading', { name: 'Answer a TTY call by voice' }).waitFor({ timeout: 5000 });
   await page.getByRole('navigation', { name: 'Main' }).waitFor();
 });
 

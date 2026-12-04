@@ -4,7 +4,7 @@ Read this file first. It applies to every agent working in this folder: Kiro (ID
 
 ## What this project is
 
-GhostLine is a browser-based TTY (Baudot text telephone) modem plus an LLM bridge. It decodes and sends TTY tones with no hardware, and lets an AI take one side of a TTY conversation.
+GhostLine lets a hearing person talk with a TTY (Baudot text telephone) user from the browser. It decodes and sends TTY tones with no hardware, reads the caller's text aloud and sends the user's speech as tones (voice mode). An optional LLM bridge can take one side of the call.
 
 - Hackathon: Kiroween 2026 (Devpost), category **Resurrection**
 - Submission deadline: **Fri 2026-12-04, 2:00 PM PT (5:00 PM ET)**
