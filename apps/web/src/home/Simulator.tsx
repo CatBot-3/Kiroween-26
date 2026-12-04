@@ -16,6 +16,7 @@ import { displayTail, paperState } from '../device/paper.ts';
 import { KEY_BY_ID } from '../device/layout.ts';
 import { useSteady } from '../device/steady.ts';
 import { homeSound } from './sound.tsx';
+import type { VisualMux } from './visual.ts';
 
 type Phase = 'idle' | 'ringing' | 'call';
 
@@ -58,9 +59,11 @@ export interface SimulatorProps {
   sounds: DeviceSounds;
   /** WebGL is available; without it the slot shows a still and the call runs by itself (T3-4.1). */
   gl: boolean;
+  /** Shares the 3D TTY's display and lights with the diagram's playback. */
+  mux: VisualMux;
 }
 
-export function Simulator({ scene, sounds, gl }: SimulatorProps) {
+export function Simulator({ scene, sounds, gl, mux }: SimulatorProps) {
   const support = useMemo(detectSupport, []);
   const simProblems = supportProblems(support, false);
   const api = useTtyLine();
@@ -89,9 +92,10 @@ export function Simulator({ scene, sounds, gl }: SimulatorProps) {
   const tonesOut = useSteady(rx === 'sending');
   const muted = useSteady(rx === 'muted' || rx === 'sending');
 
+  const used = on || api.turns.length > 0;
   useEffect(() => {
-    scene?.setVisual({ powered: on, display, paper, ring: phase === 'ringing', signal: tonesIn, tx: tonesOut, rx: tonesIn });
-  }, [scene, on, display, paper, phase, tonesIn, tonesOut]);
+    mux.setSim({ powered: on, display, paper, ring: phase === 'ringing', signal: tonesIn, tx: tonesOut, rx: tonesIn }, used);
+  }, [mux, on, used, display, paper, phase, tonesIn, tonesOut]);
 
   // A reply sent as one burst (the simulated call) types itself on the keys, in step with the tones.
   const ghost = useRef<{ text: string; done: number } | null>(null);

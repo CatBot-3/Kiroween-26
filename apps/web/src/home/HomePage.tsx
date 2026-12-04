@@ -1,6 +1,6 @@
 // Route /: the scroll story (site-flow SF-1). Every word is HTML in reading order; the 3D stage
 // (loaded later, after the hero has painted) only decorates it and becomes the simulator.
-import { useEffect, useMemo, useState, type ComponentType } from 'react';
+import { useEffect, useMemo, useRef, useState, type ComponentType, type RefObject } from 'react';
 import { Link } from '../app/router.tsx';
 import { DeviceSounds } from '../device/sfx.ts';
 import type { TtyScene } from '../device/scene.ts';
@@ -9,6 +9,8 @@ import { hasWebGL, usePrefersReducedMotion } from './env.ts';
 import { POSES, type PoseName } from './story.ts';
 import type { StageProps } from './Stage.tsx';
 import { Simulator } from './Simulator.tsx';
+import { FlowDiagram, type FlowPlayer } from './FlowDiagram.tsx';
+import { VisualMux } from './visual.ts';
 import './home.css';
 
 /** Box the 3D TTY is drawn in; without WebGL it holds a still of the pose (SF-3.6). */
@@ -91,7 +93,7 @@ function Hero({ still }: { still: boolean }) {
   );
 }
 
-function WhatIsATty() {
+function WhatIsATty({ scene, mux, flowRef }: { scene: TtyScene | null; mux: VisualMux; flowRef: RefObject<FlowPlayer | null> }) {
   return (
     <section id="what-is-a-tty" className="home-section home-tty" aria-labelledby="tty-title">
       <div className="home-copy">
@@ -105,13 +107,7 @@ function WhatIsATty() {
           voice. A TTY at the other end turns the tones back into letters. Anyone else hears chirps.
         </p>
       </div>
-      <ol className="flow-steps" aria-label="From a key press to the phone line">
-        <li>You type HELLO GA.</li>
-        <li data-anchor="phone">Each character becomes a 5-bit Baudot code, with a shift code before letters or figures.</li>
-        <li>Each code is sent as tones: 1400 Hz for mark, 1800 Hz for space, 45.45 baud, about 6 characters a second.</li>
-        <li data-anchor="cups">The TTY&apos;s speaker plays the tones into the handset sitting in its cups.</li>
-        <li>The sound travels down the phone line to the other end.</li>
-      </ol>
+      <FlowDiagram ref={flowRef} scene={scene} mux={mux} />
     </section>
   );
 }
@@ -167,7 +163,7 @@ function WhatThisIs() {
   );
 }
 
-function TryIt({ scene, sounds, gl }: { scene: TtyScene | null; sounds: DeviceSounds; gl: boolean }) {
+function TryIt({ scene, sounds, gl, mux }: { scene: TtyScene | null; sounds: DeviceSounds; gl: boolean; mux: VisualMux }) {
   return (
     <section id="try" className="home-section home-try" aria-labelledby="try-title">
       <h2 id="try-title" className="try-title">
@@ -182,7 +178,7 @@ function TryIt({ scene, sounds, gl }: { scene: TtyScene | null; sounds: DeviceSo
             pages.
           </p>
         </div>
-        <Simulator scene={scene} sounds={sounds} gl={gl} />
+        <Simulator scene={scene} sounds={sounds} gl={gl} mux={mux} />
         <div className="try-side">
           <div className="try-buttons">
             <Link className="button primary" href="/live">
@@ -220,6 +216,9 @@ export function HomePage() {
   const soundOn = useHomeSound();
   const [StageView, setStageView] = useState<ComponentType<StageProps> | null>(null);
   const [scene, setScene] = useState<TtyScene | null>(null);
+  const mux = useMemo(() => new VisualMux(), []);
+  const flowRef = useRef<FlowPlayer>(null);
+  useEffect(() => mux.attach(scene), [mux, scene]);
 
   useEffect(() => {
     sounds.enabled = soundOn;
@@ -263,7 +262,7 @@ export function HomePage() {
           <Slot name="tty" still={gl ? null : 'cups'} markers={['tty', 'phone', 'cups']} />
         </div>
         <div className="story-text">
-          <WhatIsATty />
+          <WhatIsATty scene={scene} mux={mux} flowRef={flowRef} />
           <WhyItMatters />
         </div>
       </div>
@@ -276,7 +275,7 @@ export function HomePage() {
           <Slot name="project" still={gl ? null : 'project'} markers={['project']} />
         </div>
       </div>
-      <TryIt scene={scene} sounds={sounds} gl={gl} />
+      <TryIt scene={scene} sounds={sounds} gl={gl} mux={mux} />
     </div>
   );
 }

@@ -54,9 +54,80 @@
 .scroll-hint svg { animation: hint-bob 2.4s ease-in-out infinite; }
 @keyframes hint-bob { 50% { transform: translateY(4px); } }
 
-/* 1. What is a TTY */
-.flow-steps { position: relative; z-index: 2; max-width: 40rem; margin: 0; padding-left: 1.4rem; }
-.flow-steps li { margin: 0.3rem 0; }
+/* 1. What is a TTY: the signal-flow diagram (SF-4), a node graph after the owner's sketch. */
+.flow { position: relative; z-index: 2; margin: 0; width: 100%; max-width: 40rem; }
+.flow-title { font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace; color: var(--muted); font-size: 0.95rem; letter-spacing: 0.06em; text-transform: uppercase; margin-bottom: 0.9rem; }
+.flow-node {
+  position: relative; background: var(--panel); border: 2px solid var(--line); border-radius: 12px;
+  padding: 0.85rem 1rem 1rem; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+}
+.node-head { position: relative; display: flex; align-items: baseline; gap: 0.55rem; flex-wrap: wrap; margin: -0.85rem -1rem 0.75rem; padding: 0.5rem 1rem; border-bottom: 1px solid var(--line); border-radius: 10px 10px 0 0; background: color-mix(in srgb, var(--line) 22%, transparent); }
+.node-head h3 { margin: 0; font-size: 1.05rem; font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace; text-shadow: none; }
+.node-n { font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace; font-size: 0.85rem; color: var(--bg); background: var(--fg); border-radius: 4px; padding: 0 0.35rem; }
+.node-sub { color: var(--muted); font-size: 0.9rem; margin-left: auto; }
+.node-port { position: absolute; left: 50%; width: 12px; height: 12px; margin-left: -6px; border: 2px solid var(--fg); background: var(--bg); border-radius: 2px; }
+.node-port.in { top: -8px; }
+.node-port.out { display: none; }
+.node-text .node-port.in { display: none; }
+.flow-wire { position: relative; height: 3.2rem; }
+.wire-line { position: absolute; left: 50%; top: -2px; bottom: -8px; width: 2px; margin-left: -1px; background: var(--line); }
+.flow-wire.live .wire-line { background: repeating-linear-gradient(to bottom, var(--warn) 0 8px, transparent 8px 14px); background-size: 2px 14px; animation: wire-flow 0.5s linear infinite; }
+@keyframes wire-flow { to { background-position: 0 14px; } }
+
+.flow-label { display: block; color: var(--muted); font-size: 0.95rem; margin-bottom: 0.3rem; }
+.flow-input { font-size: 1.25rem; letter-spacing: 0.08em; }
+.flow-chars { display: flex; flex-wrap: wrap; gap: 0.25rem; margin-top: 0.6rem; }
+.flow-char { min-width: 1.6em; text-align: center; padding: 0.1rem 0.25rem; border: 1px solid var(--line); border-radius: 4px; }
+.flow-char.dropped { color: var(--bad); border-style: dashed; border-color: var(--bad); text-decoration: line-through wavy var(--bad); }
+.is-active { outline: 3px solid var(--warn); outline-offset: 1px; color: var(--warn); text-decoration: underline 2px; text-underline-offset: 0.2em; }
+.flow-dropped { color: var(--bad); margin: 0.6rem 0 0; }
+.flow-note { color: var(--muted); margin: 0.6rem 0 0; font-size: 1rem; }
+
+.baudot-cells { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.cell { position: relative; display: grid; justify-items: center; gap: 0.15rem; min-width: 3.1rem; padding: 0.3rem 0.35rem; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); }
+.cell-label { font-weight: 700; font-size: 1.05rem; }
+.cell.shift { border-style: dashed; }
+.cell.shift .cell-label { font-size: 0.8rem; letter-spacing: 0.04em; color: var(--muted); }
+.cell.none { border-color: var(--bad); border-style: dashed; color: var(--bad); }
+.cell-dots { display: flex; gap: 3px; }
+.cell-dots i { width: 7px; height: 7px; border-radius: 50%; border: 1.5px solid var(--muted); }
+.cell-dots i.on { background: var(--fg); border-color: var(--fg); }
+.cell-bits { font-size: 0.78rem; color: var(--muted); letter-spacing: 0.05em; }
+.cell.is-active { background: color-mix(in srgb, var(--warn) 14%, var(--bg)); }
+.cell.is-active::before { content: '▼'; position: absolute; top: -1.05em; font-size: 0.8rem; color: var(--warn); }
+.cell.is-active .cell-bits, .cell.is-active .cell-label { color: var(--warn); }
+
+.tone-specs { display: grid; grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); gap: 0.35rem 1rem; margin: 0 0 0.8rem; }
+.tone-specs div { border-left: 3px solid var(--line); padding-left: 0.5rem; }
+.tone-specs dt { color: var(--muted); font-size: 0.9rem; }
+.tone-specs dd { margin: 0; font-weight: 700; }
+.tone-frame { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 3px; }
+.tone-frame .bit { display: grid; justify-items: center; padding: 0.25rem 0; border-radius: 4px; font-size: 0.78rem; border: 1px solid var(--line); }
+.tone-frame .bit b { font-weight: 400; color: var(--muted); font-size: 0.72rem; }
+.tone-frame .bit.mark { background: color-mix(in srgb, var(--fg) 16%, transparent); }
+.tone-frame .bit.space { background: repeating-linear-gradient(90deg, color-mix(in srgb, var(--fg) 22%, transparent) 0 2px, transparent 2px 5px); }
+
+.cups-row { display: grid; grid-template-columns: minmax(7rem, 11rem) 1fr; gap: 1rem; align-items: center; }
+.cups-row p { margin: 0; }
+.cups-art { width: 100%; height: auto; overflow: visible; }
+.cups-art .handset { fill: #3a3d42; stroke: var(--fg); stroke-width: 1.5; }
+.cups-art .cup { fill: #1c1c1d; stroke: var(--line); stroke-width: 2; }
+.cups-art .grille { fill: #4a4b4e; }
+.cups-art .body { fill: #c9c2b0; }
+.cups-art .waves path { fill: none; stroke: var(--warn); stroke-width: 2.5; stroke-linecap: round; opacity: 0; }
+.cups-art.live .waves path { opacity: 1; animation: cup-wave 0.9s ease-in-out infinite alternate; }
+.cups-art.live .waves path:nth-child(2) { animation-delay: 0.45s; }
+@keyframes cup-wave { from { opacity: 0.35; } to { opacity: 1; } }
+
+.wave-button { display: grid; width: 100%; gap: 0.4rem; padding: 0.6rem 0.75rem 0.7rem; justify-items: center; }
+.wave { width: 100%; height: 4rem; display: block; }
+.wave path { fill: none; stroke: var(--fg); stroke-width: 1.4; vector-effect: non-scaling-stroke; }
+.wave-now { fill: color-mix(in srgb, var(--warn) 26%, transparent); stroke: var(--warn); stroke-width: 2; vector-effect: non-scaling-stroke; }
+.wave-label { display: inline-flex; align-items: center; gap: 0.35rem; font-weight: 700; }
+.flow-status { margin: 0.6rem 0 0; color: var(--muted); }
+[data-theme='contrast'] .flow-node { box-shadow: none; }
+[data-theme='contrast'] .cups-art .handset { fill: #000; stroke: #fff; }
+[data-theme='contrast'] .cups-art .body { fill: #fff; }
 
 /* 2. What this project is */
 .use-cases { position: relative; z-index: 2; list-style: none; margin: 0; padding: 0; display: grid; gap: 1rem; max-width: 40rem; width: 100%; }
@@ -122,7 +193,6 @@
 .story-right .slot-col { grid-column: 2; }
 .story-right .story-text { grid-column: 1; }
 .story-text .home-section { justify-items: start; padding-left: 1.5rem; padding-right: 2rem; }
-.home-tty .flow-steps li { margin-bottom: 14vh; }
 
 
 @media (max-width: 759px) {
@@ -130,7 +200,6 @@
   .story-pair .slot-col { order: -1; }
   .story-pair .slot { position: relative; top: 0; height: 58vh; }
   .story-text .home-section { justify-items: center; padding-left: 1rem; padding-right: 1rem; }
-  .home-tty .flow-steps li { margin-bottom: 0.4rem; }
   .home-hero .slot { width: 100vw; top: 30%; }
   .hero-stage { padding-bottom: clamp(8rem, 26vh, 14rem); }
 }
@@ -145,4 +214,6 @@ html[data-shot] .site-header, html[data-shot] .site-footer, html[data-shot] .ski
 html[data-shot] .home > :not(.stage) { visibility: hidden; }
 @media (prefers-reduced-motion: reduce) {
   .scroll-hint svg { animation: none; }
+  .flow-wire.live .wire-line { animation: none; background: var(--warn); }
+  .cups-art.live .waves path { animation: none; opacity: 1; }
 }

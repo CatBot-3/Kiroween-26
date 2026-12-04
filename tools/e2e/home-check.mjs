@@ -331,6 +331,54 @@ await check('home-sim-call', async () => {
   return 'rang, printed the caller and the scripted reply, stopped';
 });
 
+await check('home-diagram', async () => {
+  // SF-4: editing updates every node; playing sends real tones and highlights each code in order,
+  // in every node and on the 3D keys.
+  const p = await newPage();
+  await p.addInitScript(countAudio);
+  await p.goto(`${base}/?debug`, { waitUntil: 'load' });
+  await p.waitForFunction(() => !!window.__homeStage, null, { timeout: 20000 });
+  const input = p.getByRole('textbox', { name: /Text to send/ });
+  const cells = () => p.getByRole('list', { name: /Baudot codes/ }).locator('li').evaluateAll((els) => els.map((e) => e.querySelector('.cell-label')?.textContent));
+  await input.fill('HI 5 GA ☺');
+  const labels = await cells();
+  const want = ['LTRS', 'H', 'I', '␣', 'FIGS', '5', '␣', 'LTRS', 'G', 'A', '␣', '☺'];
+  if (JSON.stringify(labels) !== JSON.stringify(want)) throw new Error(`Baudot node shows ${JSON.stringify(labels)}`);
+  const dropped = await p.locator('.flow-dropped').textContent();
+  if (!dropped?.includes('☺')) throw new Error('unsupported character not listed in words');
+  if (!(await p.locator('.flow-status').textContent())?.includes('11 codes')) throw new Error('tones node does not follow the text');
+  // Play HELLO GA with the 3D TTY in view.
+  await input.fill('HELLO GA');
+  await scrollToAnchor(p, 'cups');
+  await recordKeys(p);
+  await p.evaluate(() => {
+    window.__seq = [];
+    const list = document.querySelector('ol[aria-label^="Baudot codes"]');
+    new MutationObserver(() => {
+      const i = [...list.querySelectorAll('li')].findIndex((li) => li.getAttribute('aria-current') === 'true');
+      const ch = document.querySelector('.flow-char.is-active')?.textContent ?? '';
+      const wave = !!document.querySelector('.wave-now');
+      if (i >= 0 && window.__seq[window.__seq.length - 1]?.i !== i) window.__seq.push({ i, ch, wave });
+    }).observe(list, { attributes: true, subtree: true, attributeFilter: ['aria-current'] });
+  });
+  const startsBefore = await p.evaluate(() => window.__audio.starts);
+  await p.getByRole('button', { name: /Play the tones/ }).click();
+  await p.getByText(/^Sent HELLO GA/).waitFor({ timeout: 8000 });
+  const seq = await p.evaluate(() => window.__seq);
+  const order = seq.map((s) => s.i);
+  if (JSON.stringify(order) !== JSON.stringify([0, 1, 2, 3, 4, 5, 6, 7, 8])) throw new Error(`highlight order ${JSON.stringify(order)}`);
+  const chars = seq.map((s) => s.ch).join('');
+  if (chars !== 'HHELLO␣GA') throw new Error(`text node highlight ${chars}`);
+  if (!seq.every((s) => s.wave)) throw new Error('sound wave not highlighted');
+  const keys = await p.evaluate(() => window.__pressed.join(','));
+  if (keys !== 'H,E,L,L,O,SPACE,G,A') throw new Error(`3D keys ${keys}`);
+  const audio = await p.evaluate(() => window.__audio);
+  if (audio.starts <= startsBefore) throw new Error('no tones played');
+  if ((await p.locator('.nav-sound').getAttribute('aria-pressed')) !== 'true') throw new Error('Play did not turn sound on');
+  await p.close();
+  return `Baudot node follows edits (shifts, dropped ☺); played HELLO GA: codes 0-8 highlighted in order in text, Baudot and wave; 3D keys ${keys}`;
+});
+
 await check('home-nowebgl', async () => {
   // SF-3.6: without WebGL the same text, a still for each pose, no canvas, no three.js.
   const b = await chromium.launch({ executablePath: CHROME, headless: true, args: ['--autoplay-policy=no-user-gesture-required', '--disable-3d-apis', '--disable-webgl'] });
