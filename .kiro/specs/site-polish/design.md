@@ -79,6 +79,8 @@ Beat timing in keyframe units (`beatsAt(pos)` in `story.ts`, unit tested): intro
 
 `flyArc(a, b, t)` replaces `flyBox`: the box centre follows a quadratic Bezier through a control point at the outer corner (sideways first, then down), with ease-in-out on the whole path; size follows the same eased value. Rotation (azimuth, elevation, roll) uses `lead(t)`, reaching each value about 10% of the flight earlier than the position. No curve overshoots, and damping cannot overshoot.
 
+As built (task 3): pinned mode needs at least 1200 x 780 px, motion allowed and text size s; the text column takes 7 of 12 parts so the diagram and the case text fit. A mostly sideways flight gets a low hump (8% of its width). The stage draws a flight between each slot's box at its own anchor: a sticky slot where it sticks, any other slot where it is when the page reaches that anchor, shifted by the clock's lag while holding; so a pair scrolling away never drags the TTY up and back down. The hero's title, sentence and buttons fade as the TTY takes off (the `hero` anchor is at the top of the hero in pinned mode), and the Try section's text fades in once it has landed (opacity only there, so the simulator's box never moves). On narrow screens the box still changes slot off screen, but the camera keeps turning, so the TTY scrolls into Try still turning. The bar is transparent only until the hero's content reaches it.
+
 ### Keys and sounds
 
 `scene.ts`: down 40 ms, hold, up 90 ms (a key pressed again while moving starts from where it is). The key-down click is scheduled on the audio clock to land at the bottom of the travel; the key-up tick at the top. The diagram puts each character on the display when its key reaches the bottom. The handset's seat sound plays at gain 0.6.

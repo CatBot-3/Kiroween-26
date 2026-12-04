@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { buildModel, type PartId, type TtyModel } from './model.ts';
-import { KEY, KEY_BOTTOM, PHONE, POSES, keyForChar, transferPose, type HandsetPose } from './layout.ts';
+import { KEY, KEY_BOTTOM, KEY_DOWN, KEY_UP, PHONE, POSES, keyForChar, transferPose, type HandsetPose } from './layout.ts';
 import type { PaperLine } from './paper.ts';
 import type { DeviceSounds } from './sfx.ts';
 
@@ -120,6 +120,20 @@ interface KeyAnim {
   t0: number;
   hold: number;
   upSound: boolean;
+  /** How far down the key already was when this press started (0 at rest, 1 at the bottom). */
+  from: number;
+}
+
+/** How far down a key is, 0 (up) to 1 (bottom), `now` seconds into its press. Null once it is back up. */
+export function keyDepth(a: { t0: number; hold: number; from: number }, now: number): number | null {
+  const t = now - a.t0;
+  const down = KEY_DOWN * (1 - a.from);
+  if (t < down) return a.from + (1 - a.from) * (t / down);
+  if (t < down + a.hold) return 1;
+  const u = (t - down - a.hold) / KEY_UP;
+  // The spring pushes the cap up fast at first and lets it settle at the top: no bounce.
+  if (u < 1) return (1 - u) * (1 - u);
+  return null;
 }
 
 const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
@@ -176,7 +190,8 @@ export class TtyScene {
     this.reducedMotion = opts.reducedMotion;
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: this.stage, preserveDrawingBuffer: opts.preserveDrawingBuffer ?? false });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.stage ? 1.5 : 2));
+    // Pixel ratio capped at 2 on every page (site-polish SP-3.8).
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     if (this.stage) renderer.setClearColor(0x000000, 0);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.05;
@@ -304,15 +319,23 @@ export class TtyScene {
     this.dirty = true;
   }
 
-  /** Play the press of a key (and Shift if needed). `hold` is how long it stays down (s). */
+  /**
+   * Play the press of a key (and Shift if needed). `hold` is how long it stays down (s). The key
+   * goes down in KEY_DOWN and comes up in KEY_UP; its click is timed to land when the cap reaches
+   * the bottom, and the release tick when it is back at the top (site-polish SP-3.6).
+   */
   pressKey(id: string, opts: { shift?: boolean; sound?: boolean; hold?: number } = {}): void {
     if (!this.model.keys.has(id)) return;
     const now = performance.now() / 1000;
     const hold = opts.hold ?? 0.07;
     const sound = opts.sound ?? true;
-    this.keyAnims.set(id, { t0: now, hold, upSound: sound });
-    if (opts.shift) this.keyAnims.set('LSHIFT', { t0: now - 0.03, hold: hold + 0.05, upSound: false });
-    if (sound) this.sounds?.play('keyDown');
+    // Pressed again while still moving: it goes down from where it is.
+    const prev = this.keyAnims.get(id);
+    const from = prev ? (keyDepth(prev, now) ?? 0) : 0;
+    this.keyAnims.set(id, { t0: now, hold, upSound: sound, from });
+    if (opts.shift) this.keyAnims.set('LSHIFT', { t0: now - 0.03, hold: hold + 0.05, upSound: false, from: 0 });
+    // The key-down sound bottoms out about 5 ms after it starts (sfx.ts renderKeyDown).
+    if (sound) this.sounds?.play('keyDown', { delay: Math.max(0, KEY_DOWN * (1 - from) - 0.005) });
     this.dirty = true;
   }
 
@@ -597,23 +620,16 @@ export class TtyScene {
       animating = true;
     }
 
-    // Keys: quick press, hold, release.
+    // Keys: down fast, hold, up slower; the release tick when the cap is back at the top.
     for (const { mesh, def } of this.model.keys.values()) {
       const a = this.keyAnims.get(def.id);
       let amount = 0;
       if (a) {
-        const t = now - a.t0;
-        const down = 0.022;
-        const up = 0.05;
-        if (t < down) amount = t / down;
-        else if (t < down + a.hold) amount = 1;
-        else if (t < down + a.hold + up) {
-          if (a.upSound) {
-            this.sounds?.play('keyUp');
-            a.upSound = false;
-          }
-          amount = 1 - (t - down - a.hold) / up;
-        } else this.keyAnims.delete(def.id);
+        const depth = keyDepth(a, now);
+        if (depth === null) {
+          if (a.upSound) this.sounds?.play('keyUp');
+          this.keyAnims.delete(def.id);
+        } else amount = depth;
         animating = true;
       }
       if ((def.id === 'LSHIFT' || def.id === 'RSHIFT') && this.shiftLatched) amount = Math.max(amount, 1);

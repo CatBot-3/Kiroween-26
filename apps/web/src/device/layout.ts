@@ -100,6 +100,9 @@ export const KEY = {
   bedTop: 0.4,
 } as const;
 export const KEY_BOTTOM = KEY.bedTop + KEY.travel;
+/** Key travel times (s): down fast, up slower (site-polish SP-3.6). The click and the display come at the bottom. */
+export const KEY_DOWN = 0.04;
+export const KEY_UP = 0.09;
 
 /** Keyboard frame origin (centre of row 3) on the plate; the frame is rotated by PLATE_ANGLE. */
 export const KB_ORIGIN = { z: 65, y: plateY(65) } as const;

@@ -1,8 +1,9 @@
 // Section 1's signal-flow diagram (site-flow SF-4), after the owner's sketch: nodes joined by
 // wires, from the text you type to the sound on the line. Playing the sound wave sends the real
 // tones and highlights the code on the line in every node, and on the 3D TTY when it is loaded.
-import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
+import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { TtyScene } from '../device/scene.ts';
+import { KEY_DOWN } from '../device/layout.ts';
 import { buildFlow, codeAt, sentText, type Flow, type FlowCode } from './flow.ts';
 import { TonePlayer } from './tones.ts';
 import { homeSound } from './sound.tsx';
@@ -42,7 +43,7 @@ function wavePath(flow: Flow, w: number, h: number): string {
   return d;
 }
 
-function NodeHead({ id, n, title, sub }: { id: string; n: number; title: string; sub?: string }) {
+function NodeHead({ id, n, title, sub }: { id: string; n: number; title: string; sub?: ReactNode }) {
   return (
     <div className="node-head">
       <span className="node-port in" aria-hidden="true" />
@@ -68,9 +69,14 @@ function Wire({ live, anchor }: { live: boolean; anchor?: string }) {
 export interface FlowDiagramProps {
   scene: TtyScene | null;
   mux: VisualMux;
+  /** The diagram's wires carry the story anchors (phone, cups, flow) when the page flows; in pinned mode markers do. */
+  anchors?: boolean;
 }
 
-export const FlowDiagram = forwardRef<FlowPlayer, FlowDiagramProps>(function FlowDiagram({ scene, mux }, ref) {
+/** A key reaches the bottom of its travel this long after it is pressed: the display shows the character then (SP-3.6). */
+const KEY_BOTTOM_MS = KEY_DOWN * 1000;
+
+export const FlowDiagram = forwardRef<FlowPlayer, FlowDiagramProps>(function FlowDiagram({ scene, mux, anchors = true }, ref) {
   const [text, setText] = useState('HELLO GA');
   const flow = useMemo(() => buildFlow(text), [text]);
   const [active, setActive] = useState(-1);
@@ -122,6 +128,9 @@ export const FlowDiagram = forwardRef<FlowPlayer, FlowDiagramProps>(function Flo
       if (cancelled) return;
       setState('playing');
       let last = -1;
+      let shown = 0;
+      const pressedAt: number[] = [];
+      mux.setFlow({ powered: true, display: '', signal: true, tx: true, rx: false, ring: false }, true);
       const tick = () => {
         if (cancelled) return;
         const t = clock();
@@ -129,14 +138,22 @@ export const FlowDiagram = forwardRef<FlowPlayer, FlowDiagramProps>(function Flo
         // One step per frame, so no code is skipped even if a frame comes late.
         const target = i >= 0 ? i : t >= f.duration ? f.codes.length - 1 : last;
         const next = Math.min(target, last + 1);
+        const now = performance.now();
         if (next > last) {
           last = next;
+          pressedAt[next] = now;
           setActive(next);
           const c = f.codes[next];
           if (c.kind === 'char' && c.label !== 'LF') sceneRef.current?.pressChar(c.label === 'CR' ? '\n' : c.label, { hold: 0.08 });
-          mux.setFlow({ powered: true, display: sentText(f, next + 1), signal: true, tx: true, rx: false, ring: false }, true);
         }
-        if (t >= f.duration && last >= f.codes.length - 1) {
+        // The display shows a character when its key reaches the bottom (SP-3.6).
+        let upTo = shown;
+        while (upTo <= last && now - pressedAt[upTo] >= KEY_BOTTOM_MS) upTo++;
+        if (upTo > shown) {
+          shown = upTo;
+          mux.setFlow({ powered: true, display: sentText(f, shown), signal: true, tx: true, rx: false, ring: false }, true);
+        }
+        if (t >= f.duration && last >= f.codes.length - 1 && shown >= f.codes.length) {
           run.current = null;
           setActive(-1);
           setState('sent');
@@ -193,27 +210,35 @@ export const FlowDiagram = forwardRef<FlowPlayer, FlowDiagramProps>(function Flo
       </figcaption>
 
       <section className="flow-node node-text" aria-labelledby="node-text-h">
-        <NodeHead id="node-text-h" n={1} title="Text" sub="what you type" />
-                <label className="flow-label" htmlFor="flow-text">
-          Text to send (edit it)
-        </label>
-        <input
-          id="flow-text"
-          className="flow-input mono"
-          type="text"
-          value={text}
-          maxLength={32}
-          spellCheck={false}
-          autoComplete="off"
-          autoCapitalize="characters"
-          onChange={(e) => onText(e.target.value)}
+        <NodeHead
+          id="node-text-h"
+          n={1}
+          title="Text"
+          sub={
+            <label className="flow-label" htmlFor="flow-text">
+              Text to send (edit it)
+            </label>
+          }
         />
-        <div className="flow-chars mono" aria-hidden="true">
-          {flow.chars.map((c, i) => (
-            <span key={i} className={`flow-char${c.sent ? '' : ' dropped'}${i === actChar ? ' is-active' : ''}`}>
-              {show(c.sent || c.ch)}
-            </span>
-          ))}
+        <div className="text-row">
+          <input
+            id="flow-text"
+            className="flow-input mono"
+            type="text"
+            value={text}
+            maxLength={32}
+            spellCheck={false}
+            autoComplete="off"
+            autoCapitalize="characters"
+            onChange={(e) => onText(e.target.value)}
+          />
+          <div className="flow-chars mono" aria-hidden="true">
+            {flow.chars.map((c, i) => (
+              <span key={i} className={`flow-char${c.sent ? '' : ' dropped'}${i === actChar ? ' is-active' : ''}`}>
+                {show(c.sent || c.ch)}
+              </span>
+            ))}
+          </div>
         </div>
         {flow.dropped.length > 0 && (
           <p className="flow-dropped">
@@ -221,7 +246,7 @@ export const FlowDiagram = forwardRef<FlowPlayer, FlowDiagramProps>(function Flo
           </p>
         )}
       </section>
-      <Wire live={playing} anchor="phone" />
+      <Wire live={playing} anchor={anchors ? 'phone' : undefined} />
 
       <section className="flow-node node-baudot" aria-labelledby="node-baudot-h">
         <NodeHead id="node-baudot-h" n={2} title="Baudot" sub="5 bits per character" />
@@ -290,7 +315,7 @@ export const FlowDiagram = forwardRef<FlowPlayer, FlowDiagramProps>(function Flo
       </section>
       {/* The handset lands in the cups when this wire reaches the middle of the window, so the
           Tones node above it is still in full view below the bar (site-polish SP-1.6). */}
-      <Wire live={playing} anchor="cups" />
+      <Wire live={playing} anchor={anchors ? 'cups' : undefined} />
 
       <section className="flow-node node-cups" aria-labelledby="node-cups-h">
         <NodeHead id="node-cups-h" n={4} title="Cups and handset" sub="sound, not wires" />
@@ -310,7 +335,7 @@ export const FlowDiagram = forwardRef<FlowPlayer, FlowDiagramProps>(function Flo
           <p>The TTY&apos;s speaker, in the left cup, plays the tones into the handset&apos;s mouthpiece. The phone line carries them like a voice.</p>
         </div>
       </section>
-      <Wire live={playing} />
+      <Wire live={playing} anchor={anchors ? 'flow' : undefined} />
 
       <section className="flow-node node-wave" aria-labelledby="node-wave-h">
         <NodeHead id="node-wave-h" n={5} title="Sound wave" sub="press to hear it" />

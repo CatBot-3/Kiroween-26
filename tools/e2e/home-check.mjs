@@ -38,6 +38,16 @@ const newPage = async (opts = { viewport: { width: 1280, height: 800 } }) => {
 };
 const ROUTES = ['/live', '/medium', '/tty', '/device', '/decode', '/lab'];
 
+/**
+ * Wait until the stage has caught up with the scroll: since site-polish SP-3.1 it follows a damped
+ * story position (data-settled), so a pose is read once it is reached, not while it is on its way.
+ */
+const settled = async (p) => {
+  await p.waitForTimeout(150);
+  await p.waitForFunction(() => document.querySelector('.stage')?.dataset.settled !== 'false', null, { timeout: 5000 }).catch(() => {});
+  await p.waitForTimeout(200);
+};
+
 /** Scroll so that an anchor's centre sits at the middle of the window; returns the stage's pose. */
 const scrollToAnchor = async (p, name) => {
   await p.evaluate((name) => {
@@ -45,7 +55,7 @@ const scrollToAnchor = async (p, name) => {
     const r = el.getBoundingClientRect();
     window.scrollTo(0, Math.round(scrollY + r.top + r.height / 2 - innerHeight / 2 + 2));
   }, name);
-  await p.waitForTimeout(350);
+  await settled(p);
   return p.evaluate(() => ({ pose: document.querySelector('.stage')?.dataset.pose, progress: Number(document.querySelector('.stage')?.dataset.progress) }));
 };
 
@@ -276,13 +286,15 @@ await check('home-poses', async () => {
     seen.push(`${a}:${r.pose}`);
     if (r.pose !== a) throw new Error(`at anchor ${a} the stage shows ${r.pose}`);
   }
-  // Between two anchors the pose is interpolated with scroll (not cut).
-  const mid = await p.evaluate(() => {
+  // Between two anchors the pose is interpolated with scroll (not cut): read once the damped
+  // position has settled there (site-polish SP-3.1).
+  await p.evaluate(() => {
     const a = document.querySelector('[data-anchor="leave"]').getBoundingClientRect();
     const b = document.querySelector('[data-anchor="project"]').getBoundingClientRect();
     window.scrollTo(0, Math.round(scrollY + (a.top + b.top) / 2 - innerHeight / 2));
-    return new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r(Number(document.querySelector('.stage').dataset.progress)))));
   });
+  await settled(p);
+  const mid = await p.evaluate(() => Number(document.querySelector('.stage').dataset.progress));
   if (!(mid % 1 > 0.05 && mid % 1 < 0.95)) throw new Error(`no interpolation between leave and project (progress ${mid})`);
   // The canvas never takes input (SF-3.3).
   const pe = await p.evaluate(() => getComputedStyle(document.querySelector('.stage canvas')).pointerEvents);
@@ -459,6 +471,9 @@ await check('home-diagram', async () => {
     }).observe(list, { attributes: true, subtree: true, attributeFilter: ['aria-current'] });
   });
   const startsBefore = await p.evaluate(() => window.__audio.starts);
+  // site-polish SP-3.2: on wide screens the diagram moved into its own beat after the cups, so the
+  // page scrolls there (the TTY still in view, handset in the cups) before Play is pressed.
+  await scrollToAnchor(p, 'flow');
   await p.getByRole('button', { name: /Play the tones/ }).click();
   await p.getByText(/^Playing HELLO GA/).waitFor({ timeout: 3000 });
   await p.getByText(/^Sent HELLO GA/).waitFor({ timeout: 8000 });
