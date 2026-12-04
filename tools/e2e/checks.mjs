@@ -138,6 +138,10 @@ export default async function checks({ check, base, root, CHROME, chromium, brow
       await page.goto(base + '/medium');
       await page.getByText('Demo server: the AI provider is the offline').waitFor({ timeout: 10000 });
       await page.getByRole('button', { name: 'Answer as AI' }).click();
+      // Wait until the disclosure is on the line. The simulated caller is scheduled after
+      // txBusyUntil; clicking before the disclosure is queued (slow worklet load) makes the
+      // caller overlap it, and the receive mute drops the turn.
+      await page.waitForFunction(() => document.querySelector('.signal')?.getAttribute('data-state') === 'tx', null, { timeout: 15000 });
       await page.getByRole('button', { name: 'Simulate a garbled caller' }).click();
       const row = page.locator('.medium-row').nth(1);
       await row.getByText('CALL ME BACK AT 555-0142', { exact: false }).waitFor({ timeout: 40000 });
